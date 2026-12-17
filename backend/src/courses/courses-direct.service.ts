@@ -8,8 +8,8 @@ const execAsync = promisify(exec);
 @Injectable()
 export class CoursesServiceDirect {
   private readonly SUPABASE_URL = process.env.SUPABASE_URL || 'https://hssigihofbbdehqrnnoz.supabase.co';
-  private readonly SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU1NTkzNDksImV4cCI6MjA3MTEzNTM0OX0.fkeE84xM2u7iZ69YxMtgH7TH0xbYvc9i2-2tDMq5CQQ';
-  private readonly SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTU1OTM0OSwiZXhwIjoyMDcxMTM1MzQ5fQ.LJXci09iPB2JrHMMQlCorfDdRnJhMQCfhVNU01YD7o4';
+  private readonly SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
+  private readonly SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 
   async getAllCourses(page = 1, limit = 20, status?: string): Promise<PaginatedCoursesResponse> {
     console.log('🏇 CoursesServiceDirect - Programme Ben Guerdane officiel');

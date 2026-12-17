@@ -69,7 +69,7 @@ async function testSupabaseAPI() {
   console.log('🌐 Test API REST Supabase...');
   
   const SUPABASE_URL = 'https://hssigihofbbdehqrnnoz.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU1NTkzNDksImV4cCI6MjA3MTEzNTM0OX0.fkeE84xM2u7iZ69YxMtgH7TH0xbYvc9i2-2tDMq5CQQ';
+  const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
   
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/`, {

@@ -7,7 +7,7 @@ echo ""
 # Configuration
 BASE_URL="http://localhost:3000"
 SUPABASE_URL="https://ohwwblmvlhfzqqvbcsjc.supabase.co"
-SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9od3dibG12bGhmenFxdmJjc2pjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzUxNTY1NjQsImV4cCI6MjA1MDczMjU2NH0.xKNBUt3lEpfzPEXVb9c28djJQALXhIkkz0qzCTJc8Jc"
+SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY manquante}"
 
 echo "🌐 Configuration:"
 echo "   Backend: $BASE_URL"
