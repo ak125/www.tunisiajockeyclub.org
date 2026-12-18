@@ -1,10 +1,5 @@
-import {
-    json,
-    redirect,
-    type ActionFunctionArgs,
-    type LoaderFunctionArgs,
-} from '@remix-run/node';
-import { Form, useActionData, useNavigation } from '@remix-run/react';
+import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { Form, useActionData, useNavigation } from "react-router";
 import { Button } from '~/components/ui/button';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -19,7 +14,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const password = formData.get('password')?.toString();
 
     if (!email || !firstname || !password) {
-        return json(
+        return data(
             { error: 'Tous les champs sont requis' },
             { status: 400 }
         );

@@ -1,4 +1,4 @@
-import { redirect } from '@remix-run/node';
+import { redirect } from "react-router";
 import { getUserFromSession, type User } from './auth.server';
 
 export enum UserRole {

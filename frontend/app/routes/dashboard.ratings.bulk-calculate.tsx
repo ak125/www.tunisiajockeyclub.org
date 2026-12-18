@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs, type ActionFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
-import { useLoaderData, useActionData, Form, useNavigation, Link } from '@remix-run/react';
+import { useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
 import { 
   Calculator, RefreshCw, ArrowLeft, CheckCircle, AlertCircle,
   Users, Clock, BarChart3, Play, Target
@@ -19,7 +19,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const horses: RatingCandidatesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
     const existingRatings: RatingCandidatesResponse = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
 
-    return json({
+    return {
       horses: horses.horses || [],
       existingRatings: existingRatings.horses || [],
       batchSizes: [5, 10, 25, 50, 100],
@@ -29,15 +29,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { id: 'progressive', name: 'Progressif', description: 'Tenant compte de l\'évolution' },
         { id: 'simplified', name: 'Simplifié', description: 'Calcul rapide pour tests' }
       ]
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement données calcul masse:', error);
-    return json({
+    return {
       horses: [] as RatingCandidate[],
       existingRatings: [] as RatingCandidate[],
       batchSizes: [],
       calculationMethods: []
-    });
+    };
   }
 }
 
@@ -98,7 +98,7 @@ export async function action({ request }: ActionFunctionArgs) {
         }
       }
 
-      return json({
+      return {
         success: true as const,
         results,
         errors,
@@ -106,20 +106,20 @@ export async function action({ request }: ActionFunctionArgs) {
         successful: results.length,
         failed: errors.length,
         message: `Traitement terminé: ${results.length} succès, ${errors.length} échecs`
-      });
+      };
 
     } catch (error) {
       console.error('Erreur calcul en masse:', error);
-      return json({
+      return {
         success: false as const,
         error: `Erreur générale: ${error instanceof Error ? error.message : 'Unknown'}`,
         results: [],
         errors: []
-      });
+      };
     }
   }
 
-  return json({ success: false as const, error: 'Action non reconnue' });
+  return { success: false as const, error: 'Action non reconnue' };
 }
 
 export default function DashboardRatingsBulkCalculate() {

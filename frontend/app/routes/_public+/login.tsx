@@ -1,6 +1,6 @@
-import { json, redirect } from '@remix-run/node';
-import { Form, useActionData, useNavigation } from '@remix-run/react';
-import type { ActionFunctionArgs, MetaFunction } from '@remix-run/node';
+import { data, redirect } from "react-router";
+import { Form, useActionData, useNavigation } from "react-router";
+import type { ActionFunctionArgs, MetaFunction } from "react-router";
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
@@ -21,21 +21,21 @@ export async function action({ request }: ActionFunctionArgs) {
 
   // Validation basique
   if (typeof email !== 'string' || typeof password !== 'string') {
-    return json(
+    return data(
       { errors: { email: 'Email requis', password: 'Mot de passe requis' } },
       { status: 400 }
     );
   }
 
   if (email.length === 0) {
-    return json(
+    return data(
       { errors: { email: 'Email requis', password: null } },
       { status: 400 }
     );
   }
 
   if (password.length === 0) {
-    return json(
+    return data(
       { errors: { email: null, password: 'Mot de passe requis' } },
       { status: 400 }
     );
@@ -67,7 +67,7 @@ export async function action({ request }: ActionFunctionArgs) {
         },
       });
     } else {
-      return json(
+      return data(
         { 
           errors: { 
             email: null, 
@@ -79,7 +79,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
   } catch (error) {
     console.error('Erreur lors de l\'authentification:', error);
-    return json(
+    return data(
       { 
         errors: { 
           email: null, 

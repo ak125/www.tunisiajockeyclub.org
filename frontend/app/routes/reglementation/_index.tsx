@@ -1,6 +1,6 @@
-import { redirect, type LoaderFunction } from "@remix-run/node";
+import { redirect } from "react-router";
 
-export const loader: LoaderFunction = async () => {
+export const loader = async () => {
   return redirect("/reglementation/rating/simple");
 };
 

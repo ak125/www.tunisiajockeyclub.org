@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from '@remix-run/node';
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { 
   Book, Scale, Target, Award, Globe, FileText, 
   ArrowLeft, Download, ExternalLink, AlertTriangle,
@@ -12,7 +12,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   await requirePermission(request, Permission.RATING);
 
   // Récupération des données de réglementation (simulées pour l'instant)
-  return json({
+  return {
     lastUpdated: '2025-08-30T10:00:00Z',
     version: '2025.2',
     regulations: {
@@ -44,7 +44,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ]
       }
     }
-  });
+  };
 }
 
 export default function DashboardRatingsReglementation() {

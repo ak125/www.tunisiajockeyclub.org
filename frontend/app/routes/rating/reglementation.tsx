@@ -1,4 +1,4 @@
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { 
   BookOpen, 
   Calculator, 
@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-export async function loader({ request }: import("@remix-run/node").LoaderFunctionArgs) {
+export async function loader({ request }: import("react-router").LoaderFunctionArgs) {
   return {
     title: "Méthode Officielle de Calcul du Rating",
     subtitle: "Système de handicap des chevaux de plat en Tunisie",

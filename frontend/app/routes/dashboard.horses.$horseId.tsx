@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { 
   ArrowLeft, 
   Calendar, 
@@ -163,7 +163,7 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
       ] : []
     };
 
-    return json({ horse: enrichedHorse });
+    return { horse: enrichedHorse };
 
   } catch (error) {
     console.error('Erreur:', error);

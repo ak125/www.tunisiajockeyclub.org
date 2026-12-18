@@ -1,4 +1,4 @@
-import { Link } from "@remix-run/react";
+import { Link } from "react-router";
 import { Calculator, BookOpen, TestTube, TrendingUp, Trophy, Star } from "lucide-react";
 
 export default function RatingIndex() {

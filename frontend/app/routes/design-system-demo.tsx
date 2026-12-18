@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node"
-import { useLoaderData } from "@remix-run/react"
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { motion } from "framer-motion"
 import { Calendar, Plus, TrendingUp, Trophy, Users } from "lucide-react"
 
@@ -138,7 +138,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     )
   }
 
-  return json({ horses: demoHorses, jockeys: demoJockeys, stats })
+  return { horses: demoHorses, jockeys: demoJockeys, stats }
 }
 
 export default function DesignSystemDemo() {

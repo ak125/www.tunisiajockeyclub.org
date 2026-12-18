@@ -1,4 +1,4 @@
-import { json, type LoaderFunctionArgs, type ActionFunctionArgs } from "@remix-run/node";
+import { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const health = {
@@ -12,7 +12,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
   };
 
-  return json(health, {
+  return new Response(JSON.stringify(health), {
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-cache, no-store, must-revalidate',

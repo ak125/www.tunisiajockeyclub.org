@@ -1,5 +1,5 @@
-import { json, LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { JockeyProfile } from "~/components/profiles/JockeyProfile";
 
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -24,7 +24,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Jockey not found", { status: 404 });
   }
 
-  return json({ jockey });
+  return { jockey };
 }
 
 export default function JockeyDetailPage() {

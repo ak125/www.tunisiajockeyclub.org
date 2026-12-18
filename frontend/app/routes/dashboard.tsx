@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { Outlet, useLoaderData, useLocation, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { Outlet, useLoaderData, useLocation, Link } from "react-router";
 import { 
   BarChart3, Calendar, Settings, Users, Trophy, Activity, 
   Home, Star, Shield, TrendingUp, Clock,
@@ -29,7 +29,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       upcomingRaces: 0,
     };
     
-    return json({
+    return {
       user,
       stats,
       permissions: {
@@ -39,10 +39,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         canViewReports: true,
         isAdmin: user.email?.includes('admin'),
       },
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement stats dashboard:', error);
-    return json({
+    return {
       user,
       stats: {
         totalHorses: 0,
@@ -57,7 +57,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         canViewReports: true,
         isAdmin: user.email?.includes('admin'),
       },
-    });
+    };
   }
 }
 

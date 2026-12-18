@@ -1,5 +1,5 @@
-import { json, LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import {LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target } from "lucide-react";
 
 interface RaceResultRow {
@@ -49,10 +49,10 @@ export async function loader({ params }: LoaderFunctionArgs) {
       }
     }
     
-    return json({
+    return {
       course: courseData,
       results: results
-    });
+    };
   } catch (error) {
     console.error('Erreur lors du chargement des détails de la course:', error);
     throw new Response("Course non trouvée", { status: 404 });

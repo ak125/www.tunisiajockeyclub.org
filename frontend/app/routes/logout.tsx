@@ -1,7 +1,7 @@
-import { type ActionFunction } from "@remix-run/node";
+import { type ActionFunctionArgs } from "react-router";
 import { logout } from "../utils/auth.server";
 
-export const action: ActionFunction = async ({ request }) => {
+export const action = async ({ request }: ActionFunctionArgs) => {
   return await logout(request);
 };
 

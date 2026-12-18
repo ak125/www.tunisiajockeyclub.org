@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs, type ActionFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Form, useActionData } from "@remix-run/react";
+import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
+import { useLoaderData, Form, useActionData } from "react-router";
 import { motion } from "framer-motion";
 import { 
   User, 
@@ -87,10 +87,10 @@ export const loader = async ({ context, request }: LoaderFunctionArgs) => {
     favoriteHorse: 'Thunder Bolt'
   };
 
-  return json({
+  return {
     user: mockUser,
     stats: mockStats
-  });
+  };
 };
 
 export const action = async ({ context, request }: ActionFunctionArgs) => {
@@ -107,7 +107,7 @@ export const action = async ({ context, request }: ActionFunctionArgs) => {
   // Mock - dans un vrai projet, sauvegarder en DB
   console.log("Mise à jour profil:", updates);
   
-  return json({ success: true, message: "Profil mis à jour avec succès !" });
+  return { success: true, message: "Profil mis à jour avec succès !" };
 };
 
 export default function UserProfile() {

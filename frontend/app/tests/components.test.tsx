@@ -13,7 +13,7 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
-vi.mock('@remix-run/react', () => ({
+vi.mock('react-router', () => ({
   useLoaderData: () => ({
     user: {
       id: 1,

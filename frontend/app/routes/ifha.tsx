@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { Trophy, Star, TrendingUp, Globe, Award, Calculator, type LucideIcon } from 'lucide-react';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -33,12 +33,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       ]
     };
 
-    return json({
+    return {
       ifha: ifhaData,
       timestamp: new Date().toISOString(),
-    });
+    };
   } catch (error) {
-    return json({
+    return {
       ifha: {
         title: "IFHA - International Federation",
         description: "Standards internationaux hippiques",
@@ -51,7 +51,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         features: []
       },
       timestamp: new Date().toISOString(),
-    });
+    };
   }
 };
 

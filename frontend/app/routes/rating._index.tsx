@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import { useLoaderData, Link } from "react-router";
 import { 
   Trophy, 
   TrendingUp, 
@@ -23,15 +22,15 @@ export async function loader() {
       getRatingStatistics()
     ]);
 
-    return json({ 
+    return { 
       horses,
       stats: ratingData
-    });
+    };
   } catch (error) {
     console.error('Erreur dans le loader rating:', error);
     
     // Fallback data
-    return json({
+    return {
       horses: [
         { id: '1', name: 'OUARABI AL WALJD', rating: 92, victories: 12, races: 18, winRate: 66.7 },
         { id: '2', name: 'EMIR DE TUNISIE', rating: 90, victories: 15, races: 20, winRate: 75.0 },
@@ -53,7 +52,7 @@ export async function loader() {
           topRated: []
         }
       }
-    });
+    };
   }
 }
 

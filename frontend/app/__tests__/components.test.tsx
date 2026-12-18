@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 // Mock des dépendances
-vi.mock('@remix-run/react', () => ({
+vi.mock('react-router', () => ({
   useLoaderData: () => ({
     user: {
       id: '1',

@@ -1,17 +1,16 @@
-import { json } from "@remix-run/node";
 
 export const loader = async () => {
   const timestamp = new Date().toISOString();
   const uptime = process.uptime();
   
-  return json({
+  return {
     status: "pong",
     message: "Tunisia Jockey Club - IFHA System",
     timestamp,
     uptime: Math.round(uptime),
     version: "1.0.0",
     success: true
-  });
+  };
 };
 
 export default function PingPage() {

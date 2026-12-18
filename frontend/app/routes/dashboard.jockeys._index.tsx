@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Users, Award, TrendingUp, Trophy, Eye, Plus,
   Star, Calendar, Activity
@@ -49,7 +49,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   ];
 
-  return json({
+  return {
     jockeys: sampleJockeys,
     jockeyStats: {
       total: sampleJockeys.length,
@@ -57,7 +57,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       totalWins: sampleJockeys.reduce((sum, j) => sum + j.wins, 0),
       averageRating: Math.round(sampleJockeys.reduce((sum, j) => sum + j.rating, 0) / sampleJockeys.length),
     },
-  });
+  };
 }
 
 export default function DashboardJockeys() {

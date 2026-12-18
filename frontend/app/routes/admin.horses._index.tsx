@@ -1,6 +1,6 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
+import {type LoaderFunctionArgs } from "react-router";
 import type { HorsesResponse } from "~/types/api";
-import { useLoaderData, Link } from '@remix-run/react';
+import { useLoaderData, Link } from "react-router";
 import { Plus, Search, Filter, MoreHorizontal, Activity, Trophy, TrendingUp, Star, Medal, Heart, Calendar } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 
@@ -216,7 +216,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     };
 
     console.log('🐎 Stats calculées:', stats);
-    return json({ horses, stats });
+    return { horses, stats };
 
   } catch (error) {
     console.error('❌ Erreur lors du chargement des chevaux:', error);
@@ -262,7 +262,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       totalEarnings: 0
     };
 
-    return json({ horses: fallbackHorses, stats: fallbackStats });
+    return { horses: fallbackHorses, stats: fallbackStats };
   }
 };
 

@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { 
   Bell, 
   Settings, 
@@ -104,10 +103,10 @@ export async function loader() {
     }).length
   };
 
-  return json({
+  return {
     notifications: mockNotifications,
     stats
-  });
+  };
 }
 
 export default function NotificationsPage() {

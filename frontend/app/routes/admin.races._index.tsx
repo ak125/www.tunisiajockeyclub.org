@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, useFetcher } from "@remix-run/react";
+import { data, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useFetcher } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Edit, Trash, Calendar, MapPin, Trophy, Users, Clock, Eye, Save, X } from "lucide-react";
 
@@ -59,7 +59,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }
   ];
 
-  return json({ races });
+  return { races };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -90,13 +90,13 @@ export async function action({ request }: ActionFunctionArgs) {
         if (!raceData.venue) fieldErrors.venue = "Le lieu est requis";
 
         if (Object.keys(fieldErrors).length > 0) {
-          return json({ error: "Erreurs de validation", fieldErrors }, { status: 400 });
+          return data({ error: "Erreurs de validation", fieldErrors }, { status: 400 });
         }
 
         // En production, créer la course via API
         console.log("Création course:", raceData);
 
-        return json({ success: true, message: "Course créée avec succès" });
+        return { success: true, message: "Course créée avec succès" };
       }
 
       case "delete": {
@@ -104,15 +104,15 @@ export async function action({ request }: ActionFunctionArgs) {
         // En production, supprimer via API
         console.log("Suppression course:", raceId);
         
-        return json({ success: true, message: "Course supprimée avec succès" });
+        return { success: true, message: "Course supprimée avec succès" };
       }
 
       default:
-        return json({ error: "Action non reconnue" }, { status: 400 });
+        return data({ error: "Action non reconnue" }, { status: 400 });
     }
   } catch (error) {
     console.error("Erreur action admin courses:", error);
-    return json({ error: "Erreur serveur" }, { status: 500 });
+    return data({ error: "Erreur serveur" }, { status: 500 });
   }
 }
 

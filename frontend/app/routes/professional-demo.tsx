@@ -1,5 +1,5 @@
-import { json, type MetaFunction, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {type MetaFunction, type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
 
 // Loader pour récupérer les données réelles des APIs
@@ -54,10 +54,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       };
     }
 
-    return json({ systemHealth, metrics });
+    return { systemHealth, metrics };
   } catch (error) {
     console.error('Loader error:', error);
-    return json({ 
+    return { 
       systemHealth: {
         status: 'error',
         isHealthy: false,
@@ -70,7 +70,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         compliance: { percentage: '---', change: '--', description: 'Données indisponibles' },
         investments: { amount: '---', change: '--', description: 'Données indisponibles' }
       }
-    });
+    };
   }
 };
 

@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { 
   Activity, 
   Calendar, 
@@ -34,12 +33,12 @@ export const loader = createSecureLoader(async (_args, context) => {
     { race: 'Prix de La Marsa', horse: 'Golden Arrow', position: 2, date: '2025-08-18', prize: 8000 }
   ];
 
-  return json({ 
+  return { 
     user: context.user,
     memberStats,
     upcomingRaces,
     recentResults
-  });
+  };
 }, { requireAuth: true });
 
 export default function MemberDashboard() {

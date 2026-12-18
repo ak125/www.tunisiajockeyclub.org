@@ -1,6 +1,5 @@
-import { json } from "@remix-run/node";
 import type { CoursesResponse } from "~/types/api";
-import { useLoaderData, Link } from "@remix-run/react";
+import { useLoaderData, Link } from "react-router";
 import { 
   Calendar, 
   Clock, 
@@ -37,14 +36,14 @@ export async function loader() {
     const response = await fetch('http://localhost:3000/api/courses');
     const data: CoursesResponse = response.ok ? await response.json() : { courses: [] };
     
-    return json({
+    return {
       courses: data.courses || []
-    });
+    };
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
-    return json({
+    return {
       courses: []
-    });
+    };
   }
 }
 

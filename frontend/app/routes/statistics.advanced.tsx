@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -253,7 +253,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { condition: "Chaud", races: 89, avgAttendance: 2850, winTime: "1:34.9", satisfaction: 89 }
   ];
 
-  return json({ 
+  return { 
     monthlyData, 
     raceTypes, 
     topPerformers, 
@@ -262,7 +262,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     economicImpact,
     weatherImpact,
     currentYear
-  });
+  };
 };
 
 export default function StatisticsAdvanced() {

@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -266,7 +266,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     averageWinRate: Number((jockeysData.reduce((sum, j) => sum + j.winRate, 0) / jockeysData.length).toFixed(1))
   };
 
-  return json({ jockeys: jockeysData, stats });
+  return { jockeys: jockeysData, stats };
 }
 
 export default function JockeysAdvanced() {

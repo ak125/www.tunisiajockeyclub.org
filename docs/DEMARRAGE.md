@@ -14,7 +14,7 @@ sur sa machine, sans toucher à aucun service partagé.
 | Redis | 7 | Sessions. Utiliser une instance locale dédiée. |
 
 Matrice relevée le 18/12/2026 (Ubuntu 24.04, x86_64, OpenSSL 3.0) : TypeScript 5.1.6, Turbo 2.3.3,
-Prisma 6.1.0, Vite 5.4.11, Remix 2.15.2, NestJS 10.4.15, React 18.3.1, Express 4.21.2, connect-redis 5.2.0.
+Prisma 6.1.0, Vite 5.4.11, React Router 7.18.8 (Remix 2.15.2 avant l'étape 03B), NestJS 10.4.15, React 18.3.1, Express 4.21.2, connect-redis 5.2.0.
 
 ## 1. Installer et construire
 

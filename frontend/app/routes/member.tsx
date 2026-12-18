@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { Outlet, Link, useLoaderData } from "@remix-run/react";
+import { Outlet, Link, useLoaderData } from "react-router";
 import { 
   User, 
   Activity, 
@@ -14,7 +13,7 @@ import {
 import { createSecureLoader } from "~/shared/middleware/security";
 
 export const loader = createSecureLoader(async (_args, context) => {
-  return json({ user: context.user });
+  return { user: context.user };
 }, { requireAuth: true });
 
 export default function MemberLayout() {

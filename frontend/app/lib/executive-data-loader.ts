@@ -1,4 +1,4 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
+import {type LoaderFunctionArgs } from "react-router";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -100,7 +100,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       }
     ];
 
-    return json({
+    return {
       executiveMetrics,
       competitions,
       communications,
@@ -111,13 +111,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         system: systemStatus.status === 'OK',
         timestamp: new Date().toISOString()
       }
-    });
+    };
 
   } catch (error) {
     console.error('❌ Erreur loader executive:', error);
     
     // Fallback data si API complètement indisponible
-    return json({
+    return {
       executiveMetrics: {
         licenses: { total: 1247, change: '+12.5%', description: 'Professionnels certifiés' },
         events: { total: 89, change: '+18.2%', description: 'Compétitions supervisées' },
@@ -128,6 +128,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       communications: [],
       systemHealth: { status: 'ERROR', message: 'APIs indisponibles' },
       dataSource: { dashboard: false, horses: false, system: false, timestamp: new Date().toISOString() }
-    });
+    };
   }
 };

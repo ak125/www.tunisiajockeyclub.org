@@ -1,4 +1,4 @@
-import { Link, Form, useLocation } from "@remix-run/react";
+import { Link, Form, useLocation } from "react-router";
 import GlobalSearch from "./search/GlobalSearch";
 import DetailedProfile from "./profile/DetailedProfile";
 import { useOptionalUser } from "~/root";

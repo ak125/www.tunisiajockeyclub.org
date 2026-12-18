@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { 
   Activity, Zap, Clock, Database, ArrowLeft,
   TrendingUp, RefreshCw, CheckCircle, AlertCircle,
@@ -26,7 +26,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const performanceData = performanceResponse.ok ? await performanceResponse.json() : {};
     const cacheStats = cacheResponse.ok ? await cacheResponse.json() : {};
 
-    return json({
+    return {
       lastPerformanceTest: performanceData,
       cacheStatistics: cacheStats,
       systemEndpoints: [
@@ -37,14 +37,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { name: 'Cache Management', endpoint: '/api/rating/ifha/cache/clear', method: 'DELETE' },
         { name: 'Horse Rating', endpoint: '/api/ratings/horse/:id', method: 'GET' },
       ]
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement données performance:', error);
-    return json({
+    return {
       lastPerformanceTest: {},
       cacheStatistics: {},
       systemEndpoints: []
-    });
+    };
   }
 }
 

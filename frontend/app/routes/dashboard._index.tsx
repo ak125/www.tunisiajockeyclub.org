@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext } from "react-router";
 import { 
   TrendingUp, Calendar, Trophy, Users, Activity, 
   Clock, AlertCircle, CheckCircle 
@@ -21,7 +21,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       ? await recentResultsResponse.value.json()
       : [];
 
-    return json({
+    return {
       upcomingCourses: upcomingCourses.slice(0, 5), // Top 5
       recentResults: recentResults.slice(0, 5), // 5 derniers résultats
       systemStatus: {
@@ -30,10 +30,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         cache: 'operational',
         lastUpdate: new Date().toISOString(),
       },
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement dashboard index:', error);
-    return json({
+    return {
       upcomingCourses: [],
       recentResults: [],
       systemStatus: {
@@ -42,7 +42,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         cache: 'warning',
         lastUpdate: new Date().toISOString(),
       },
-    });
+    };
   }
 }
 

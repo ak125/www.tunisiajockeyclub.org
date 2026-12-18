@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { Download, FileText, Table, BarChart3, Calendar, Filter, CheckCircle } from "lucide-react";
 import { useState } from "react";
 
@@ -24,14 +23,14 @@ export async function loader() {
       totalPrizeMoney: courses.reduce((sum: number, race: any) => sum + (race.prizeMoney || 0), 0)
     };
     
-    return json({
+    return {
       courses,
       stats,
       lastUpdate: new Date().toISOString()
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement données export:', error);
-    return json({
+    return {
       courses: [],
       stats: {
         totalCourses: 0,
@@ -42,7 +41,7 @@ export async function loader() {
         totalPrizeMoney: 0
       },
       lastUpdate: new Date().toISOString()
-    });
+    };
   }
 }
 

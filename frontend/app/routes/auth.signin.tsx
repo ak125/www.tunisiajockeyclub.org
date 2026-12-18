@@ -1,5 +1,5 @@
-import { json, redirect } from "@remix-run/node";
-import { Form, Link, useActionData, useNavigation } from "@remix-run/react";
+import { data, redirect } from "react-router";
+import { Form, Link, useActionData, useNavigation } from "react-router";
 import { Eye, EyeOff, User, Lock, AlertCircle, CheckCircle } from "lucide-react";
 import { useState } from "react";
 
@@ -10,7 +10,7 @@ export async function action({ request }: { request: Request }) {
   // const remember = formData.get("remember") === "on"; // Pour future implémentation
   
   if (!email || !password) {
-    return json({
+    return data({
       error: "Email et mot de passe requis",
       success: false
     }, { status: 400 });
@@ -27,7 +27,7 @@ export async function action({ request }: { request: Request }) {
   const user = mockUsers.find(u => u.email === email && u.password === password);
   
   if (!user) {
-    return json({
+    return data({
       error: "Email ou mot de passe incorrect",
       success: false
     }, { status: 401 });
