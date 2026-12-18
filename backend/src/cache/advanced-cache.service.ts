@@ -195,47 +195,6 @@ export class AdvancedCacheService {
   }
 
   /**
-   * Cache spécialisé pour les courses
-   */
-  async getCourseData(courseId: string): Promise<any> {
-    return this.getOrSet(
-      `course:${courseId}`,
-      async () => {
-        // Simuler un appel à la base de données
-        this.logger.debug(`Fetching course data for: ${courseId}`);
-        return {
-          id: courseId,
-          name: `Course ${courseId}`,
-          status: 'active',
-          participants: Math.floor(Math.random() * 20) + 5,
-          fetchedAt: new Date(),
-        };
-      },
-      2 * 60 * 1000, // 2 minutes pour les données de course
-    );
-  }
-
-  /**
-   * Cache spécialisé pour les statistiques
-   */
-  async getStats_Cached(type: string): Promise<any> {
-    return this.getOrSet(
-      `stats:${type}`,
-      async () => {
-        this.logger.debug(`Computing stats for: ${type}`);
-        return {
-          type,
-          total: Math.floor(Math.random() * 1000),
-          active: Math.floor(Math.random() * 500),
-          pending: Math.floor(Math.random() * 100),
-          computedAt: new Date(),
-        };
-      },
-      10 * 60 * 1000, // 10 minutes pour les statistiques
-    );
-  }
-
-  /**
    * Nettoie les entrées expirées
    */
   private cleanExpired(): void {
@@ -289,27 +248,5 @@ export class AdvancedCacheService {
     }
 
     return totalSize;
-  }
-
-  /**
-   * Préchauffe le cache avec des données fréquemment utilisées
-   */
-  async warmup(): Promise<void> {
-    this.logger.log('Warming up cache...');
-
-    // Précharger quelques données de démonstration
-    const commonCourses = ['course_001', 'course_002', 'course_003'];
-    const commonStats = ['races', 'horses', 'jockeys'];
-
-    try {
-      await Promise.all([
-        ...commonCourses.map((id) => this.getCourseData(id)),
-        ...commonStats.map((type) => this.getStats_Cached(type)),
-      ]);
-
-      this.logger.log(`Cache warmed up with ${this.cache.size} entries`);
-    } catch (error) {
-      this.logger.error('Failed to warm up cache', error);
-    }
   }
 }

@@ -1,4 +1,4 @@
-import { All, Controller, Next, Req, Res } from '@nestjs/common';
+import { All, Controller, Logger, Next, Req, Res } from '@nestjs/common';
 import { createRequestHandler } from '@react-router/express';
 import { NextFunction, Request, Response } from 'express';
 import { RemixService } from './remix.service';
@@ -6,6 +6,8 @@ import { Public } from '../auth/global-auth.guard';
 
 @Controller()
 export class RemixController {
+  private readonly logger = new Logger(RemixController.name);
+
   constructor(private remixService: RemixService) {}
 
   @Public()
@@ -33,7 +35,10 @@ export class RemixController {
         }),
       })(request, response, next);
     } catch (error: unknown) {
-      console.error('❌ Erreur lors du chargement du frontend:', error);
+      this.logger.error(
+        'Erreur lors du chargement du frontend',
+        error instanceof Error ? error.stack : String(error),
+      );
       const errorMessage =
         error instanceof Error ? error.message : 'Erreur inconnue';
       response.status(500).json({

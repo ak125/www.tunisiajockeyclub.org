@@ -25,24 +25,22 @@ import { useLoaderData, Link } from "react-router";
 import  { type CoursesResponse } from "~/types/api";
 
 export async function loader() {
+  // Une panne de l'API ne doit jamais ressembler à « aucune course » :
+  // la page le dit explicitement.
   try {
-    // Récupérer les données des courses depuis l'API
-    const response = await fetch('http://localhost:3000/api/courses');
-    const data: CoursesResponse = response.ok ? await response.json() : { courses: [] };
-    
-    return {
-      courses: data.courses || []
-    };
-  } catch (error) {
-    console.error('Erreur lors du chargement des données:', error);
-    return {
-      courses: []
-    };
+    const response = await fetch('http://localhost:3000/api/courses', {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return { courses: [], indisponible: true };
+    const data: CoursesResponse = await response.json();
+    return { courses: data.courses || [], indisponible: false };
+  } catch {
+    return { courses: [], indisponible: true };
   }
 }
 
 export default function HomePage() {
-  const { courses } = useLoaderData<typeof loader>();
+  const { courses, indisponible } = useLoaderData<typeof loader>();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [activeMetric, setActiveMetric] = useState(0);
   const [, setHeroImageIndex] = useState(0);
@@ -672,6 +670,13 @@ export default function HomePage() {
         </section>
 
         {/* Latest Results Section */}
+        {indisponible && (
+          <div role="alert" className="max-w-7xl mx-auto my-8 px-4">
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+              Les courses sont momentanément indisponibles. Réessayez dans quelques instants.
+            </p>
+          </div>
+        )}
         {finishedCourses.length > 0 && (
           <section className="mb-16">
             <div className="text-center mb-12">
