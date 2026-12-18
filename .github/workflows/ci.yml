@@ -59,6 +59,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Tests du modèle Convex
+        run: npm test --workspace @fafa/convex
+
       # Informatifs pour l'instant (au 18/12/2026) :
       # - ESLint : 1009 erreurs côté backend ;
       # - tests Vitest : 120 tests, 23 en échec ;

@@ -1,0 +1,307 @@
+import { paginationOptsValidator } from "convex/server";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import { exigerRole } from "./lib/acces";
+import { verifierDate, verifierEntier, verifierHeure } from "./lib/formats";
+import { piste, statutPartant } from "./schema";
+
+/** Nombre maximal de partants lus pour une course : borne chaque lecture. */
+const MAX_PARTANTS = 40;
+
+// ---------------------------------------------------------------- lectures
+
+/** Réunions entre deux dates locales incluses, paginées. Lecture publique. */
+export const reunionsEntre = query({
+  args: { debut: v.string(), fin: v.string(), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { debut, fin, paginationOpts }) => {
+    verifierDate(debut, "debut");
+    verifierDate(fin, "fin");
+    return await ctx.db
+      .query("reunions")
+      .withIndex("par_date", (q) => q.gte("date", debut).lte("date", fin))
+      .paginate(paginationOpts);
+  },
+});
+
+/** Programme d'une réunion : ses courses dans l'ordre des numéros. */
+export const programme = query({
+  args: { reunionId: v.id("reunions") },
+  handler: async (ctx, { reunionId }) => {
+    const reunion = await ctx.db.get(reunionId);
+    if (reunion === null) return null;
+    const hippodrome = await ctx.db.get(reunion.hippodromeId);
+    const courses = await ctx.db
+      .query("courses")
+      .withIndex("par_reunion_numero", (q) => q.eq("reunionId", reunionId))
+      .take(30);
+    return { reunion, hippodrome, courses };
+  },
+});
+
+/** Fiche d'une course avec ses partants, chevaux et jockeys. */
+export const detail = query({
+  args: { courseId: v.id("courses") },
+  handler: async (ctx, { courseId }) => {
+    const course = await ctx.db.get(courseId);
+    if (course === null) return null;
+    const partants = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", courseId))
+      .take(MAX_PARTANTS);
+    const lignes = await Promise.all(
+      partants.map(async (p) => {
+        const cheval = await ctx.db.get(p.chevalId);
+        const jockey = p.jockeyId ? await ctx.db.get(p.jockeyId) : null;
+        return {
+          ...p,
+          chevalNom: cheval?.nom ?? null,
+          jockeyNom: jockey?.nomAffiche ?? null,
+        };
+      }),
+    );
+    lignes.sort(ordreAffichage);
+    return { course, partants: lignes };
+  },
+});
+
+/** Classés d'abord par place officielle, puis par dossard. */
+function ordreAffichage(a: Doc<"partants">, b: Doc<"partants">): number {
+  const pa = a.placeOfficielle ?? Number.MAX_SAFE_INTEGER;
+  const pb = b.placeOfficielle ?? Number.MAX_SAFE_INTEGER;
+  if (pa !== pb) return pa - pb;
+  return (a.dossard ?? 0) - (b.dossard ?? 0);
+}
+
+// ---------------------------------------------------------------- écritures
+
+export const creerReunion = mutation({
+  args: { hippodromeId: v.id("hippodromes"), date: v.string(), etatTerrain: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await exigerRole(ctx, ["operateur", "administrateur"]);
+    verifierDate(args.date);
+    const existante = await ctx.db
+      .query("reunions")
+      .withIndex("par_hippodrome_date", (q) =>
+        q.eq("hippodromeId", args.hippodromeId).eq("date", args.date),
+      )
+      .unique();
+    if (existante) return existante._id;
+    return await ctx.db.insert("reunions", { ...args, statut: "prevue" });
+  },
+});
+
+export const creerCourse = mutation({
+  args: {
+    reunionId: v.id("reunions"),
+    numero: v.number(),
+    nom: v.string(),
+    heureDepart: v.optional(v.string()),
+    distanceM: v.number(),
+    piste: v.optional(piste),
+    categorie: v.optional(v.string()),
+    conditions: v.optional(v.string()),
+    allocationMillimes: v.optional(v.number()),
+    partantsMax: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await exigerRole(ctx, ["operateur", "administrateur"]);
+    verifierEntier(args.numero, "numero", 1);
+    verifierEntier(args.distanceM, "distanceM", 100);
+    if (args.heureDepart !== undefined) verifierHeure(args.heureDepart);
+    if (args.allocationMillimes !== undefined) verifierEntier(args.allocationMillimes, "allocationMillimes");
+    if (args.partantsMax !== undefined) verifierEntier(args.partantsMax, "partantsMax", 1);
+    if ((await ctx.db.get(args.reunionId)) === null) throw new ConvexError({ code: "REUNION_INCONNUE" });
+    const doublon = await ctx.db
+      .query("courses")
+      .withIndex("par_reunion_numero", (q) => q.eq("reunionId", args.reunionId).eq("numero", args.numero))
+      .unique();
+    if (doublon) throw new ConvexError({ code: "NUMERO_DEJA_PRIS", numero: args.numero });
+    return await ctx.db.insert("courses", { ...args, statut: "programmee" });
+  },
+});
+
+export const ajouterPartant = mutation({
+  args: {
+    courseId: v.id("courses"),
+    chevalId: v.id("chevaux"),
+    dossard: v.optional(v.number()),
+    corde: v.optional(v.number()),
+    jockeyId: v.optional(v.id("personnes")),
+    poidsG: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await exigerRole(ctx, ["operateur", "administrateur"]);
+    const course = await courseModifiable(ctx, args.courseId);
+    const cheval = await ctx.db.get(args.chevalId);
+    if (cheval === null) throw new ConvexError({ code: "CHEVAL_INCONNU" });
+    if (args.poidsG !== undefined) verifierEntier(args.poidsG, "poidsG", 1);
+    const doublon = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", args.courseId).eq("chevalId", args.chevalId))
+      .unique();
+    if (doublon) throw new ConvexError({ code: "CHEVAL_DEJA_ENGAGE" });
+    const engages = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", args.courseId))
+      .take(MAX_PARTANTS);
+    if (course.partantsMax !== undefined && engages.length >= course.partantsMax) {
+      throw new ConvexError({ code: "COURSE_COMPLETE", partantsMax: course.partantsMax });
+    }
+    // Entraîneur et propriétaire sont figés au jour de l'engagement.
+    return await ctx.db.insert("partants", {
+      ...args,
+      entraineurId: cheval.entraineurId,
+      proprietaireId: cheval.proprietaireId,
+      statut: "declare",
+    });
+  },
+});
+
+const ligneArrivee = v.object({
+  partantId: v.id("partants"),
+  statut: statutPartant,
+  placeArrivee: v.optional(v.number()),
+  tempsMs: v.optional(v.number()),
+  ecartTexte: v.optional(v.string()),
+  ecartCentiemesLongueur: v.optional(v.number()),
+  motif: v.optional(v.string()),
+});
+
+/**
+ * Enregistre l'arrivée d'une course, tous partants à la fois. Les places
+ * doivent former un classement cohérent : 1, 2, 3… avec ex æquo possibles
+ * (1, 1, 3). Un non-partant n'a pas de place. Rien n'est écrit si une règle
+ * est violée.
+ */
+export const enregistrerArrivee = mutation({
+  args: { courseId: v.id("courses"), lignes: v.array(ligneArrivee) },
+  handler: async (ctx, { courseId, lignes }) => {
+    await exigerRole(ctx, ["operateur", "administrateur"]);
+    await courseModifiable(ctx, courseId);
+    const partants = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", courseId))
+      .take(MAX_PARTANTS);
+    const ids = new Set(partants.map((p) => p._id));
+    if (lignes.length !== partants.length || lignes.some((l) => !ids.has(l.partantId))) {
+      throw new ConvexError({ code: "ARRIVEE_INCOMPLETE", attendus: partants.length, recus: lignes.length });
+    }
+    const places = verifierClassement(lignes);
+    for (const l of lignes) {
+      if (l.tempsMs !== undefined) verifierEntier(l.tempsMs, "tempsMs");
+      await ctx.db.patch(l.partantId, {
+        statut: l.statut,
+        placeArrivee: l.placeArrivee,
+        exAequo: l.placeArrivee !== undefined && (places.get(l.placeArrivee) ?? 0) > 1,
+        placeOfficielle: l.statut === "couru" ? l.placeArrivee : undefined,
+        tempsMs: l.tempsMs,
+        ecartTexte: l.ecartTexte,
+        ecartCentiemesLongueur: l.ecartCentiemesLongueur,
+        motif: l.motif,
+      });
+    }
+    await ctx.db.patch(courseId, { statut: "declaree" });
+  },
+});
+
+/** Contrôle le classement et renvoie le nombre de chevaux par place. */
+export function verifierClassement(
+  lignes: { statut: Doc<"partants">["statut"]; placeArrivee?: number }[],
+): Map<number, number> {
+  const places = new Map<number, number>();
+  for (const l of lignes) {
+    const doitAvoirPlace = l.statut === "couru" || l.statut === "disqualifie";
+    if (l.statut === "declare") throw new ConvexError({ code: "STATUT_DECLARE_INTERDIT" });
+    if (doitAvoirPlace !== (l.placeArrivee !== undefined)) {
+      throw new ConvexError({ code: "PLACE_INCOHERENTE", statut: l.statut });
+    }
+    if (l.placeArrivee !== undefined) {
+      verifierEntier(l.placeArrivee, "placeArrivee", 1);
+      places.set(l.placeArrivee, (places.get(l.placeArrivee) ?? 0) + 1);
+    }
+  }
+  // Une place p occupée par k chevaux fait sauter les k - 1 places suivantes.
+  let attendue = 1;
+  for (const p of [...places.keys()].sort((a, b) => a - b)) {
+    if (p !== attendue) throw new ConvexError({ code: "CLASSEMENT_TROUE", attendue, recue: p });
+    attendue = p + (places.get(p) ?? 1);
+  }
+  return places;
+}
+
+/** Rend le résultat officiel et le trace. Ensuite, seule une correction peut le changer. */
+export const officialiser = mutation({
+  args: { courseId: v.id("courses") },
+  handler: async (ctx, { courseId }) => {
+    const profil = await exigerRole(ctx, ["operateur", "administrateur"]);
+    const course = await ctx.db.get(courseId);
+    if (course === null) throw new ConvexError({ code: "COURSE_INCONNUE" });
+    if (course.statut === "officielle") return;
+    if (course.statut !== "declaree") throw new ConvexError({ code: "ARRIVEE_NON_SAISIE" });
+    const partants = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", courseId))
+      .take(MAX_PARTANTS);
+    const le = Date.now();
+    await ctx.db.insert("decisionsResultat", {
+      courseId,
+      type: "officialisation",
+      apres: partants.map(instantane),
+      auteurProfilId: profil._id,
+      le,
+    });
+    await ctx.db.patch(courseId, { statut: "officielle", officialiseeLe: le });
+  },
+});
+
+/** Correction d'un résultat officiel (réclamation, erreur de saisie), réservée à l'administrateur. */
+export const corrigerResultat = mutation({
+  args: { courseId: v.id("courses"), lignes: v.array(ligneArrivee), motif: v.string() },
+  handler: async (ctx, { courseId, lignes, motif }) => {
+    const profil = await exigerRole(ctx, ["administrateur"]);
+    const course = await ctx.db.get(courseId);
+    if (course?.statut !== "officielle") throw new ConvexError({ code: "COURSE_NON_OFFICIELLE" });
+    const partants = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", courseId))
+      .take(MAX_PARTANTS);
+    const ids = new Set(partants.map((p) => p._id));
+    if (lignes.length !== partants.length || lignes.some((l) => !ids.has(l.partantId))) {
+      throw new ConvexError({ code: "ARRIVEE_INCOMPLETE" });
+    }
+    const places = verifierClassement(lignes);
+    for (const l of lignes) {
+      await ctx.db.patch(l.partantId, {
+        statut: l.statut,
+        placeArrivee: l.placeArrivee,
+        exAequo: l.placeArrivee !== undefined && (places.get(l.placeArrivee) ?? 0) > 1,
+        placeOfficielle: l.statut === "couru" ? l.placeArrivee : undefined,
+        motif: l.motif,
+      });
+    }
+    const apres = await Promise.all(lignes.map((l) => ctx.db.get(l.partantId)));
+    await ctx.db.insert("decisionsResultat", {
+      courseId,
+      type: "correction",
+      avant: partants.map(instantane),
+      apres: apres.filter((p): p is Doc<"partants"> => p !== null).map(instantane),
+      motif,
+      auteurProfilId: profil._id,
+      le: Date.now(),
+    });
+  },
+});
+
+function instantane(p: Doc<"partants">) {
+  return { partantId: p._id, statut: p.statut, placeArrivee: p.placeArrivee, placeOfficielle: p.placeOfficielle };
+}
+
+async function courseModifiable(ctx: MutationCtx, courseId: Id<"courses">): Promise<Doc<"courses">> {
+  const course = await ctx.db.get(courseId);
+  if (course === null) throw new ConvexError({ code: "COURSE_INCONNUE" });
+  if (course.statut === "officielle" || course.statut === "annulee") {
+    throw new ConvexError({ code: "COURSE_VERROUILLEE", statut: course.statut });
+  }
+  return course;
+}

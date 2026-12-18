@@ -1,0 +1,20 @@
+{
+  "name": "@fafa/convex",
+  "private": true,
+  "type": "module",
+  "description": "Modèle de données Convex du Tunisia Jockey Club (étape 04)",
+  "scripts": {
+    "codegen": "convex codegen",
+    "typecheck": "tsc --noEmit -p convex",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "convex": "^1.52.0"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "convex-test": "^0.0.76",
+    "typescript": "^5.1.6",
+    "vitest": "^3.2.4"
+  }
+}
