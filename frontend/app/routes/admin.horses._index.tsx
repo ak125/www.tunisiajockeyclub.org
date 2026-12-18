@@ -1,4 +1,5 @@
 import { json, type LoaderFunctionArgs } from "@remix-run/node";
+import type { HorsesResponse } from "~/types/api";
 import { useLoaderData, Link } from '@remix-run/react';
 import { Plus, Search, Filter, MoreHorizontal, Activity, Trophy, TrendingUp, Star, Medal, Heart, Calendar } from 'lucide-react';
 import { Button } from '~/components/ui/button';
@@ -26,7 +27,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       throw new Error(`Horses API Error: ${horsesRes.status} - ${horsesRes.statusText}`);
     }
     
-    const horsesData = await horsesRes.json();
+    const horsesData: HorsesResponse = await horsesRes.json();
     console.log('📊 Chevaux - Données API récupérées:', { 
       horses: horsesData.horses?.length || 0,
       source: horsesData.meta?.source 
@@ -201,7 +202,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       totalEarnings: horses.reduce((sum, h) => 
         sum + (parseInt(h.earnings?.replace(/[^\d]/g, '') || '0')), 0)
     } : {
-      totalHorses: horsesData.total || horses.length,
+      totalHorses: horses.length,
       activeHorses: horses.filter(h => h.status === 'active').length,
       veteranHorses: horses.filter(h => h.status === 'veteran').length,
       risingHorses: horses.filter(h => h.status === 'rising').length,
@@ -242,8 +243,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         status: "inactive",
         lastRace: "N/A",
         nextRace: "N/A",
-        form: [],
-        specialties: [],
+        form: [] as string[],
+        specialties: [] as string[],
         photo: "/api/placeholder/64/64",
         condition: "unknown",
         rating: 0

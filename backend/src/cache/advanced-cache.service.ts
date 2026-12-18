@@ -266,8 +266,8 @@ export class AdvancedCacheService {
 
     // Supprimer 10% des entrées les moins utilisées
     const toRemove = Math.ceil(entries.length * 0.1);
-    for (let i = 0; i < toRemove; i++) {
-      this.cache.delete(entries[i][0]);
+    for (const [key] of entries.slice(0, toRemove)) {
+      this.cache.delete(key);
     }
 
     this.logger.debug(`Evicted ${toRemove} least used entries`);

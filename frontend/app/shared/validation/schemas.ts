@@ -160,7 +160,7 @@ export function validateFormData<T>(
   schema: z.ZodSchema<T>, 
   formData: FormData
 ): { success: true; data: T } | { success: false; errors: Record<string, string[]> } {
-  const data = Object.fromEntries(formData.entries());
+  const data: Record<string, FormDataEntryValue | number> = Object.fromEntries(formData.entries());
   
   // Convert string numbers to numbers
   Object.keys(data).forEach(key => {

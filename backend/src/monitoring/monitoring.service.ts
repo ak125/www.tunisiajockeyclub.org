@@ -125,7 +125,8 @@ export class MonitoringService {
     const recentMetrics = this.getRecentMetrics(10);
     const activeAlerts = this.getActiveAlerts();
 
-    if (recentMetrics.length === 0) {
+    const latest = recentMetrics[recentMetrics.length - 1];
+    if (!latest) {
       return {
         status: 'unknown',
         uptime: process.uptime(),
@@ -134,7 +135,6 @@ export class MonitoringService {
       };
     }
 
-    const latest = recentMetrics[recentMetrics.length - 1];
     const avgCpu = recentMetrics.reduce((sum, m) => sum + m.cpu.usage, 0) / recentMetrics.length;
     const avgMemory = recentMetrics.reduce((sum, m) => sum + m.memory.percentage, 0) / recentMetrics.length;
 

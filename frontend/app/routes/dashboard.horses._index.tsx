@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import type { HorsesResponse, ApiHorse } from "~/types/api";
 import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
 import { 
   Activity, Search, Plus, Filter, TrendingUp, Eye,
@@ -14,7 +15,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       },
     });
 
-    const horsesData = horsesResponse.ok ? await horsesResponse.json() : { horses: [], stats: {} };
+    const horsesData: HorsesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [], stats: {} };
 
     return json({
       horses: horsesData.horses || [],
@@ -28,7 +29,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Erreur chargement chevaux:', error);
     return json({
-      horses: [],
+      horses: [] as ApiHorse[],
       horseStats: { total: 0, active: 0, retired: 0 },
       filters: {
         ages: ['2 ans', '3 ans', '4 ans', '5+ ans'],
@@ -46,7 +47,7 @@ export default function DashboardHorses() {
     permissions: any;
   }>();
 
-  const sampleHorses = horses.length > 0 ? horses : [
+  const sampleHorses: ApiHorse[] = horses.length > 0 ? horses : [
     {
       id: 1,
       name: 'Thunder Strike',
@@ -257,7 +258,7 @@ export default function DashboardHorses() {
                   <td className="p-4">
                     <div className="flex items-center text-sm text-gray-900">
                       <Calendar className="h-4 w-4 text-gray-400 mr-1" />
-                      {new Date(horse.lastRace).toLocaleDateString('fr-FR')}
+                      {horse.lastRace ? new Date(horse.lastRace).toLocaleDateString('fr-FR') : '—'}
                     </div>
                   </td>
                   <td className="p-4">

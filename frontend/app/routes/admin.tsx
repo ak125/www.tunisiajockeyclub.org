@@ -12,11 +12,11 @@ import {
   UserCheck,
   FileText
 } from "lucide-react";
-import { createSecureLoader } from "../utils/auth.server";
+import { createSecureLoader } from "~/shared/middleware/security";
 
-export const loader = createSecureLoader(async ({ context }) => {
+export const loader = createSecureLoader(async (_args, context) => {
   return json({ user: context.user });
-}, { requireAuth: true, minRole: 'ADMIN' });
+}, { requireAuth: true, requireRole: ['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN'] });
 
 export default function AdminLayout() {
   const { user } = useLoaderData<typeof loader>();

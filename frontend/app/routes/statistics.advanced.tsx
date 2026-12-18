@@ -712,7 +712,7 @@ export default function StatisticsAdvanced() {
                         <Cell key={`cell-${index}`} fill={`hsl(${index * 45}, 70%, 60%)`} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [`${(value / 1000000).toFixed(1)}M DT`, 'Montant']} />
+                    <Tooltip formatter={(value) => [`${(Number(value) / 1000000).toFixed(1)}M DT`, 'Montant']} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>

@@ -280,6 +280,7 @@ export class CacheService implements OnModuleDestroy {
     for (const line of lines) {
       if (line.includes(':') && !line.startsWith('#')) {
         const [key, value] = line.split(':');
+        if (key === undefined || value === undefined) continue;
         const numValue = parseInt(value);
         if (!isNaN(numValue)) {
           result[key] = numValue;

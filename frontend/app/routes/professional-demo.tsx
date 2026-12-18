@@ -3,7 +3,7 @@ import { useLoaderData } from "@remix-run/react";
 import { motion } from "framer-motion";
 
 // Loader pour récupérer les données réelles des APIs
-export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     // Fetch system status
     const statusResponse = await fetch('http://localhost:3000/api/status');

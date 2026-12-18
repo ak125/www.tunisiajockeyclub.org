@@ -87,7 +87,7 @@ export class RateLimitGuard implements CanActivate {
     const forwarded = request.headers['x-forwarded-for'] as string;
 
     if (forwarded) {
-      return forwarded.split(',')[0].trim();
+      return (forwarded.split(',')[0] ?? '').trim();
     }
 
     return (

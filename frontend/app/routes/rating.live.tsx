@@ -1,7 +1,7 @@
 import { json, type LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData, Link } from '@remix-run/react';
 import { Trophy, Star, TrendingUp, Activity, Award, ArrowLeft, RefreshCw, Download, Filter, Search } from 'lucide-react';
-import { getRatingStatistics } from '~/services/rating.server';
+import { getRatingStatistics, type TopRatedHorse } from '~/services/rating.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -21,9 +21,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
             '60-69': 10,
             '50-59': 0
           },
-          topRated: []
+          topRated: [] as TopRatedHorse[]
         },
-        topHorses: [],
+        topHorses: [] as TopRatedHorse[],
         averageRating: 75,
         totalRatedHorses: 45,
         lastUpdated: new Date().toISOString()

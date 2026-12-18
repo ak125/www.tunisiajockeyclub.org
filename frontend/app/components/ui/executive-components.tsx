@@ -61,6 +61,7 @@ export const ExecutiveBadge = ({
 
 // Executive Button - Ultra Modern
 interface ExecutiveButtonProps {
+  type?: 'button' | 'submit' | 'reset';
   variant?: 'primary' | 'secondary' | 'ministerial' | 'diplomatic' | 'emergency' | 'ghost';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   children: React.ReactNode;
@@ -73,6 +74,7 @@ interface ExecutiveButtonProps {
 }
 
 export const ExecutiveButton = ({
+  type,
   variant = 'primary',
   size = 'md',
   children,
@@ -112,6 +114,7 @@ export const ExecutiveButton = ({
         sizes[size],
         className
       )}
+      type={type}
       onClick={onClick}
       disabled={disabled || loading}
       whileHover={!disabled ? { 

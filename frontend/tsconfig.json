@@ -1,7 +1,7 @@
 {
 	"extends": "@fafa/typescript-config/base.json",
 	"include": ["env.d.ts", "**/*.ts", "**/*.tsx", "../playwright.config.ts", "tailwind.config.cjs"],
-	"exclude": ["index.d.cts"],
+	"exclude": ["index.d.cts", "_archive", "build", "node_modules", "app/__tests__", "app/tests", "vitest.config.ts"],
 	"compilerOptions": {
 		"module": "ESNext",
 		"skipLibCheck": true,
@@ -9,7 +9,7 @@
 		"isolatedModules": true,
 		"esModuleInterop": false,
 		"jsx": "react-jsx",
-		"noImplicitAny": false,
+		"noImplicitAny": true,
 		"moduleResolution": "bundler",
 		"resolveJsonModule": true,
 		"target": "ES2019",

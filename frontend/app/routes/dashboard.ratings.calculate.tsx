@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs, json } from '@remix-run/node';
+import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
 import { useLoaderData, useActionData, Form, useNavigation, Link } from '@remix-run/react';
 import { 
   Calculator, Target, RefreshCw, 
@@ -15,7 +16,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   try {
     // Récupérer la liste des chevaux pour le calculateur
     const horsesResponse = await fetch('http://localhost:3000/api/horses/list');
-    const horses = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
+    const horses: RatingCandidatesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
 
     return json({
       horses: horses.horses || [],
@@ -29,7 +30,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Erreur chargement données calculateur:', error);
     return json({
-      horses: [],
+      horses: [] as RatingCandidate[],
       calculationMethods: []
     });
   }
@@ -66,26 +67,26 @@ export async function action({ request }: ActionFunctionArgs) {
 
       if (result.success) {
         return json({
-          success: true,
+          success: true as const,
           calculation: result.calculation,
           message: 'Rating calculé avec succès'
         });
       } else {
         return json({
-          success: false,
+          success: false as const,
           error: result.message || 'Erreur lors du calcul'
         });
       }
     } catch (error) {
       console.error('Erreur calcul rating:', error);
       return json({
-        success: false,
+        success: false as const,
         error: 'Erreur de communication avec le serveur'
       });
     }
   }
 
-  return json({ success: false, error: 'Action non reconnue' });
+  return json({ success: false as const, error: 'Action non reconnue' });
 }
 
 export default function DashboardRatingsCalculate() {
@@ -107,7 +108,7 @@ export default function DashboardRatingsCalculate() {
   const isCalculating = navigation.state === 'submitting';
 
   // Données simulées pour le développement si pas de chevaux
-  const sampleHorses = horses.length > 0 ? horses : [
+  const sampleHorses: { id: string | number; name: string; currentRating: number; lastRace?: string }[] = horses.length > 0 ? horses : [
     { id: 1, name: 'Thunder Strike', currentRating: 95, lastRace: '2025-08-25' },
     { id: 2, name: 'Desert Rose', currentRating: 88, lastRace: '2025-08-22' },
     { id: 3, name: 'Sahara Wind', currentRating: 92, lastRace: '2025-08-20' },

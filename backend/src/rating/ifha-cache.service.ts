@@ -148,7 +148,7 @@ export class IFHACacheService {
 
   private extractMetric(info: string, metric: string): number {
     const match = info.match(new RegExp(`${metric}:(\\d+)`));
-    return match ? parseInt(match[1]) : 0;
+    return match?.[1] ? parseInt(match[1]) : 0;
   }
 
   async onModuleDestroy() {

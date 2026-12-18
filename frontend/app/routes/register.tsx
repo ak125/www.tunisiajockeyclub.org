@@ -18,28 +18,28 @@ export async function action({ request }: { request: Request }) {
   if (!firstName || !lastName || !email || !password || !confirmPassword) {
     return json({
       error: "Tous les champs obligatoires doivent être remplis",
-      success: false
+      success: false as const
     }, { status: 400 });
   }
   
   if (password !== confirmPassword) {
     return json({
       error: "Les mots de passe ne correspondent pas",
-      success: false
+      success: false as const
     }, { status: 400 });
   }
   
   if (password.length < 6) {
     return json({
       error: "Le mot de passe doit contenir au moins 6 caractères",
-      success: false
+      success: false as const
     }, { status: 400 });
   }
   
   if (!acceptTerms) {
     return json({
       error: "Vous devez accepter les conditions d'utilisation",
-      success: false
+      success: false as const
     }, { status: 400 });
   }
   
@@ -48,7 +48,7 @@ export async function action({ request }: { request: Request }) {
   if (existingEmails.includes(email)) {
     return json({
       error: "Cette adresse email est déjà utilisée",
-      success: false
+      success: false as const
     }, { status: 409 });
   }
   
@@ -68,7 +68,7 @@ export async function action({ request }: { request: Request }) {
   console.log("Nouveau utilisateur créé:", newUser);
   
   return json({
-    success: true,
+    success: true as const,
     message: "Compte créé avec succès ! Vous pouvez maintenant vous connecter."
   });
 }

@@ -338,7 +338,7 @@ export default function DesignSystemDemo() {
               transition={{ delay: idx * 0.3 }}
             >
               <JockeyCard 
-                jockey={jockey}
+                jockey={{ ...jockey, name: `${jockey.firstName} ${jockey.lastName}` }}
                 animate
                 onView={() => console.log(`Voir jockey ${jockey.firstName} ${jockey.lastName}`)}
                 onEdit={() => console.log(`Modifier jockey ${jockey.firstName} ${jockey.lastName}`)}

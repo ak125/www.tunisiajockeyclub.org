@@ -46,7 +46,7 @@ export const action: ActionFunction = async ({ request }) => {
       }, { status: 401 });
     }
 
-    return await createUserSession(user, redirectTo);
+    return await createUserSession({ request, user, redirectTo });
   } catch (error) {
     console.error("Erreur d'authentification:", error);
     return json<ActionData>({ 

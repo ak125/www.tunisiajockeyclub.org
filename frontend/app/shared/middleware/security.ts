@@ -8,6 +8,7 @@ export interface SecurityContext {
     id: string;
     email: string;
     role: string;
+    name?: string;
   };
   sessionId?: string;
   ipAddress?: string;
@@ -38,11 +39,11 @@ function getClientIP(request: Request): string {
 }
 
 // Middleware de sécurité principal
-export async function withSecurity<T extends LoaderFunctionArgs | ActionFunctionArgs>(
+export async function withSecurity<T extends LoaderFunctionArgs | ActionFunctionArgs, R>(
   args: T,
   options: SecurityOptions = {},
-  handler: (args: T, context: SecurityContext) => Promise<Response | any>
-): Promise<Response | any> {
+  handler: (args: T, context: SecurityContext) => Promise<R>
+): Promise<R> {
   const { request } = args;
   const url = new URL(request.url);
   
@@ -285,8 +286,8 @@ async function alertSecurityTeam(event: any) {
 }
 
 // Helpers pour les routes
-export function createSecureLoader(
-  handler: (args: LoaderFunctionArgs, context: SecurityContext) => Promise<Response | any>,
+export function createSecureLoader<R>(
+  handler: (args: LoaderFunctionArgs, context: SecurityContext) => Promise<R>,
   options: SecurityOptions = {}
 ) {
   return async (args: LoaderFunctionArgs) => {
@@ -294,8 +295,8 @@ export function createSecureLoader(
   };
 }
 
-export function createSecureAction(
-  handler: (args: ActionFunctionArgs, context: SecurityContext) => Promise<Response | any>,
+export function createSecureAction<R>(
+  handler: (args: ActionFunctionArgs, context: SecurityContext) => Promise<R>,
   options: SecurityOptions = {}
 ) {
   return async (args: ActionFunctionArgs) => {

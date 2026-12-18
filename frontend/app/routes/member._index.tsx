@@ -9,9 +9,9 @@ import {
   Target,
   AlertCircle
 } from "lucide-react";
-import { createSecureLoader } from "../utils/auth.server";
+import { createSecureLoader } from "~/shared/middleware/security";
 
-export const loader = createSecureLoader(async ({ context }) => {
+export const loader = createSecureLoader(async (_args, context) => {
   // En production, récupérer les données du membre depuis l'API
   const memberStats = {
     totalHorses: 3,
@@ -40,7 +40,7 @@ export const loader = createSecureLoader(async ({ context }) => {
     upcomingRaces,
     recentResults
   });
-}, { requireAuth: true, minRole: 'MEMBER' });
+}, { requireAuth: true });
 
 export default function MemberDashboard() {
   const { user, memberStats, upcomingRaces, recentResults } = useLoaderData<typeof loader>();
