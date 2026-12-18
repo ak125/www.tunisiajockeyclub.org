@@ -3,11 +3,10 @@
  */
 
 import { PassThrough } from "node:stream";
-import { type AppLoadContext, type EntryContext } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
-import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToPipeableStream } from "react-dom/server";
+import { ServerRouter , type AppLoadContext, type EntryContext } from "react-router";
 
 // Durée maximale du streaming SSR, lue par React Router pour annuler les
 // promesses en attente.

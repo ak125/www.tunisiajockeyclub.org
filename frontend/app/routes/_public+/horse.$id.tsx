@@ -1,8 +1,7 @@
-import type { ComponentProps } from "react";
-import type { LoaderFunctionArgs } from "react-router";
-import { lireProfil } from "~/server/profils/profils.server";
-import { useLoaderData } from "react-router";
+import  { type ComponentProps } from "react";
+import  { type LoaderFunctionArgs , useLoaderData } from "react-router";
 import { HorseProfile } from "~/components/profiles/HorseProfile";
+import { lireProfil } from "~/server/profils/profils.server";
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const horse = await lireProfil<ComponentProps<typeof HorseProfile>["horse"]>("chevaux", params.id);

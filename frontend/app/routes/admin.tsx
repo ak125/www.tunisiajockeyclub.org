@@ -1,4 +1,3 @@
-import { Outlet, Link, useLoaderData, useLocation } from "react-router";
 import { 
   Users, 
   Calendar, 
@@ -11,6 +10,7 @@ import {
   UserCheck,
   FileText
 } from "lucide-react";
+import { Outlet, Link, useLoaderData, useLocation } from "react-router";
 import { createSecureLoader } from "~/shared/middleware/security";
 
 export const loader = createSecureLoader(async (_args, context) => {

@@ -1,7 +1,7 @@
-import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus } from "~/components/ui/executive-components";
+import { useLoaderData } from "react-router";
+import { ExecutiveBadge, ExecutiveButton } from "~/components/ui/executive-components";
 
 export const loader = async () => {
   try {

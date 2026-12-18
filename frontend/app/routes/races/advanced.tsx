@@ -1,6 +1,6 @@
-import { Link } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { Link } from "react-router";
 import {
   LineChart,
   Line,

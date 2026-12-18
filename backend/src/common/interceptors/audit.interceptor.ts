@@ -34,7 +34,7 @@ export class AuditInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap(async (data) => {
         const duration = Date.now() - startTime;
-        
+
         // Audit pour les actions importantes
         if (this.shouldAudit(method, url)) {
           await this.auditService.logEvent({
@@ -58,7 +58,7 @@ export class AuditInterceptor implements NestInterceptor {
       }),
       catchError(async (error) => {
         const duration = Date.now() - startTime;
-        
+
         // Toujours auditer les erreurs
         await this.auditService.logEvent({
           type: 'system',

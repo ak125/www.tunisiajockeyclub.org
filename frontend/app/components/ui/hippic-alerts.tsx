@@ -9,8 +9,8 @@ import {
   Clock,
   TrendingUp
 } from "lucide-react";
-import { cn } from "../../lib/utils";
 import { useEffect, useState } from "react";
+import { cn } from "../../lib/utils";
 
 export type AlertType = "success" | "error" | "warning" | "info" | "hippic-win" | "hippic-race" | "hippic-stats";
 

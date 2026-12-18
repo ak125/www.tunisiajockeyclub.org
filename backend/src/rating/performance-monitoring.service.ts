@@ -16,7 +16,7 @@ export class PerformanceMonitoringService {
   async measure<T>(
     operation: string,
     fn: () => Promise<T>,
-    details?: any
+    details?: any,
   ): Promise<{ result: T; duration: number }> {
     const startTime = performance.now();
     let success = true;
@@ -29,7 +29,7 @@ export class PerformanceMonitoringService {
       throw error;
     } finally {
       const duration = performance.now() - startTime;
-      
+
       this.metrics.push({
         operation,
         duration,
@@ -56,8 +56,8 @@ export class PerformanceMonitoringService {
     successRate: number;
     recentMetrics: PerformanceMetric[];
   } {
-    const filteredMetrics = operation 
-      ? this.metrics.filter(m => m.operation === operation)
+    const filteredMetrics = operation
+      ? this.metrics.filter((m) => m.operation === operation)
       : this.metrics;
 
     if (filteredMetrics.length === 0) {
@@ -71,8 +71,8 @@ export class PerformanceMonitoringService {
       };
     }
 
-    const durations = filteredMetrics.map(m => m.duration);
-    const successCount = filteredMetrics.filter(m => m.success).length;
+    const durations = filteredMetrics.map((m) => m.duration);
+    const successCount = filteredMetrics.filter((m) => m.success).length;
 
     return {
       count: filteredMetrics.length,
@@ -91,14 +91,16 @@ export class PerformanceMonitoringService {
     avgResponseTime: number;
     slowestOperations: Array<{ operation: string; avgDuration: number }>;
   } {
-    const operations = [...new Set(this.metrics.map(m => m.operation))];
+    const operations = [...new Set(this.metrics.map((m) => m.operation))];
     const totalMeasurements = this.metrics.length;
-    const avgResponseTime = this.metrics.length > 0 
-      ? this.metrics.reduce((sum, m) => sum + m.duration, 0) / this.metrics.length
-      : 0;
+    const avgResponseTime =
+      this.metrics.length > 0
+        ? this.metrics.reduce((sum, m) => sum + m.duration, 0) /
+          this.metrics.length
+        : 0;
 
     const slowestOperations = operations
-      .map(op => ({
+      .map((op) => ({
         operation: op,
         avgDuration: this.getStats(op).avgDuration,
       }))

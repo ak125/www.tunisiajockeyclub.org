@@ -1,34 +1,23 @@
-import { Link, useLocation } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
 import { 
   Calendar, 
   Trophy, 
   Users,
   Activity,
   Settings,
-  Eye,
   PieChart,
   Calculator,
   BarChart3,
   Home,
-  User,
   Zap,
   Crown,
   Sparkles,
-  TrendingUp,
   Star,
   ChevronRight,
-  ChevronDown,
-  Gauge,
-  Target,
   Flame,
-  Shield,
-  Globe,
-  Bell,
-  Award,
-  Timer
-} from "lucide-react";
+  Shield} from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation } from "react-router";
 
 interface SidebarPremiumProps {
   isOpen?: boolean;

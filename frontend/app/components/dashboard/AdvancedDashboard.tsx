@@ -1,5 +1,14 @@
-import React from 'react';
 import { motion } from 'framer-motion';
+import { 
+  Users, 
+  Trophy, 
+  TrendingUp, 
+  Activity,
+  Calendar,
+  Star,
+  Award,
+  Target
+} from 'lucide-react';
 import { 
   BarChart, 
   Bar, 
@@ -14,16 +23,6 @@ import {
   Pie,
   Cell
 } from 'recharts';
-import { 
-  Users, 
-  Trophy, 
-  TrendingUp, 
-  Activity,
-  Calendar,
-  Star,
-  Award,
-  Target
-} from 'lucide-react';
 
 interface AdvancedDashboardProps {
   data: {

@@ -1,5 +1,5 @@
-import { data, type LoaderFunctionArgs, useLoaderData, useRevalidator, Link } from "react-router";
 import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target, AlertTriangle } from "lucide-react";
+import { data, type LoaderFunctionArgs, useLoaderData, useRevalidator, Link } from "react-router";
 import { lireFichePourPage } from "~/server/courses/fiche-course.server";
 
 export async function loader({ params, request }: LoaderFunctionArgs) {

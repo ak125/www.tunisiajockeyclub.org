@@ -1,10 +1,8 @@
-import { data, redirect } from "react-router";
-import { Form, useActionData, useNavigation } from "react-router";
-import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
+import { data, redirect , Form, useActionData, useNavigation ,type  ActionFunctionArgs,type  LoaderFunctionArgs,type  MetaFunction } from "react-router";
 import { Button } from '~/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import { connecter, destinationSure, getUserFromSession } from '~/utils/auth.server';
 
 export const meta: MetaFunction = () => {

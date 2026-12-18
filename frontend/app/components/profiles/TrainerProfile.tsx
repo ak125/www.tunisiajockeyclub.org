@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { User, Trophy, Calendar, Star, Award } from 'lucide-react';
+import { User, Trophy, Star } from 'lucide-react';
 
 interface Horse {
   id: string;

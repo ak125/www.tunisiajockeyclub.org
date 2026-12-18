@@ -14,7 +14,7 @@ export class CoursesService {
   // Utilisation des données réelles depuis PostgreSQL (Prisma)
   async getUpcomingCourses(limit = 10): Promise<CourseData[]> {
     console.log('📅 getUpcomingCourses appelé (données réelles)');
-    
+
     try {
       const upcomingRaces = await this.prisma.race.findMany({
         where: {
@@ -90,7 +90,7 @@ export class CoursesService {
 
   async getRecentResults(limit = 10): Promise<CourseData[]> {
     console.log('🏆 getRecentResults appelé (données réelles)');
-    
+
     try {
       const recentRaces = await this.prisma.race.findMany({
         where: {
@@ -141,19 +141,24 @@ export class CoursesService {
         maxRunners: race.maxRunners || 0,
         racecourse: race.racecourse,
         participantCount: 0, // For past races, we don't need current participant count
-        winner: race.raceResults[0] ? {
-          name: race.raceResults[0].horse.name,
-          jockey: race.raceResults[0].jockey
-            ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
-            : 'N/A',
-        } : null,
+        winner: race.raceResults[0]
+          ? {
+              name: race.raceResults[0].horse.name,
+              jockey: race.raceResults[0].jockey
+                ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
+                : 'N/A',
+            }
+          : null,
         prizeMoney: race.prizeMoney ? Number(race.prizeMoney) : null,
         raceNumber: race.raceNumber,
         raceType: race.raceType,
         category: race.category,
       }));
     } catch (error) {
-      console.error('❌ Erreur lors du chargement des résultats récents:', error);
+      console.error(
+        '❌ Erreur lors du chargement des résultats récents:',
+        error,
+      );
       // Fallback to mock data if database fails
       return [
         {
@@ -177,13 +182,17 @@ export class CoursesService {
     }
   }
 
-  async getAllCourses(page = 1, limit = 20, status?: string): Promise<PaginatedCoursesResponse> {
+  async getAllCourses(
+    page = 1,
+    limit = 20,
+    status?: string,
+  ): Promise<PaginatedCoursesResponse> {
     console.log('📊 getAllCourses appelé (données réelles)', {
       page,
       limit,
       status,
     });
-    
+
     try {
       // Construire les conditions de filtrage
       const whereConditions: any = {};
@@ -254,12 +263,14 @@ export class CoursesService {
         prizeMoney: race.prizeMoney ? Number(race.prizeMoney) : null,
         racecourse: race.racecourse,
         participantCount: race.raceEntries.length,
-        winner: race.raceResults[0] ? {
-          name: race.raceResults[0].horse.name,
-          jockey: race.raceResults[0].jockey
-            ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
-            : 'N/A',
-        } : null,
+        winner: race.raceResults[0]
+          ? {
+              name: race.raceResults[0].horse.name,
+              jockey: race.raceResults[0].jockey
+                ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
+                : 'N/A',
+            }
+          : null,
         raceNumber: race.raceNumber,
         raceType: race.raceType,
         category: race.category,
@@ -273,20 +284,23 @@ export class CoursesService {
         totalPages: Math.ceil(totalCount / limit),
       };
     } catch (error) {
-      console.error('❌ Erreur lors du chargement de toutes les courses:', error);
+      console.error(
+        '❌ Erreur lors du chargement de toutes les courses:',
+        error,
+      );
       // Fallback to combined upcoming and recent if needed
       const upcoming = await this.getUpcomingCourses(10);
       const recent = await this.getRecentResults(10);
       let allCourses = [...upcoming, ...recent];
-      
+
       if (status) {
         allCourses = allCourses.filter((course) => course.status === status);
       }
-      
+
       const startIndex = (page - 1) * limit;
       const endIndex = startIndex + limit;
       const paginatedCourses = allCourses.slice(startIndex, endIndex);
-      
+
       return {
         courses: paginatedCourses,
         totalItems: allCourses.length,
@@ -299,7 +313,7 @@ export class CoursesService {
 
   async getCoursesStats(): Promise<CourseStats> {
     console.log('📈 getCoursesStats appelé (données réelles)');
-    
+
     try {
       const today = new Date();
       const startOfDay = new Date(today);
@@ -361,7 +375,7 @@ export class CoursesService {
       // Fallback calculation using existing methods
       const upcoming: CourseData[] = await this.getUpcomingCourses(100);
       const recent: CourseData[] = await this.getRecentResults(100);
-      
+
       return {
         totalCourses: upcoming.length + recent.length,
         upcomingCourses: upcoming.length,
@@ -381,7 +395,7 @@ export class CoursesService {
    */
   async getCourseById(id: string | number): Promise<CourseDetails | null> {
     const raceId = typeof id === 'string' ? id : id.toString();
-    
+
     const race = await this.prisma.race.findUnique({
       where: {
         id: raceId,
@@ -467,7 +481,10 @@ export class CoursesService {
       const birth = new Date(birthDate);
       let age = today.getFullYear() - birth.getFullYear();
       const monthDiff = today.getMonth() - birth.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      if (
+        monthDiff < 0 ||
+        (monthDiff === 0 && today.getDate() < birth.getDate())
+      ) {
         age--;
       }
       return age;
@@ -478,7 +495,9 @@ export class CoursesService {
       id: race.id,
       name: race.name,
       raceDate: race.raceDate,
-      date: new Date(`${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`),
+      date: new Date(
+        `${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`,
+      ),
       status: race.status,
       distance: race.distanceMeters,
       distanceMeters: race.distanceMeters,
@@ -496,23 +515,37 @@ export class CoursesService {
         clothNumber: entry.clothNumber || index + 1,
         drawPosition: entry.drawPosition || index + 1,
         startingPosition: entry.drawPosition || index + 1,
-        weightCarriedKg: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : null,
+        weightCarriedKg: entry.weightCarriedKg
+          ? Number(entry.weightCarriedKg)
+          : null,
         odds: entry.odds ? Number(entry.odds) : null,
         horse: {
           id: entry.horse.id,
           name: entry.horse.name,
           age: calculateAge(entry.horse.dateOfBirth),
           weight: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : 58,
-          rating: entry.horse.currentRating ? Number(entry.horse.currentRating) : null,
-          trainer: entry.trainer ? {
-            name: `${entry.trainer.user?.firstName || ''} ${entry.trainer.user?.lastName || ''}`.trim() || 'N/A',
-          } : { name: 'N/A' },
+          rating: entry.horse.currentRating
+            ? Number(entry.horse.currentRating)
+            : null,
+          trainer: entry.trainer
+            ? {
+                name:
+                  `${entry.trainer.user?.firstName || ''} ${entry.trainer.user?.lastName || ''}`.trim() ||
+                  'N/A',
+              }
+            : { name: 'N/A' },
         },
-        jockey: entry.jockey ? {
-          id: entry.jockey.id,
-          name: `${entry.jockey.user?.firstName || ''} ${entry.jockey.user?.lastName || ''}`.trim() || 'N/A',
-          weight: entry.jockey.weightKg ? Number(entry.jockey.weightKg) : null,
-        } : null,
+        jockey: entry.jockey
+          ? {
+              id: entry.jockey.id,
+              name:
+                `${entry.jockey.user?.firstName || ''} ${entry.jockey.user?.lastName || ''}`.trim() ||
+                'N/A',
+              weight: entry.jockey.weightKg
+                ? Number(entry.jockey.weightKg)
+                : null,
+            }
+          : null,
       })),
       raceResults: race.raceResults.map((result) => ({
         position: result.position,
@@ -520,12 +553,20 @@ export class CoursesService {
           id: result.horse.id,
           name: result.horse.name,
         },
-        jockey: result.jockey ? {
-          id: result.jockey.id,
-          name: `${result.jockey.user?.firstName || ''} ${result.jockey.user?.lastName || ''}`.trim() || 'N/A',
-        } : null,
-        time: result.timeSeconds ? `${Math.floor(Number(result.timeSeconds) / 60)}:${(Number(result.timeSeconds) % 60).toFixed(1).padStart(4, '0')}` : null,
-        lengthsBehind: result.lengthsBehind ? Number(result.lengthsBehind) : null,
+        jockey: result.jockey
+          ? {
+              id: result.jockey.id,
+              name:
+                `${result.jockey.user?.firstName || ''} ${result.jockey.user?.lastName || ''}`.trim() ||
+                'N/A',
+            }
+          : null,
+        time: result.timeSeconds
+          ? `${Math.floor(Number(result.timeSeconds) / 60)}:${(Number(result.timeSeconds) % 60).toFixed(1).padStart(4, '0')}`
+          : null,
+        lengthsBehind: result.lengthsBehind
+          ? Number(result.lengthsBehind)
+          : null,
       })),
     };
 

@@ -18,8 +18,11 @@ export class CacheService implements OnModuleDestroy {
   }
 
   private initializeRedis(): void {
-    const redisUrl = this.configService.get('REDIS_URL', 'redis://localhost:6379');
-    
+    const redisUrl = this.configService.get(
+      'REDIS_URL',
+      'redis://localhost:6379',
+    );
+
     this.redis = new Redis(redisUrl, {
       maxRetriesPerRequest: 3,
       lazyConnect: true,
@@ -46,17 +49,17 @@ export class CacheService implements OnModuleDestroy {
   }
 
   // Cache avec TTL
-  async set(key: string, value: any, options: CacheOptions = {}): Promise<void> {
+  async set(
+    key: string,
+    value: any,
+    options: CacheOptions = {},
+  ): Promise<void> {
     try {
       const cacheKey = this.generateKey(key, options.namespace);
       const ttl = options.ttl || this.defaultTTL;
-      
-      await this.redis.setex(
-        cacheKey,
-        ttl,
-        JSON.stringify(value)
-      );
-      
+
+      await this.redis.setex(cacheKey, ttl, JSON.stringify(value));
+
       this.logger.debug(`✅ Cached: ${cacheKey} (TTL: ${ttl}s)`);
     } catch (error) {
       this.logger.error(`❌ Cache set error for key ${key}:`, error);
@@ -68,12 +71,12 @@ export class CacheService implements OnModuleDestroy {
     try {
       const cacheKey = this.generateKey(key, options.namespace);
       const cached = await this.redis.get(cacheKey);
-      
+
       if (!cached) {
         this.logger.debug(`🔍 Cache miss: ${cacheKey}`);
         return null;
       }
-      
+
       this.logger.debug(`✅ Cache hit: ${cacheKey}`);
       return JSON.parse(cached) as T;
     } catch (error) {
@@ -84,26 +87,26 @@ export class CacheService implements OnModuleDestroy {
 
   // Cache avec fonction de récupération
   async getOrSet<T>(
-    key: string, 
-    fetchFunction: () => Promise<T>, 
-    options: CacheOptions = {}
+    key: string,
+    fetchFunction: () => Promise<T>,
+    options: CacheOptions = {},
   ): Promise<T> {
     try {
       // Essayer de récupérer depuis le cache
       const cached = await this.get<T>(key, options);
-      
+
       if (cached !== null) {
         return cached;
       }
-      
+
       // Si pas en cache, récupérer et mettre en cache
       this.logger.debug(`🔄 Cache miss, fetching: ${key}`);
       const data = await fetchFunction();
-      
+
       if (data) {
         await this.set(key, data, options);
       }
-      
+
       return data;
     } catch (error) {
       this.logger.error(`❌ Cache getOrSet error for key ${key}:`, error);
@@ -127,10 +130,12 @@ export class CacheService implements OnModuleDestroy {
     try {
       const searchPattern = this.generateKey(pattern, options.namespace);
       const keys = await this.redis.keys(searchPattern);
-      
+
       if (keys.length > 0) {
         await this.redis.del(...keys);
-        this.logger.debug(`🗑️ Deleted ${keys.length} keys matching: ${searchPattern}`);
+        this.logger.debug(
+          `🗑️ Deleted ${keys.length} keys matching: ${searchPattern}`,
+        );
       }
     } catch (error) {
       this.logger.error(`❌ Cache delete pattern error for ${pattern}:`, error);
@@ -162,21 +167,21 @@ export class CacheService implements OnModuleDestroy {
 
   // Cache pour listes avec pagination
   async setList(
-    key: string, 
-    items: any[], 
-    page: number = 1, 
-    limit: number = 20, 
-    options: CacheOptions = {}
+    key: string,
+    items: any[],
+    page: number = 1,
+    limit: number = 20,
+    options: CacheOptions = {},
   ): Promise<void> {
     const listKey = `${key}:page:${page}:limit:${limit}`;
     await this.set(listKey, items, options);
   }
 
   async getList<T>(
-    key: string, 
-    page: number = 1, 
-    limit: number = 20, 
-    options: CacheOptions = {}
+    key: string,
+    page: number = 1,
+    limit: number = 20,
+    options: CacheOptions = {},
   ): Promise<T[] | null> {
     const listKey = `${key}:page:${page}:limit:${limit}`;
     return await this.get<T[]>(listKey, options);
@@ -187,12 +192,12 @@ export class CacheService implements OnModuleDestroy {
     try {
       const cacheKey = this.generateKey(key, options.namespace);
       const result = await this.redis.incr(cacheKey);
-      
+
       // Définir TTL si spécifié
       if (options.ttl) {
         await this.redis.expire(cacheKey, options.ttl);
       }
-      
+
       return result;
     } catch (error) {
       this.logger.error(`❌ Cache increment error for key ${key}:`, error);
@@ -201,11 +206,15 @@ export class CacheService implements OnModuleDestroy {
   }
 
   // Cache pour sets (collections uniques)
-  async addToSet(key: string, value: string, options: CacheOptions = {}): Promise<void> {
+  async addToSet(
+    key: string,
+    value: string,
+    options: CacheOptions = {},
+  ): Promise<void> {
     try {
       const cacheKey = this.generateKey(key, options.namespace);
       await this.redis.sadd(cacheKey, value);
-      
+
       if (options.ttl) {
         await this.redis.expire(cacheKey, options.ttl);
       }
@@ -234,7 +243,7 @@ export class CacheService implements OnModuleDestroy {
     try {
       const info = await this.redis.info();
       const stats = this.parseRedisInfo(info);
-      
+
       return {
         keysCount: await this.redis.dbsize(),
         memoryUsage: stats.used_memory || 0,
@@ -253,12 +262,15 @@ export class CacheService implements OnModuleDestroy {
   }
 
   // Health check
-  async healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; latency: number }> {
+  async healthCheck(): Promise<{
+    status: 'healthy' | 'unhealthy';
+    latency: number;
+  }> {
     try {
       const start = Date.now();
       await this.redis.ping();
       const latency = Date.now() - start;
-      
+
       return {
         status: latency < 100 ? 'healthy' : 'unhealthy',
         latency,
@@ -276,7 +288,7 @@ export class CacheService implements OnModuleDestroy {
   private parseRedisInfo(info: string): Record<string, number> {
     const lines = info.split('\r\n');
     const result: Record<string, number> = {};
-    
+
     for (const line of lines) {
       if (line.includes(':') && !line.startsWith('#')) {
         const [key, value] = line.split(':');
@@ -287,7 +299,7 @@ export class CacheService implements OnModuleDestroy {
         }
       }
     }
-    
+
     return result;
   }
 
@@ -295,7 +307,7 @@ export class CacheService implements OnModuleDestroy {
     const hits = stats.keyspace_hits || 0;
     const misses = stats.keyspace_misses || 0;
     const total = hits + misses;
-    
+
     return total > 0 ? (hits / total) * 100 : 0;
   }
 

@@ -1,6 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
 const data = [
   { month: 'Jan', revenus: 65000, courses: 12 },

@@ -3,6 +3,6 @@ import { RaceGateway } from './race.gateway';
 
 @Module({
   providers: [RaceGateway],
-  exports: [RaceGateway]
+  exports: [RaceGateway],
 })
 export class WebSocketModule {}

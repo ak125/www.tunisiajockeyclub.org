@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  Calendar, 
-  Award, 
   TrendingUp, 
-  MapPin, 
   User, 
-  Star,
   Trophy,
-  Clock,
-  Target,
   Activity
 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface ProfileData {
   id: string;
@@ -68,11 +62,8 @@ export function DetailedProfile({ profileId, profileType, onClose }: DetailedPro
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    fetchProfileData();
-  }, [profileId, profileType]);
 
-  const fetchProfileData = async () => {
+  const fetchProfileData = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -225,7 +216,11 @@ export function DetailedProfile({ profileId, profileType, onClose }: DetailedPro
     } finally {
       setLoading(false);
     }
-  };
+  }, [profileId, profileType]);
+
+  useEffect(() => {
+    fetchProfileData();
+  }, [fetchProfileData]);
 
   if (loading) {
     return (

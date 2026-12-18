@@ -3,8 +3,8 @@
  * Composants institutionnels réutilisables
  */
 
-import { Link } from "react-router";
 import { type ComponentProps, type ReactNode } from 'react';
+import { Link } from "react-router";
 
 /* === CONTENEUR PRINCIPAL === */
 export function Container({ 

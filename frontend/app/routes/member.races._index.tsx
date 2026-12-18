@@ -1,8 +1,7 @@
-import { useState } from "react";
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, MapPin, Trophy, Users, Star, CheckCircle, AlertCircle, Info } from "lucide-react";
+import { useState } from "react";
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 
 type Horse = {
   id: string;

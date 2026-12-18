@@ -1,7 +1,6 @@
-import { data } from "react-router";
-import { Form, Link, useActionData, useNavigation } from "react-router";
 import { Eye, EyeOff, User, Mail, Lock, AlertCircle, CheckCircle, Phone, Building } from "lucide-react";
 import { useState } from "react";
+import { data , Form, Link, useActionData, useNavigation } from "react-router";
 
 export async function action({ request }: { request: Request }) {
   const formData = await request.formData();

@@ -1,6 +1,5 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
-import { Trophy, Star, TrendingUp, Globe, Award, Calculator, type LucideIcon } from 'lucide-react';
+import { Trophy, Star, TrendingUp, Globe, Award, Calculator } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {

@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext } from "react-router";
 import { 
   BarChart3, TrendingUp, Activity, Users, Calendar,
   Target, Award, Clock, DollarSign, Eye, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { useState } from 'react';
+import {type LoaderFunctionArgs } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -31,11 +30,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function DashboardAnalytics() {
-  const { analytics, performance } = useLoaderData<typeof loader>();
-  const { permissions } = useOutletContext<{
-    permissions: any;
-  }>();
-
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
   const [chartType, setChartType] = useState<'line' | 'bar' | 'pie'>('bar');
 

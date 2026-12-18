@@ -1,6 +1,6 @@
 import { type RemixService } from "@fafa/backend";
-import {type LinksFunction, type LoaderFunctionArgs, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
 import { Toaster } from "react-hot-toast";
+import {type LinksFunction, type LoaderFunctionArgs, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
 import { Footer } from "./components/Footer";
 import { MainLayout } from "./components/layout/MainLayout";
 import { ErrorBoundary as AppErrorBoundary } from "./shared/components/ErrorBoundary";

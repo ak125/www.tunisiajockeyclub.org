@@ -9,7 +9,11 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Injectable, Logger } from '@nestjs/common';
-import { EventsService, RaceUpdateData, NotificationData } from './events.service';
+import {
+  EventsService,
+  RaceUpdateData,
+  NotificationData,
+} from './events.service';
 
 interface ConnectedClient {
   id: string;
@@ -80,9 +84,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.join(`race:${data.raceId}`);
       client.emit('subscribed', { raceId: data.raceId, status: 'success' });
 
-      this.logger.log(
-        `Client ${client.id} abonné à la course ${data.raceId}`,
-      );
+      this.logger.log(`Client ${client.id} abonné à la course ${data.raceId}`);
     }
   }
 
@@ -205,13 +207,12 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       totalConnected: clients.length,
       withSubscriptions: clients.filter((c) => c.subscribedRaces.length > 0)
         .length,
-      uniqueRaces: new Set(
-        clients.flatMap((c) => c.subscribedRaces),
-      ).size,
+      uniqueRaces: new Set(clients.flatMap((c) => c.subscribedRaces)).size,
       averageConnectionTime:
         clients.length > 0
           ? clients.reduce(
-              (sum, c) => sum + (new Date().getTime() - c.connectedAt.getTime()),
+              (sum, c) =>
+                sum + (new Date().getTime() - c.connectedAt.getTime()),
               0,
             ) / clients.length
           : 0,

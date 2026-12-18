@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Menu, 
@@ -10,6 +9,7 @@ import {
   Settings,
   Crown
 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "../../lib/utils";
 import { MobileNavigation } from "./hippic-navigation";
 

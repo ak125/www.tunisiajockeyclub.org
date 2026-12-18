@@ -1,5 +1,3 @@
-import { Link, useLocation } from "react-router";
-import { useState } from "react";
 import { 
   Calendar, 
   Trophy, 
@@ -20,6 +18,8 @@ import {
   ChevronRight,
   ChevronDown
 } from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation } from "react-router";
 
 interface SidebarProps {
   isOpen?: boolean;

@@ -65,7 +65,9 @@ export class MonitoringService {
       memory: {
         used: process.memoryUsage().heapUsed,
         total: process.memoryUsage().heapTotal,
-        percentage: (process.memoryUsage().heapUsed / process.memoryUsage().heapTotal) * 100,
+        percentage:
+          (process.memoryUsage().heapUsed / process.memoryUsage().heapTotal) *
+          100,
       },
       database: {
         connections: this.getDatabaseConnections(),
@@ -102,7 +104,7 @@ export class MonitoringService {
 
   // Obtenir les alertes actives
   getActiveAlerts(): PerformanceAlert[] {
-    return this.alerts.filter(alert => !alert.resolved);
+    return this.alerts.filter((alert) => !alert.resolved);
   }
 
   // Obtenir toutes les alertes
@@ -112,7 +114,7 @@ export class MonitoringService {
 
   // Résoudre une alerte
   resolveAlert(alertId: string): boolean {
-    const alert = this.alerts.find(a => a.id === alertId);
+    const alert = this.alerts.find((a) => a.id === alertId);
     if (alert) {
       alert.resolved = true;
       return true;
@@ -135,8 +137,12 @@ export class MonitoringService {
       };
     }
 
-    const avgCpu = recentMetrics.reduce((sum, m) => sum + m.cpu.usage, 0) / recentMetrics.length;
-    const avgMemory = recentMetrics.reduce((sum, m) => sum + m.memory.percentage, 0) / recentMetrics.length;
+    const avgCpu =
+      recentMetrics.reduce((sum, m) => sum + m.cpu.usage, 0) /
+      recentMetrics.length;
+    const avgMemory =
+      recentMetrics.reduce((sum, m) => sum + m.memory.percentage, 0) /
+      recentMetrics.length;
 
     return {
       status: this.getSystemStatus(latest, activeAlerts),
@@ -170,8 +176,8 @@ export class MonitoringService {
       alerts: {
         total: this.alerts.length,
         active: activeAlerts.length,
-        critical: activeAlerts.filter(a => a.severity === 'critical').length,
-        high: activeAlerts.filter(a => a.severity === 'high').length,
+        critical: activeAlerts.filter((a) => a.severity === 'critical').length,
+        high: activeAlerts.filter((a) => a.severity === 'high').length,
       },
       timestamp: new Date(),
     };
@@ -191,7 +197,7 @@ export class MonitoringService {
   private async measureDatabaseResponseTime(): Promise<number> {
     // Simulation d'un ping vers la DB
     const start = Date.now();
-    await new Promise(resolve => setTimeout(resolve, Math.random() * 50));
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 50));
     return Date.now() - start;
   }
 
@@ -222,31 +228,47 @@ export class MonitoringService {
   private checkThresholds(metrics: SystemMetrics): void {
     // Vérifier CPU
     if (metrics.cpu.usage > this.thresholds.cpu) {
-      this.createAlert('CPU_HIGH', 'high', 
+      this.createAlert(
+        'CPU_HIGH',
+        'high',
         `Usage CPU élevé: ${metrics.cpu.usage.toFixed(1)}%`,
-        metrics.cpu.usage, this.thresholds.cpu);
+        metrics.cpu.usage,
+        this.thresholds.cpu,
+      );
     }
 
     // Vérifier mémoire
     if (metrics.memory.percentage > this.thresholds.memory) {
-      this.createAlert('MEMORY_HIGH', 'high',
+      this.createAlert(
+        'MEMORY_HIGH',
+        'high',
         `Usage mémoire élevé: ${metrics.memory.percentage.toFixed(1)}%`,
-        metrics.memory.percentage, this.thresholds.memory);
+        metrics.memory.percentage,
+        this.thresholds.memory,
+      );
     }
 
     // Vérifier temps de réponse DB
     if (metrics.database.responseTime > this.thresholds.dbResponseTime) {
-      this.createAlert('DB_SLOW', 'medium',
+      this.createAlert(
+        'DB_SLOW',
+        'medium',
         `Base de données lente: ${metrics.database.responseTime}ms`,
-        metrics.database.responseTime, this.thresholds.dbResponseTime);
+        metrics.database.responseTime,
+        this.thresholds.dbResponseTime,
+      );
     }
 
     // Vérifier taux d'erreur API
     const errorRate = (metrics.api.errors / metrics.api.requests) * 100;
     if (errorRate > this.thresholds.apiErrorRate) {
-      this.createAlert('API_ERRORS', 'medium',
+      this.createAlert(
+        'API_ERRORS',
+        'medium',
         `Taux d'erreur API élevé: ${errorRate.toFixed(1)}%`,
-        errorRate, this.thresholds.apiErrorRate);
+        errorRate,
+        this.thresholds.apiErrorRate,
+      );
     }
   }
 
@@ -255,12 +277,12 @@ export class MonitoringService {
     severity: PerformanceAlert['severity'],
     message: string,
     value: number,
-    threshold: number
+    threshold: number,
   ): void {
     // Éviter les doublons d'alertes récentes
     const recentAlert = this.alerts
-      .filter(a => !a.resolved && a.type === type)
-      .find(a => Date.now() - a.timestamp.getTime() < 300000); // 5 minutes
+      .filter((a) => !a.resolved && a.type === type)
+      .find((a) => Date.now() - a.timestamp.getTime() < 300000); // 5 minutes
 
     if (!recentAlert) {
       const alert: PerformanceAlert = {
@@ -279,13 +301,19 @@ export class MonitoringService {
     }
   }
 
-  private getSystemStatus(latest: SystemMetrics, activeAlerts: PerformanceAlert[]): string {
-    const criticalAlerts = activeAlerts.filter(a => a.severity === 'critical');
-    const highAlerts = activeAlerts.filter(a => a.severity === 'high');
+  private getSystemStatus(
+    latest: SystemMetrics,
+    activeAlerts: PerformanceAlert[],
+  ): string {
+    const criticalAlerts = activeAlerts.filter(
+      (a) => a.severity === 'critical',
+    );
+    const highAlerts = activeAlerts.filter((a) => a.severity === 'high');
 
     if (criticalAlerts.length > 0) return 'critical';
     if (highAlerts.length > 0) return 'warning';
-    if (latest.cpu.usage > 70 || latest.memory.percentage > 80) return 'stressed';
+    if (latest.cpu.usage > 70 || latest.memory.percentage > 80)
+      return 'stressed';
     return 'healthy';
   }
 }

@@ -30,7 +30,7 @@ export class AdvancedCacheService {
 
   // TTL par défaut : 5 minutes
   private readonly DEFAULT_TTL = 5 * 60 * 1000;
-  
+
   // Taille maximale du cache
   private readonly MAX_CACHE_SIZE = 1000;
 
@@ -84,7 +84,7 @@ export class AdvancedCacheService {
     entry.hits++;
     entry.lastAccess = now;
     this.stats.hits++;
-    
+
     this.logger.debug(`Cache hit: ${key} (hits: ${entry.hits})`);
     return entry.value;
   }
@@ -93,9 +93,9 @@ export class AdvancedCacheService {
    * Récupère ou calcule une valeur (pattern cache-aside)
    */
   async getOrSet<T>(
-    key: string, 
-    factory: () => Promise<T>, 
-    ttl?: number
+    key: string,
+    factory: () => Promise<T>,
+    ttl?: number,
   ): Promise<T> {
     // Essayer de récupérer depuis le cache
     const cached = this.get<T>(key);
@@ -105,10 +105,10 @@ export class AdvancedCacheService {
 
     // Calculer la valeur
     const value = await factory();
-    
+
     // Stocker dans le cache
     this.set(key, value, ttl);
-    
+
     return value;
   }
 
@@ -157,15 +157,17 @@ export class AdvancedCacheService {
   getStats(): CacheStats {
     const entries = Array.from(this.cache.values());
     const totalRequests = this.stats.hits + this.stats.misses;
-    
+
     return {
       totalKeys: this.cache.size,
       totalHits: this.stats.hits,
       totalMisses: this.stats.misses,
       hitRate: totalRequests > 0 ? (this.stats.hits / totalRequests) * 100 : 0,
       memoryUsage: this.estimateMemoryUsage(),
-      oldestEntry: entries.length > 0 ? Math.min(...entries.map(e => e.timestamp)) : 0,
-      newestEntry: entries.length > 0 ? Math.max(...entries.map(e => e.timestamp)) : 0,
+      oldestEntry:
+        entries.length > 0 ? Math.min(...entries.map((e) => e.timestamp)) : 0,
+      newestEntry:
+        entries.length > 0 ? Math.max(...entries.map((e) => e.timestamp)) : 0,
     };
   }
 
@@ -179,11 +181,13 @@ export class AdvancedCacheService {
   /**
    * Obtient les entrées les plus populaires
    */
-  getTopEntries(limit: number = 10): Array<{key: string, hits: number, lastAccess: number}> {
+  getTopEntries(
+    limit: number = 10,
+  ): Array<{ key: string; hits: number; lastAccess: number }> {
     return Array.from(this.cache.values())
       .sort((a, b) => b.hits - a.hits)
       .slice(0, limit)
-      .map(entry => ({
+      .map((entry) => ({
         key: entry.key,
         hits: entry.hits,
         lastAccess: entry.lastAccess,
@@ -207,7 +211,7 @@ export class AdvancedCacheService {
           fetchedAt: new Date(),
         };
       },
-      2 * 60 * 1000 // 2 minutes pour les données de course
+      2 * 60 * 1000, // 2 minutes pour les données de course
     );
   }
 
@@ -227,7 +231,7 @@ export class AdvancedCacheService {
           computedAt: new Date(),
         };
       },
-      10 * 60 * 1000 // 10 minutes pour les statistiques
+      10 * 60 * 1000, // 10 minutes pour les statistiques
     );
   }
 
@@ -255,7 +259,7 @@ export class AdvancedCacheService {
    */
   private evictLeastUsed(): void {
     const entries = Array.from(this.cache.entries());
-    
+
     // Trier par nombre de hits puis par dernier accès
     entries.sort((a, b) => {
       if (a[1].hits !== b[1].hits) {
@@ -278,12 +282,12 @@ export class AdvancedCacheService {
    */
   private estimateMemoryUsage(): number {
     let totalSize = 0;
-    
+
     for (const entry of this.cache.values()) {
       // Estimation basique de la taille en octets
       totalSize += JSON.stringify(entry).length * 2; // UTF-16 = 2 bytes par char
     }
-    
+
     return totalSize;
   }
 
@@ -292,15 +296,15 @@ export class AdvancedCacheService {
    */
   async warmup(): Promise<void> {
     this.logger.log('Warming up cache...');
-    
+
     // Précharger quelques données de démonstration
     const commonCourses = ['course_001', 'course_002', 'course_003'];
     const commonStats = ['races', 'horses', 'jockeys'];
 
     try {
       await Promise.all([
-        ...commonCourses.map(id => this.getCourseData(id)),
-        ...commonStats.map(type => this.getStats_Cached(type)),
+        ...commonCourses.map((id) => this.getCourseData(id)),
+        ...commonStats.map((type) => this.getStats_Cached(type)),
       ]);
 
       this.logger.log(`Cache warmed up with ${this.cache.size} entries`);

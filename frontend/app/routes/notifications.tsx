@@ -1,4 +1,3 @@
-import { useLoaderData } from "react-router";
 import { 
   Bell, 
   Settings, 
@@ -14,6 +13,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { useState } from "react";
+import { useLoaderData } from "react-router";
 
 interface Notification {
   id: string;

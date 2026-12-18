@@ -1,5 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
-import { Request } from 'express';
+import { Controller, Get, Post, Body } from '@nestjs/common';
 import { SecurityService } from './security.service';
 import { AuditService } from './audit.service';
 import { Throttle } from '@nestjs/throttler';
@@ -31,9 +30,7 @@ export class SecurityController {
   }
 
   @Get('health')
-  async healthCheck(@Req() req: Request) {
-    const ipAddress = req.ip || req.connection.remoteAddress;
-    
+  async healthCheck() {
     await this.auditService.logSystemEvent('security_health_check', {
       component: 'SecurityController',
       status: 'success',

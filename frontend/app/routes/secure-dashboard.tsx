@@ -1,7 +1,6 @@
-import {type LoaderFunction, type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useRevalidator } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import {type LoaderFunctionArgs , useLoaderData, useRevalidator } from "react-router";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus, ExecutiveProgress } from "../components/ui/executive-components";
 import { requireAuth } from "../utils/auth.server";
 

@@ -1,6 +1,6 @@
-import { useLoaderData } from "react-router";
 import { Activity, Server, Database, Zap, Clock, TrendingUp, AlertTriangle, CheckCircle, Circle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLoaderData } from "react-router";
 
 export async function loader() {
   try {

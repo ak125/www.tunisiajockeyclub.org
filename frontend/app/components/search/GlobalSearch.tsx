@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, User, Trophy, Calendar, MapPin, Star, Filter } from 'lucide-react';
 import Fuse from 'fuse.js';
+import { Search, X, Filter } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
 
 interface SearchResult {
@@ -27,6 +27,99 @@ interface GlobalSearchProps {
   onResultSelect: (result: SearchResult) => void;
 }
 
+const mockData: SearchResult[] = [
+  // Chevaux
+  {
+    id: '1',
+    type: 'horse',
+    title: 'NOUR EL HOUDA',
+    subtitle: 'Jument Pur-sang Arabe',
+    description: 'Fille de MASSOUD AL ARAB et SABRINA',
+    metadata: { age: 4, wins: 3, races: 8 },
+    image: '/api/placeholder/64/64'
+  },
+  {
+    id: '2',
+    type: 'horse',
+    title: 'SAHARA DU GOLFE',
+    subtitle: 'Étalon Pur-sang Arabe',
+    description: 'Fils de AL MARMOUM et SAHARA DU SUD',
+    metadata: { age: 5, wins: 5, races: 12 },
+    image: '/api/placeholder/64/64'
+  },
+  {
+    id: '3',
+    type: 'horse',
+    title: 'FAROUK',
+    subtitle: 'Étalon Pur-sang Arabe',
+    description: 'Fils de PRINCE AL MAURY et FARIDA',
+    metadata: { age: 6, wins: 8, races: 18 },
+    image: '/api/placeholder/64/64'
+  },
+  
+  // Jockeys
+  {
+    id: '4',
+    type: 'jockey',
+    title: 'Ahmed Ben Ali',
+    subtitle: 'Jockey professionnel',
+    description: 'Spécialiste des courses de plat',
+    metadata: { wins: 42, races: 128 },
+    image: '/api/placeholder/64/64'
+  },
+  {
+    id: '5',
+    type: 'jockey',
+    title: 'Mohamed Trabelsi',
+    subtitle: 'Jockey expérimenté',
+    description: '15 ans d\'expérience sur les hippodromes tunisiens',
+    metadata: { wins: 38, races: 95 },
+    image: '/api/placeholder/64/64'
+  },
+  
+  // Entraîneurs
+  {
+    id: '6',
+    type: 'trainer',
+    title: 'Habib Bouazizi',
+    subtitle: 'Entraîneur principal',
+    description: 'Écurie Bouazizi - Spécialiste Pur-sang Arabe',
+    metadata: { wins: 65, races: 210 },
+    image: '/api/placeholder/64/64'
+  },
+  
+  // Propriétaires
+  {
+    id: '7',
+    type: 'owner',
+    title: 'Élevage Al Waha',
+    subtitle: 'Propriétaire-éleveur',
+    description: 'Élevage spécialisé en Pur-sang Arabes tunisiens',
+    metadata: { wins: 28, races: 95 },
+    image: '/api/placeholder/64/64'
+  },
+  
+  // Courses
+  {
+    id: '8',
+    type: 'race',
+    title: 'Prix DE BEN GUERDANE',
+    subtitle: 'Course principale',
+    description: 'Distance: 2000m - Dotation: 3825 DT',
+    metadata: { prize: 3825, date: '2025-08-02', location: 'Ben Guerdane' },
+    image: '/api/placeholder/64/64'
+  },
+  {
+    id: '9',
+    type: 'race',
+    title: 'Prix DE JEKITIS',
+    subtitle: 'Course d\'ouverture',
+    description: 'Distance: 1400m - Dotation: 4250 DT',
+    metadata: { prize: 4250, date: '2025-08-02', location: 'Ben Guerdane' },
+    image: '/api/placeholder/64/64'
+  }
+];
+
 export function GlobalSearch({ isOpen, onClose, onResultSelect }: GlobalSearchProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -34,98 +127,6 @@ export function GlobalSearch({ isOpen, onClose, onResultSelect }: GlobalSearchPr
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   
   // Données mockées pour la recherche
-  const mockData: SearchResult[] = [
-    // Chevaux
-    {
-      id: '1',
-      type: 'horse',
-      title: 'NOUR EL HOUDA',
-      subtitle: 'Jument Pur-sang Arabe',
-      description: 'Fille de MASSOUD AL ARAB et SABRINA',
-      metadata: { age: 4, wins: 3, races: 8 },
-      image: '/api/placeholder/64/64'
-    },
-    {
-      id: '2',
-      type: 'horse',
-      title: 'SAHARA DU GOLFE',
-      subtitle: 'Étalon Pur-sang Arabe',
-      description: 'Fils de AL MARMOUM et SAHARA DU SUD',
-      metadata: { age: 5, wins: 5, races: 12 },
-      image: '/api/placeholder/64/64'
-    },
-    {
-      id: '3',
-      type: 'horse',
-      title: 'FAROUK',
-      subtitle: 'Étalon Pur-sang Arabe',
-      description: 'Fils de PRINCE AL MAURY et FARIDA',
-      metadata: { age: 6, wins: 8, races: 18 },
-      image: '/api/placeholder/64/64'
-    },
-    
-    // Jockeys
-    {
-      id: '4',
-      type: 'jockey',
-      title: 'Ahmed Ben Ali',
-      subtitle: 'Jockey professionnel',
-      description: 'Spécialiste des courses de plat',
-      metadata: { wins: 42, races: 128 },
-      image: '/api/placeholder/64/64'
-    },
-    {
-      id: '5',
-      type: 'jockey',
-      title: 'Mohamed Trabelsi',
-      subtitle: 'Jockey expérimenté',
-      description: '15 ans d\'expérience sur les hippodromes tunisiens',
-      metadata: { wins: 38, races: 95 },
-      image: '/api/placeholder/64/64'
-    },
-    
-    // Entraîneurs
-    {
-      id: '6',
-      type: 'trainer',
-      title: 'Habib Bouazizi',
-      subtitle: 'Entraîneur principal',
-      description: 'Écurie Bouazizi - Spécialiste Pur-sang Arabe',
-      metadata: { wins: 65, races: 210 },
-      image: '/api/placeholder/64/64'
-    },
-    
-    // Propriétaires
-    {
-      id: '7',
-      type: 'owner',
-      title: 'Élevage Al Waha',
-      subtitle: 'Propriétaire-éleveur',
-      description: 'Élevage spécialisé en Pur-sang Arabes tunisiens',
-      metadata: { wins: 28, races: 95 },
-      image: '/api/placeholder/64/64'
-    },
-    
-    // Courses
-    {
-      id: '8',
-      type: 'race',
-      title: 'Prix DE BEN GUERDANE',
-      subtitle: 'Course principale',
-      description: 'Distance: 2000m - Dotation: 3825 DT',
-      metadata: { prize: 3825, date: '2025-08-02', location: 'Ben Guerdane' },
-      image: '/api/placeholder/64/64'
-    },
-    {
-      id: '9',
-      type: 'race',
-      title: 'Prix DE JEKITIS',
-      subtitle: 'Course d\'ouverture',
-      description: 'Distance: 1400m - Dotation: 4250 DT',
-      metadata: { prize: 4250, date: '2025-08-02', location: 'Ben Guerdane' },
-      image: '/api/placeholder/64/64'
-    }
-  ];
 
   // Configuration de Fuse.js pour la recherche floue
   const fuse = useMemo(() => {

@@ -12,13 +12,15 @@ export class JockeysService {
     private cacheService: AdvancedCacheService,
   ) {}
 
-  async getAllJockeys(options: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-  } = {}) {
+  async getAllJockeys(
+    options: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      sortBy?: string;
+      sortOrder?: 'asc' | 'desc';
+    } = {},
+  ) {
     const {
       page = 1,
       limit = 20,
@@ -130,7 +132,9 @@ export class JockeysService {
         email: jockey.user?.email,
         phone: jockey.user?.phone,
         nationality: jockey.user?.country || 'Tunisie',
-        weightKg: jockey.weightKg ? parseFloat(jockey.weightKg.toString()) : null,
+        weightKg: jockey.weightKg
+          ? parseFloat(jockey.weightKg.toString())
+          : null,
         heightCm: jockey.heightCm,
         wins: jockey.wins,
         places: jockey.places,
@@ -138,7 +142,9 @@ export class JockeysService {
         totalRaces: jockey._count.raceEntries,
         winPercentage:
           jockey._count.raceEntries > 0
-            ? Math.round((jockey.wins / jockey._count.raceEntries) * 100 * 100) / 100
+            ? Math.round(
+                (jockey.wins / jockey._count.raceEntries) * 100 * 100,
+              ) / 100
             : 0,
         isActive: jockey.isActive,
         createdAt: jockey.createdAt,
@@ -162,11 +168,15 @@ export class JockeysService {
       // Mettre en cache pendant 10 minutes
       await this.cacheService.set(cacheKey, result, 600);
 
-      this.logger.log(`✅ ${formattedJockeys.length} jockeys récupérés depuis la base de données`);
+      this.logger.log(
+        `✅ ${formattedJockeys.length} jockeys récupérés depuis la base de données`,
+      );
       return result;
-
     } catch (error) {
-      this.logger.error(`❌ Erreur lors de la récupération des jockeys:`, error);
+      this.logger.error(
+        `❌ Erreur lors de la récupération des jockeys:`,
+        error,
+      );
 
       // Données de fallback en cas d'erreur
       const fallbackJockeys = this.generateFallbackJockeys(limit);
@@ -287,7 +297,9 @@ export class JockeysService {
         dateOfBirth: jockey.user?.dateOfBirth,
         address: jockey.user?.address,
         city: jockey.user?.city,
-        weightKg: jockey.weightKg ? parseFloat(jockey.weightKg.toString()) : null,
+        weightKg: jockey.weightKg
+          ? parseFloat(jockey.weightKg.toString())
+          : null,
         heightCm: jockey.heightCm,
         wins: jockey.wins,
         places: jockey.places,
@@ -295,7 +307,9 @@ export class JockeysService {
         totalRaces: jockey._count.raceEntries,
         winPercentage:
           jockey._count.raceEntries > 0
-            ? Math.round((jockey.wins / jockey._count.raceEntries) * 100 * 100) / 100
+            ? Math.round(
+                (jockey.wins / jockey._count.raceEntries) * 100 * 100,
+              ) / 100
             : 0,
         isActive: jockey.isActive,
         createdAt: jockey.createdAt,
@@ -322,13 +336,15 @@ export class JockeysService {
       await this.cacheService.set(cacheKey, result, 1800);
 
       return result;
-
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
       }
 
-      this.logger.error(`❌ Erreur lors de la récupération du jockey ${id}:`, error);
+      this.logger.error(
+        `❌ Erreur lors de la récupération du jockey ${id}:`,
+        error,
+      );
 
       // Données de fallback
       return this.generateFallbackJockey(id);
@@ -350,10 +366,7 @@ export class JockeysService {
         where: {
           isActive: true,
         },
-        orderBy: [
-          { wins: 'desc' },
-          { places: 'desc' },
-        ],
+        orderBy: [{ wins: 'desc' }, { places: 'desc' }],
         include: {
           user: {
             select: {
@@ -385,7 +398,9 @@ export class JockeysService {
           totalRaces: jockey._count.raceResults,
           winPercentage:
             jockey._count.raceResults > 0
-              ? Math.round((jockey.wins / jockey._count.raceResults) * 100 * 100) / 100
+              ? Math.round(
+                  (jockey.wins / jockey._count.raceResults) * 100 * 100,
+                ) / 100
               : 0,
         })),
         meta: {
@@ -398,9 +413,11 @@ export class JockeysService {
       await this.cacheService.set(cacheKey, result, 900);
 
       return result;
-
     } catch (error) {
-      this.logger.error(`❌ Erreur lors de la récupération du top jockeys:`, error);
+      this.logger.error(
+        `❌ Erreur lors de la récupération du top jockeys:`,
+        error,
+      );
 
       // Données de fallback
       return {

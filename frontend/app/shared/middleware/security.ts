@@ -1,6 +1,6 @@
-import { requireAuth } from '~/utils/auth.server';
-import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
+import  { type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import { z } from 'zod';
+import { requireAuth } from '~/utils/auth.server';
 
 // Types pour le middleware
 export interface SecurityContext {
@@ -148,7 +148,7 @@ async function sanitizeRequestInput(request: Request) {
     sanitizeObject(body);
   } else if (contentType?.includes('application/x-www-form-urlencoded')) {
     const formData = await request.clone().formData();
-    for (const [key, value] of formData.entries()) {
+    for (const value of formData.values()) {
       if (typeof value === 'string') {
         sanitizeString(value);
       }

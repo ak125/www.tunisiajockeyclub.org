@@ -1,5 +1,4 @@
-import type { CoursesResponse } from "~/types/api";
-import { useLoaderData, Link } from "react-router";
+import { motion } from "framer-motion";
 import { 
   Calendar, 
   Clock, 
@@ -12,23 +11,18 @@ import {
   Crown,
   Sparkles,
   Eye,
-  BarChart3,
   Activity,
   DollarSign,
   Target,
   Globe,
   ChevronRight,
-  TrendingUp,
   Award,
   Timer,
-  Gauge,
   Flame,
-  Shield,
-  Play,
-  ChevronDown
-} from "lucide-react";
+  Play} from "lucide-react";
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useLoaderData, Link } from "react-router";
+import  { type CoursesResponse } from "~/types/api";
 
 export async function loader() {
   try {
@@ -51,8 +45,7 @@ export default function HomePage() {
   const { courses } = useLoaderData<typeof loader>();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [activeMetric, setActiveMetric] = useState(0);
-  const [heroImageIndex, setHeroImageIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [, setHeroImageIndex] = useState(0);
   
   const heroImages = [
     "/images/hero-1.jpg",

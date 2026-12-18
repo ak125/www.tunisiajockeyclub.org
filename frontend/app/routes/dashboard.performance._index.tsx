@@ -1,5 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Activity, Server, Clock, AlertCircle,
@@ -7,6 +5,7 @@ import {
   MemoryStick, Network, RefreshCw, Bell
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLoaderData ,type LoaderFunctionArgs } from "react-router";
 import { requirePermission, Permission } from '../utils/auth.server';
 
 interface SystemMetrics {

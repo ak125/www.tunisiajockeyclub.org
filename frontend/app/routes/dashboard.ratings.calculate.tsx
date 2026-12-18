@@ -1,12 +1,11 @@
-import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
-import { useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
 import { 
   Calculator, Target, RefreshCw, 
   TrendingUp, BarChart3, AlertCircle, CheckCircle,
   ArrowLeft, HelpCircle
 } from 'lucide-react';
 import { useState } from 'react';
+import {type LoaderFunctionArgs, type ActionFunctionArgs , useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
+import  { type RatingCandidate, type RatingCandidatesResponse } from "~/types/api";
 import { requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

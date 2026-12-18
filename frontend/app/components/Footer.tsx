@@ -1,5 +1,5 @@
-import { NavLink } from "react-router";
 import { Mail, Plus, Search, Star, Users } from 'lucide-react';
+import { NavLink } from "react-router";
 
 export const Footer = () => {
     return (<footer className='overflow-x-auto px-3 py-2 flex items-center justify-between gap-4 mt-auto bg-lightTurquoise'>

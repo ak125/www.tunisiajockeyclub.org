@@ -1,9 +1,8 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext } from "react-router";
 import { 
   TrendingUp, Calendar, Trophy, Users, Activity, 
   Clock, AlertCircle, CheckCircle 
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -48,7 +47,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export default function DashboardIndex() {
   const { upcomingCourses, recentResults, systemStatus } = useLoaderData<typeof loader>();
-  const { user, stats, permissions } = useOutletContext<{
+  const { user, permissions } = useOutletContext<{
     user: any;
     stats: any;
     permissions: any;

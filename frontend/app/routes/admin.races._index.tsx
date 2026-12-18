@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { data, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useFetcher } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Edit, Trash, Calendar, MapPin, Trophy, Users, Clock, Eye, Save, X } from "lucide-react";
+import { useState } from "react";
+import { data, type ActionFunctionArgs, type LoaderFunctionArgs , useLoaderData, useFetcher } from "react-router";
 
 type RaceFormData = {
   name: string;

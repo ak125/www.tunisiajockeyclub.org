@@ -1,7 +1,9 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
+import { useState } from "react";
+import { AdvancedDashboard } from "~/components/dashboard/AdvancedDashboard";
+import { DetailedProfile } from "~/components/profile/DetailedProfile";
+import { GlobalSearch } from "~/components/search/GlobalSearch";
 import { Button } from "~/components/ui/button";
-import AdvancedDashboard from "~/components/dashboard/AdvancedDashboard";
 
 // Aucune donnée n'est chargée sur cette page : le tableau de bord s'affiche vide
 // plutôt que de planter (il exige ses données). À brancher sur l'API à l'étape 04.
@@ -13,8 +15,6 @@ const EMPTY_DASHBOARD = {
   performanceChart: [],
   distributionData: [],
 };
-import GlobalSearch from "~/components/search/GlobalSearch";
-import DetailedProfile from "~/components/profile/DetailedProfile";
 
 interface SearchResult {
   id: string;

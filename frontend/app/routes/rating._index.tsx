@@ -1,4 +1,3 @@
-import { useLoaderData, Link } from "react-router";
 import { 
   Trophy, 
   TrendingUp, 
@@ -13,6 +12,7 @@ import {
   BookOpen
 } from "lucide-react";
 import { useState } from "react";
+import { useLoaderData, Link } from "react-router";
 import { getRatingStatistics, getHorsesPerformanceData } from "../services/rating.server";
 
 export async function loader() {

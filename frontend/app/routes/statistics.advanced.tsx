@@ -1,6 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
-import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   TrendingUp, 
@@ -13,14 +10,13 @@ import {
   PieChart,
   Activity,
   Target,
-  Award,
   Star,
   Zap,
-  Clock,
   MapPin,
-  Filter,
   Download
 } from "lucide-react";
+import { useState } from "react";
+import {type LoaderFunctionArgs , useLoaderData } from "react-router";
 import { 
   LineChart, 
   Line, 
@@ -29,19 +25,12 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  BarChart,
   Bar,
   PieChart as RechartsPieChart,
   Pie,
   Cell,
   ComposedChart,
   Area,
-  AreaChart,
-  RadarChart,
-  Radar,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
   Scatter,
   ScatterChart,
   ZAxis
@@ -279,7 +268,6 @@ export default function StatisticsAdvanced() {
   
   const [selectedTab, setSelectedTab] = useState<'overview' | 'performance' | 'economics' | 'analysis'>('overview');
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
-  const [selectedHippodrome, setSelectedHippodrome] = useState('all');
 
   const totalRevenue = monthlyData.reduce((acc, month) => acc + month.revenue, 0);
   const totalRaces = monthlyData.reduce((acc, month) => acc + month.races, 0);

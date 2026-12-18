@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { Outlet, useLoaderData, useLocation, Link } from "react-router";
 import { 
   BarChart3, Calendar, Settings, Users, Trophy, Activity, 
   Home, Star, Shield, TrendingUp, Clock,
   FileText, Bell, User
 } from 'lucide-react';
+import {type LoaderFunctionArgs , Outlet, useLoaderData, useLocation, Link } from "react-router";
 import { enTetesVisiteur, getUserFromSession } from '~/utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

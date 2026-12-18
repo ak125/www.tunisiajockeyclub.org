@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Calendar, Clock, MapPin, Users, Trophy, AlertCircle,
   Plus, Eye, Settings, Filter, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useState } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {

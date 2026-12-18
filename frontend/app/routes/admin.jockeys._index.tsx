@@ -1,6 +1,5 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { Plus, Search, Filter, MoreHorizontal, Users, Trophy, TrendingUp, Star, Medal, Target } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { Button } from '~/components/ui/button';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {

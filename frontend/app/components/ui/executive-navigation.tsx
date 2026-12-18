@@ -1,5 +1,5 @@
-import { Link, useLocation } from "react-router";
 import { motion } from "framer-motion";
+import { Link, useLocation } from "react-router";
 import { ExecutiveBadge } from "./executive-components";
 
 interface NavigationProps {

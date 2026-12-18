@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { User, Trophy, Calendar, MapPin } from 'lucide-react';
+import { User, Trophy, Calendar } from 'lucide-react';
 
 interface HorseData {
   id: string;

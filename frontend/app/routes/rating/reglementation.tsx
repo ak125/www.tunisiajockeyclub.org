@@ -1,4 +1,3 @@
-import { useLoaderData } from "react-router";
 import { 
   BookOpen, 
   Calculator, 
@@ -9,8 +8,9 @@ import {
   Info
 } from "lucide-react";
 import { useState } from "react";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 
-export async function loader({ request }: import("react-router").LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
   return {
     title: "Méthode Officielle de Calcul du Rating",
     subtitle: "Système de handicap des chevaux de plat en Tunisie",

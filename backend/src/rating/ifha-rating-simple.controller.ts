@@ -12,7 +12,6 @@ import {
 } from '@nestjs/common';
 import { IFHARatingService } from './ifha-rating-simple.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PerformanceTestService } from './performance-test.service';
 import { IFHACacheService } from './ifha-cache.service';
 import { Roles } from '../auth/roles';
 
@@ -28,7 +27,6 @@ export class IFHARatingSimpleController {
   constructor(
     private readonly ifhaRatingService: IFHARatingService,
     private readonly prisma: PrismaService,
-    private readonly performanceTestService: PerformanceTestService,
     private readonly cacheService: IFHACacheService,
   ) {}
 

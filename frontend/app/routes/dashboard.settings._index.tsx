@@ -1,11 +1,10 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext, Link, Form, useNavigation } from "react-router";
 import { 
-  Settings, User, Shield, Bell, Palette, Database, 
-  Globe, Save, AlertTriangle, Check, Eye, EyeOff,
+  Settings, User, Shield, Bell, Database, 
+  Save, AlertTriangle, Eye, EyeOff,
   Key, Mail, Phone, MapPin, Languages, Clock
 } from 'lucide-react';
 import { useState } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link, useNavigation } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -37,8 +36,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function DashboardSettings() {
-  const { userProfile, systemSettings, canManageSystem } = useLoaderData<typeof loader>();
-  const { user, permissions } = useOutletContext<{
+  const { canManageSystem } = useLoaderData<typeof loader>();
+  const { user } = useOutletContext<{
     user: any;
     permissions: any;
   }>();
