@@ -5,6 +5,7 @@ import {
   Query,
   ParseIntPipe,
   ParseUUIDPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import { Public } from '../auth/global-auth.guard';
 import { CoursesService } from './courses.service';
@@ -65,7 +66,7 @@ export class CoursesController {
   async getCourse(@Param('id', ParseUUIDPipe) id: string): Promise<CourseDetails> {
     const course = await this.coursesService.getCourseById(id);
     if (!course) {
-      throw new Error('Course non trouvée');
+      throw new NotFoundException('Course non trouvée');
     }
     return course;
   }

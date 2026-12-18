@@ -375,210 +375,160 @@ export class CoursesService {
     }
   }
 
-  async getCourseById(id: string | number): Promise<CourseDetails> {
-    console.log('🔍 getCourseById appelé (données réelles)', { id });
+  /**
+   * Fiche d'une course. Renvoie null si la course n'existe pas.
+   * Une erreur de base remonte telle quelle : jamais de données inventées.
+   */
+  async getCourseById(id: string | number): Promise<CourseDetails | null> {
+    const raceId = typeof id === 'string' ? id : id.toString();
     
-    try {
-      const raceId = typeof id === 'string' ? id : id.toString();
-      
-      const race = await this.prisma.race.findUnique({
-        where: {
-          id: raceId,
-        },
-        include: {
-          racecourse: {
-            select: {
-              name: true,
-              location: true,
-            },
-          },
-          raceEntries: {
-            include: {
-              horse: {
-                select: {
-                  id: true,
-                  name: true,
-                  dateOfBirth: true,
-                  currentRating: true,
-                },
-              },
-              jockey: {
-                select: {
-                  id: true,
-                  weightKg: true,
-                },
-                include: {
-                  user: {
-                    select: {
-                      firstName: true,
-                      lastName: true,
-                    },
-                  },
-                },
-              },
-              trainer: {
-                include: {
-                  user: {
-                    select: {
-                      firstName: true,
-                      lastName: true,
-                    },
-                  },
-                },
-              },
-            },
-            orderBy: {
-              drawPosition: 'asc',
-            },
-          },
-          raceResults: {
-            include: {
-              horse: {
-                select: {
-                  id: true,
-                  name: true,
-                },
-              },
-              jockey: {
-                select: {
-                  id: true,
-                },
-                include: {
-                  user: {
-                    select: {
-                      firstName: true,
-                      lastName: true,
-                    },
-                  },
-                },
-              },
-            },
-            orderBy: {
-              position: 'asc',
-            },
+    const race = await this.prisma.race.findUnique({
+      where: {
+        id: raceId,
+      },
+      include: {
+        racecourse: {
+          select: {
+            name: true,
+            location: true,
           },
         },
-      });
-
-      if (!race) {
-        throw new Error(`Course avec ID ${id} non trouvée`);
-      }
-
-      // Calculer l'âge des chevaux
-      const calculateAge = (birthDate: Date) => {
-        const today = new Date();
-        const birth = new Date(birthDate);
-        let age = today.getFullYear() - birth.getFullYear();
-        const monthDiff = today.getMonth() - birth.getMonth();
-        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-          age--;
-        }
-        return age;
-      };
-
-      // Transformer les données pour correspondre au format attendu
-      const transformedRace = {
-        id: race.id,
-        name: race.name,
-        raceDate: race.raceDate,
-        date: new Date(`${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`),
-        status: race.status,
-        distance: race.distanceMeters,
-        distanceMeters: race.distanceMeters,
-        maxParticipants: race.maxRunners,
-        maxRunners: race.maxRunners,
-        prizeMoney: race.prizeMoney ? Number(race.prizeMoney) : null,
-        racecourse: race.racecourse,
-        raceNumber: race.raceNumber,
-        raceType: race.raceType,
-        category: race.category,
-        conditions: race.conditions,
-        terrainState: race.terrainState,
-        raceEntries: race.raceEntries.map((entry, index) => ({
-          id: entry.id,
-          clothNumber: entry.clothNumber || index + 1,
-          drawPosition: entry.drawPosition || index + 1,
-          startingPosition: entry.drawPosition || index + 1,
-          weightCarriedKg: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : null,
-          odds: entry.odds ? Number(entry.odds) : null,
-          horse: {
-            id: entry.horse.id,
-            name: entry.horse.name,
-            age: calculateAge(entry.horse.dateOfBirth),
-            weight: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : 58,
-            rating: entry.horse.currentRating ? Number(entry.horse.currentRating) : null,
-            trainer: entry.trainer ? {
-              name: `${entry.trainer.user?.firstName || ''} ${entry.trainer.user?.lastName || ''}`.trim() || 'N/A',
-            } : { name: 'N/A' },
-          },
-          jockey: entry.jockey ? {
-            id: entry.jockey.id,
-            name: `${entry.jockey.user?.firstName || ''} ${entry.jockey.user?.lastName || ''}`.trim() || 'N/A',
-            weight: entry.jockey.weightKg ? Number(entry.jockey.weightKg) : null,
-          } : null,
-        })),
-        raceResults: race.raceResults.map((result) => ({
-          position: result.position,
-          horse: {
-            id: result.horse.id,
-            name: result.horse.name,
-          },
-          jockey: result.jockey ? {
-            id: result.jockey.id,
-            name: `${result.jockey.user?.firstName || ''} ${result.jockey.user?.lastName || ''}`.trim() || 'N/A',
-          } : null,
-          time: result.timeSeconds ? `${Math.floor(Number(result.timeSeconds) / 60)}:${(Number(result.timeSeconds) % 60).toFixed(1).padStart(4, '0')}` : null,
-          lengthsBehind: result.lengthsBehind ? Number(result.lengthsBehind) : null,
-        })),
-      };
-
-      return transformedRace;
-    } catch (error) {
-      console.error('❌ Erreur lors du chargement de la course:', error);
-      // Fallback to mock data
-      const numId = typeof id === 'string' ? parseInt(id, 10) || 1 : id;
-      return {
-        id: numId,
-        name: `Course Mock ${numId}`,
-        raceDate: new Date('2025-09-05T14:00:00Z'),
-        date: new Date('2025-09-05T14:00:00Z'),
-        status: 'scheduled',
-        distance: 1600,
-        distanceMeters: 1600,
-        maxParticipants: 12,
-        maxRunners: 12,
-        prizeMoney: 4250,
-        racecourse: { name: 'Hippodrome de Carthage', location: 'Carthage' },
-        raceNumber: 1,
-        raceType: 'flat',
-        category: 'Listed',
-        conditions: 'Conditions normales',
-        terrainState: 'bon',
-        raceEntries: [
-          {
-            id: '1',
-            clothNumber: 1,
-            drawPosition: 1,
-            startingPosition: 1,
-            weightCarriedKg: 58,
-            odds: 3.5,
+        raceEntries: {
+          include: {
             horse: {
-              id: '1',
-              name: 'Thunder Strike',
-              age: 4,
-              weight: 58,
-              rating: 75,
-              trainer: { name: 'Ahmed Trainer' },
+              select: {
+                id: true,
+                name: true,
+                dateOfBirth: true,
+                currentRating: true,
+              },
             },
             jockey: {
-              id: '1',
-              name: 'Mohamed Jockey',
-              weight: 52,
+              select: {
+                id: true,
+                weightKg: true,
+                user: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
+            },
+            trainer: {
+              include: {
+                user: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
             },
           },
-        ],
-        raceResults: [],
-      };
+          orderBy: {
+            drawPosition: 'asc',
+          },
+        },
+        raceResults: {
+          include: {
+            horse: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            jockey: {
+              select: {
+                id: true,
+                user: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            position: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!race) {
+      return null;
     }
+
+    // Calculer l'âge des chevaux
+    const calculateAge = (birthDate: Date) => {
+      const today = new Date();
+      const birth = new Date(birthDate);
+      let age = today.getFullYear() - birth.getFullYear();
+      const monthDiff = today.getMonth() - birth.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age--;
+      }
+      return age;
+    };
+
+    // Transformer les données pour correspondre au format attendu
+    const transformedRace = {
+      id: race.id,
+      name: race.name,
+      raceDate: race.raceDate,
+      date: new Date(`${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`),
+      status: race.status,
+      distance: race.distanceMeters,
+      distanceMeters: race.distanceMeters,
+      maxParticipants: race.maxRunners,
+      maxRunners: race.maxRunners,
+      prizeMoney: race.prizeMoney ? Number(race.prizeMoney) : null,
+      racecourse: race.racecourse,
+      raceNumber: race.raceNumber,
+      raceType: race.raceType,
+      category: race.category,
+      conditions: race.conditions,
+      terrainState: race.terrainState,
+      raceEntries: race.raceEntries.map((entry, index) => ({
+        id: entry.id,
+        clothNumber: entry.clothNumber || index + 1,
+        drawPosition: entry.drawPosition || index + 1,
+        startingPosition: entry.drawPosition || index + 1,
+        weightCarriedKg: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : null,
+        odds: entry.odds ? Number(entry.odds) : null,
+        horse: {
+          id: entry.horse.id,
+          name: entry.horse.name,
+          age: calculateAge(entry.horse.dateOfBirth),
+          weight: entry.weightCarriedKg ? Number(entry.weightCarriedKg) : 58,
+          rating: entry.horse.currentRating ? Number(entry.horse.currentRating) : null,
+          trainer: entry.trainer ? {
+            name: `${entry.trainer.user?.firstName || ''} ${entry.trainer.user?.lastName || ''}`.trim() || 'N/A',
+          } : { name: 'N/A' },
+        },
+        jockey: entry.jockey ? {
+          id: entry.jockey.id,
+          name: `${entry.jockey.user?.firstName || ''} ${entry.jockey.user?.lastName || ''}`.trim() || 'N/A',
+          weight: entry.jockey.weightKg ? Number(entry.jockey.weightKg) : null,
+        } : null,
+      })),
+      raceResults: race.raceResults.map((result) => ({
+        position: result.position,
+        horse: {
+          id: result.horse.id,
+          name: result.horse.name,
+        },
+        jockey: result.jockey ? {
+          id: result.jockey.id,
+          name: `${result.jockey.user?.firstName || ''} ${result.jockey.user?.lastName || ''}`.trim() || 'N/A',
+        } : null,
+        time: result.timeSeconds ? `${Math.floor(Number(result.timeSeconds) / 60)}:${(Number(result.timeSeconds) % 60).toFixed(1).padStart(4, '0')}` : null,
+        lengthsBehind: result.lengthsBehind ? Number(result.lengthsBehind) : null,
+      })),
+    };
+
+    return transformedRace;
   }
 }

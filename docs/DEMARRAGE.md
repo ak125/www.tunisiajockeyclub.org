@@ -92,12 +92,11 @@ Contrôles attendus sur la base de démonstration :
 |---|---|
 | `GET /` | 200 |
 | `GET /api/dashboard/stats` | 200, `totalRaces: 2`, `totalHorses: 4`, `source: "prisma"` |
-| `GET /races/00000000-0000-4000-8006-000000000001` | 200 (affiche aujourd'hui une course fictive : voir défauts) |
+| `GET /races/00000000-0000-4000-8006-000000000001` | 200 (la vraie course depuis l'étape 05) |
 | `GET /api/monitoring/health` | 200 |
 
-**Attention :** en `NODE_ENV=production`, une adresse IP ne peut charger que 5 pages par tranche de 15 minutes
-(défaut D1). Pour naviguer librement en local, redémarrez le serveur ou utilisez `NODE_ENV=development`
-(le front passe alors par le serveur Vite, plus lent).
+**Limites de requêtes :** depuis l'étape 05, la limite stricte (5 par 15 minutes) ne vise que les
+tentatives de connexion. Les autres limites (10 par seconde, 100 par minute) restent actives.
 
 ## Défauts de départ relevés à l'étape 02
 
@@ -106,8 +105,8 @@ sauf mention contraire, et seront traités dans les étapes suivantes.
 
 | # | Défaut | Preuve | Gravité |
 |---|---|---|---|
-| D1 | Le limiteur « auth » s'applique à toutes les routes : 5 requêtes par IP et par 15 minutes en production | 5ᵉ requête sur `/mentions-legales` : 429 | Bloquant pour la mise en ligne |
-| D2 | La fiche course n'affiche pas la course demandée mais « Course Mock 1 » après une erreur Prisma | `/races/<course 1>` : 200 avec données fictives ; `PrismaClientValidationError` dans les journaux | Faux résultats affichés |
+| D1 | Le limiteur « auth » s'applique à toutes les routes : 5 requêtes par IP et par 15 minutes en production | 5ᵉ requête sur `/mentions-legales` : 429 | Corrigé à l'étape 05 (limite réservée aux POST de connexion) |
+| D2 | La fiche course n'affiche pas la course demandée mais « Course Mock 1 » après une erreur Prisma | `/races/<course 1>` : 200 avec données fictives ; `PrismaClientValidationError` dans les journaux | Corrigé à l'étape 05 (requête Prisma réparée, plus de données fictives) |
 | D3 | `/api/courses` renvoie un programme Ben Guerdane écrit dans le code, pas la base | Réponse identique quelle que soit la base | Faux résultats affichés |
 | D4 | `/api/horses` renvoie 2 chevaux de secours (`source: "fallback"`) au lieu de la base | Réponse avec `source: "fallback"` | Faux résultats affichés |
 | D5 | `/courses` répond 400 avec la pile d'erreur : fichier de route vide | Réponse 400 contenant `stack` | Fuite d'informations techniques |
