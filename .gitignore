@@ -63,3 +63,4 @@ out/
 # Convex : état local et rapports d’import (peuvent citer des identifiants de l’ancienne base)
 .convex/
 rapport-import*.json
+.env.docker

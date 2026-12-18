@@ -11,8 +11,8 @@
     "start": "cd backend && npm run start",
     "clean-node-modules": "find . -type d -name 'node_modules' -exec rm -rf {} + && find . -name 'package-lock.json' -exec rm -f {} +",
     "clean-turbo-cache": "find . -name '.turbo' -type d -exec rm -rf {} +",
-    "dev:full": "docker-compose -f docker-compose.optimized.yml up --build",
-    "dev:services": "docker-compose -f docker-compose.optimized.yml up redis postgres"
+    "docker:up": "docker compose --env-file .env.docker up -d --build",
+    "dev:services": "docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis"
   },
   "keywords": [],
   "author": "",

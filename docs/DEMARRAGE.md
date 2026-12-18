@@ -10,7 +10,7 @@ sur sa machine, sans toucher à aucun service partagé.
 |---|---|---|
 | Node.js | 24 LTS (`.nvmrc`) | Build et démarrage vérifiés avec 24.22. Le Dockerfile reste en Node 18 jusqu'à l'étape 06. |
 | npm | 10 ou 11 | Installé avec Node. |
-| PostgreSQL | 16 ou 17 | `docker-compose.db.yml` fournit un PostgreSQL 17. |
+| PostgreSQL | 16 ou 17 | `docker-compose.yml` fournit un PostgreSQL 17 (voir docs/DOCKER.md). |
 | Redis | 7 | Sessions. Utiliser une instance locale dédiée. |
 
 Matrice relevée le 18/12/2026 (Ubuntu 24.04, x86_64, OpenSSL 3.0) : TypeScript 5.1.6, Turbo 2.3.3,
@@ -28,8 +28,8 @@ npm run build
 ## 2. Base locale et Redis isolé
 
 ```sh
-POSTGRES_PASSWORD=choisir-un-mot-de-passe docker compose -f docker-compose.db.yml up -d
-redis-server --port 6390 --save "" --appendonly no --daemonize yes
+cp .env.docker.example .env.docker   # remplir les secrets
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
 ```
 
 Créez `backend/.env` (jamais commité) :
@@ -38,13 +38,9 @@ Créez `backend/.env` (jamais commité) :
 NODE_ENV=production
 DATABASE_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
 DIRECT_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
-REDIS_URL=redis://127.0.0.1:6390
+REDIS_URL=redis://:<REDIS_PASSWORD>@127.0.0.1:6379/0
 SESSION_SECRET=<32 caractères aléatoires>
 DATABASE_ENCRYPTION_KEY=<32 caractères aléatoires>
-# Coupe tout appel à l'ancien Supabase : l'adresse ne répond pas.
-SUPABASE_URL=http://127.0.0.1:9
-SUPABASE_ANON_KEY=disabled
-SUPABASE_SERVICE_ROLE_KEY=disabled
 ```
 
 ## 3. Schéma et données
