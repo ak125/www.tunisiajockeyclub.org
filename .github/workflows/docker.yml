@@ -97,7 +97,8 @@ jobs:
           verifier / 200
           verifier /races/00000000-0000-4000-8006-000000000001 200
           verifier /races/00000000-0000-4000-8006-0000000000ff 404
-          verifier /api/dashboard/resume-admin 200
+          # Route d'administration : refusée sans session (étape 07).
+          verifier /api/dashboard/resume-admin 401
 
       - name: Redémarrer sans migration implicite
         run: |
