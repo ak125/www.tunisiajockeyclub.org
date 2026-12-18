@@ -32,7 +32,6 @@ jobs:
     env:
       TJC_IMAGE: tjc-app:${{ github.sha }}
       TJC_MIGRATION_IMAGE: tjc-migration:${{ github.sha }}
-      ENV_FILE: ${{ runner.temp }}/env.docker
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +69,8 @@ jobs:
 
       - name: Secrets jetables pour la pile de test
         run: |
+          ENV_FILE="$RUNNER_TEMP/env.docker"
+          echo "ENV_FILE=$ENV_FILE" >> "$GITHUB_ENV"
           {
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
             echo "REDIS_PASSWORD=$(openssl rand -hex 24)"
@@ -133,8 +134,8 @@ jobs:
 
       - name: Journaux en cas d'échec
         if: failure()
-        run: docker compose --env-file "$ENV_FILE" logs --no-color --tail 200
+        run: if [ -n "${ENV_FILE:-}" ]; then docker compose --env-file "$ENV_FILE" logs --no-color --tail 200; fi
 
       - name: Nettoyer la pile de test (ce projet seulement)
         if: always()
-        run: docker compose --env-file "$ENV_FILE" down -v --remove-orphans
+        run: if [ -n "${ENV_FILE:-}" ]; then docker compose --env-file "$ENV_FILE" down -v --remove-orphans; fi
