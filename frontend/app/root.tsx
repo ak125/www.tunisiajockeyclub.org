@@ -29,6 +29,9 @@ export const useOptionalUser = () => {
 }
 
 declare module "@remix-run/node" {
+  interface Future {
+    v3_singleFetch: true;
+  }
   interface AppLoadContext {
     remixService: RemixService; // Changed from 'any' to 'RemixService'
     user: unknown

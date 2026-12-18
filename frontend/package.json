@@ -62,6 +62,8 @@
     "@fafa/typescript-config": "*",
     "@playwright/test": "^1.55.0",
     "@remix-run/dev": "^2.15.0",
+    "@remix-run/route-config": "^2.15.2",
+    "@remix-run/routes-option-adapter": "^2.15.2",
     "@testing-library/jest-dom": "^6.8.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
