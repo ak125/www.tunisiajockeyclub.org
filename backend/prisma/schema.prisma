@@ -46,6 +46,7 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId], map: "idx_sessions_user_id")
   @@map("sessions")
 }
 
@@ -155,6 +156,8 @@ model Horse {
   performanceAnalyses PerformanceAnalysis[]
   ratingHistory RatingHistory[]
 
+  @@index([ownerId], map: "idx_horses_owner_id")
+  @@index([trainerId], map: "idx_horses_trainer_id")
   @@map("horses")
 }
 
@@ -183,6 +186,8 @@ model Race {
   performanceAnalyses PerformanceAnalysis[]
 
   @@unique([raceDate, racecourseId, raceNumber])
+  @@index([raceDate], map: "idx_races_date")
+  @@index([racecourseId], map: "idx_races_racecourse")
   @@map("races")
 }
 
@@ -208,6 +213,7 @@ model RaceEntry {
   owner   Owner?   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
 
   @@unique([raceId, horseId])
+  @@index([raceId], map: "idx_race_entries_race")
   @@map("race_entries")
 }
 
@@ -231,6 +237,7 @@ model RaceResult {
   jockey Jockey? @relation(fields: [jockeyId], references: [id], onDelete: SetNull)
 
   @@unique([raceId, position])
+  @@index([raceId], map: "idx_race_results_race")
   @@map("race_results")
 }
 

@@ -15,16 +15,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   validate:
     name: Build, lint, typecheck
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: tjc_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/tjc_ci
+      DIRECT_URL: postgresql://postgres:ci@localhost:5432/tjc_ci
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -36,6 +51,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Migrations sur une base vierge
+        run: npx prisma migrate deploy && npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+        working-directory: backend
 
       # Lint et typecheck sont informatifs pour l'instant : au 18/12/2026,
       # 1009 erreurs ESLint côté backend et 139 erreurs TypeScript côté frontend.

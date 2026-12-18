@@ -47,7 +47,7 @@ export function MainLayout({
             </button>
 
             {/* Sidebar Component */}
-            <Sidebar 
+            <SidebarPremium 
               isOpen={isSidebarOpen} 
               onClose={() => setIsSidebarOpen(false)} 
             />
