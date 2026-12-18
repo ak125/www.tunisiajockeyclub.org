@@ -14,6 +14,7 @@ import {
   CourseStats,
   PaginatedCoursesResponse,
   CourseDetails,
+  ChiffresAccueil,
 } from './courses.interfaces';
 
 @Controller('courses')
@@ -32,6 +33,12 @@ export class CoursesController {
     @Query('status') status?: string,
   ): Promise<PaginatedCoursesResponse> {
     return this.coursesService.getAllCourses(page || 1, limit || 20, status);
+  }
+
+  @Get('chiffres')
+  @Public()
+  async getChiffres(): Promise<ChiffresAccueil> {
+    return this.coursesService.getChiffresAccueil();
   }
 
   @Get('stats')

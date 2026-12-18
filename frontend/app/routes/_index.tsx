@@ -11,38 +11,68 @@ import {
   Crown,
   Sparkles,
   Eye,
-  Activity,
-  DollarSign,
   Target,
   Globe,
   ChevronRight,
   Award,
-  Timer,
   Flame,
   Play} from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLoaderData, Link } from "react-router";
 import  { type CoursesResponse } from "~/types/api";
 
-export async function loader() {
-  // Une panne de l'API ne doit jamais ressembler à « aucune course » :
-  // la page le dit explicitement.
+const API = process.env.API_URL_INTERNE || "http://localhost:3000";
+
+/** Chiffres de l'accueil, tous calculés par l'API depuis la base. */
+interface ChiffresAccueil {
+  jourTunis: string;
+  coursesDuJour: number;
+  coursesAVenir: number;
+  jockeysActifs: number;
+  chevauxActifs: number;
+  annee: number;
+  dotationsAnnee: number | null;
+}
+
+async function lireChiffres(): Promise<ChiffresAccueil | null> {
   try {
-    const response = await fetch('http://localhost:3000/api/courses', {
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!response.ok) return { courses: [], indisponible: true };
-    const data: CoursesResponse = await response.json();
-    return { courses: data.courses || [], indisponible: false };
+    const r = await fetch(`${API}/api/courses/chiffres`, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return null;
+    const c = (await r.json()) as Partial<ChiffresAccueil>;
+    const entiers = [c.coursesDuJour, c.coursesAVenir, c.jockeysActifs, c.chevauxActifs];
+    if (!entiers.every((n) => typeof n === "number" && Number.isInteger(n))) return null;
+    return c as ChiffresAccueil;
   } catch {
-    return { courses: [], indisponible: true };
+    return null;
   }
 }
 
+export async function loader() {
+  // Une panne de l'API ne doit jamais ressembler à « aucune course » :
+  // la page le dit explicitement. Sans chiffres fiables, aucun chiffre.
+  const chiffres = lireChiffres();
+  try {
+    const response = await fetch(`${API}/api/courses`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return { courses: [], indisponible: true, chiffres: await chiffres };
+    const data: CoursesResponse = await response.json();
+    return { courses: data.courses || [], indisponible: false, chiffres: await chiffres };
+  } catch {
+    return { courses: [], indisponible: true, chiffres: await chiffres };
+  }
+}
+
+const FORMAT_DT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const FORMAT_JOUR = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
 export default function HomePage() {
-  const { courses, indisponible } = useLoaderData<typeof loader>();
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [activeMetric, setActiveMetric] = useState(0);
+  const { courses, indisponible, chiffres } = useLoaderData<typeof loader>();
   const [, setHeroImageIndex] = useState(0);
   
   const heroImages = [
@@ -51,12 +81,18 @@ export default function HomePage() {
     "/images/hero-3.jpg"
   ];
 
-  const livesStats = [
-    { label: "Courses Aujourd'hui", value: "12", trend: "+15%", color: "bg-blue-500", icon: Calendar },
-    { label: "Jockeys Actifs", value: "48", trend: "+8%", color: "bg-green-500", icon: Users },
-    { label: "Chevaux Inscrits", value: "156", trend: "+12%", color: "bg-purple-500", icon: Crown },
-    { label: "Prix Total", value: "2.4M DT", trend: "+22%", color: "bg-orange-500", icon: Trophy }
-  ];
+  // Chiffres réels uniquement ; la dotation n'apparaît que si elle est renseignée.
+  const livesStats = chiffres
+    ? [
+        { label: "Courses aujourd'hui", value: String(chiffres.coursesDuJour), icon: Calendar },
+        { label: "Courses à venir", value: String(chiffres.coursesAVenir), icon: Clock },
+        { label: "Jockeys actifs", value: String(chiffres.jockeysActifs), icon: Users },
+        { label: "Chevaux actifs", value: String(chiffres.chevauxActifs), icon: Crown },
+        ...(chiffres.dotationsAnnee !== null
+          ? [{ label: `Dotations ${chiffres.annee}`, value: `${FORMAT_DT.format(chiffres.dotationsAnnee)} DT`, icon: Trophy }]
+          : []),
+      ]
+    : [];
 
   const quickActions = [
     { 
@@ -94,25 +130,14 @@ export default function HomePage() {
   ];
   
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const metricTimer = setInterval(() => {
-      setActiveMetric(prev => (prev + 1) % livesStats.length);
-    }, 3000);
-    return () => clearInterval(metricTimer);
-  }, [livesStats.length]);
-
-  useEffect(() => {
     const heroTimer = setInterval(() => {
       setHeroImageIndex(prev => (prev + 1) % heroImages.length);
     }, 5000);
     return () => clearInterval(heroTimer);
   }, [heroImages.length]);
   
-  const finishedCourses = courses.filter(race => race.status === 'finished');
+  // L'API renvoie « completed » ; « finished » vient des anciennes données.
+  const finishedCourses = courses.filter(race => race.status === 'completed' || race.status === 'finished');
   const upcomingCourses = courses.filter(race => race.status === 'scheduled');
 
   const getCategoryColor = (category: string) => {
@@ -126,12 +151,6 @@ export default function HomePage() {
     }
   };
 
-  const eliteMetrics = [
-    { label: "Chevaux Elite", value: "156", icon: Activity, color: "text-green-600", trend: "+12%" },
-    { label: "Jockeys Pro", value: "89", icon: Users, color: "text-blue-600", trend: "+8%" },
-    { label: "Revenus 2024", value: "4.8M DT", icon: DollarSign, color: "text-purple-600", trend: "+15%" },
-    { label: "Courses Elite", value: "42", icon: Trophy, color: "text-orange-600", trend: "+22%" }
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
@@ -277,27 +296,18 @@ export default function HomePage() {
               transition={{ duration: 0.8, delay: 0.4 }}
               className="space-y-6"
             >
-              {/* Horloge live */}
-              <motion.div 
-                animate={{ boxShadow: ["0 0 30px rgba(255,255,255,0.3)", "0 0 50px rgba(255,255,255,0.6)", "0 0 30px rgba(255,255,255,0.3)"] }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-6 text-center"
-              >
-                <div className="flex items-center justify-center space-x-2 mb-3">
-                  <Timer className="h-5 w-5 text-yellow-300" />
-                  <span className="text-sm font-semibold text-white/90">Live Time</span>
+              {/* Jour de Tunis, fourni par le serveur : identique au rendu et dans le navigateur. */}
+              {chiffres ? (
+                <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-6 text-center">
+                  <div className="flex items-center justify-center space-x-2 mb-1">
+                    <Calendar className="h-5 w-5 text-yellow-300" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-white/90">Aujourd'hui à Tunis</span>
+                  </div>
+                  <div className="text-xl font-bold text-yellow-300 first-letter:uppercase">
+                    {FORMAT_JOUR.format(new Date(`${chiffres.jourTunis}T00:00:00Z`))}
+                  </div>
                 </div>
-                <div className="text-3xl font-mono font-bold text-yellow-300">
-                  {currentTime.toLocaleTimeString('fr-TN')}
-                </div>
-                <div className="text-sm text-white/70 mt-1">
-                  {currentTime.toLocaleDateString('fr-TN', { 
-                    weekday: 'long', 
-                    day: 'numeric', 
-                    month: 'long' 
-                  })}
-                </div>
-              </motion.div>
+              ) : null}
 
               {/* Stats animées */}
               <div className="grid grid-cols-2 gap-4">
@@ -307,15 +317,10 @@ export default function HomePage() {
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.6 + index * 0.1 }}
-                    className={`bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4 ${
-                      activeMetric === index ? 'ring-2 ring-yellow-300' : ''
-                    }`}
+                    className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4"
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <stat.icon className="h-5 w-5 text-white/80" />
-                      <span className="text-xs bg-green-500/80 text-white px-2 py-1 rounded-full">
-                        {stat.trend}
-                      </span>
+                    <div className="mb-2">
+                      <stat.icon className="h-5 w-5 text-white/80" aria-hidden="true" />
                     </div>
                     <div className="text-2xl font-bold text-white">{stat.value}</div>
                     <div className="text-xs text-white/70">{stat.label}</div>
@@ -499,30 +504,6 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Stats en bas */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            viewport={{ once: true }}
-            className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-6"
-          >
-            {eliteMetrics.map((metric, index) => (
-              <motion.div
-                key={metric.label}
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                transition={{ duration: 0.4, delay: 0.7 + index * 0.1 }}
-                viewport={{ once: true }}
-                className="text-center bg-white/50 backdrop-blur-sm rounded-xl p-4 border border-white/20"
-              >
-                <metric.icon className={`h-8 w-8 ${metric.color} mx-auto mb-2`} />
-                <div className="text-2xl font-bold text-gray-900">{metric.value}</div>
-                <div className="text-sm text-gray-600 mb-1">{metric.label}</div>
-                <div className="text-xs text-green-600 font-semibold">{metric.trend}</div>
-              </motion.div>
-            ))}
-          </motion.div>
         </motion.div>
 
         <div className="mb-16">

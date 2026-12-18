@@ -59,9 +59,11 @@ les connexions simulées du frontend.
 - Écritures (POST, PUT, PATCH, DELETE) refusées en 403 si l'en-tête `Origin`
   ne correspond pas à l'hôte ni à `ORIGINES_AUTORISEES`, ou si le navigateur
   signale une requête intersite (`Sec-Fetch-Site: cross-site`).
-- Limite stricte de 5 tentatives par 15 minutes, uniquement sur les POST de
-  connexion ; limites générales larges pour le reste. Les appels internes du
-  rendu serveur (boucle locale, sans `X-Forwarded-For`) ne sont pas comptés.
+- Limites par adresse IP : 20 tentatives de connexion par 15 minutes,
+  120 écritures par minute, 600 lectures par minute. Elles visent l'abus :
+  beaucoup de visiteurs mobiles partagent une adresse d'opérateur. Les appels
+  internes du rendu serveur (boucle locale, sans `X-Forwarded-For`) et les
+  fichiers statiques ne sont pas comptés.
 - Mots de passe : bcrypt ; un e-mail inconnu prend le même temps qu'un
   mauvais mot de passe.
 - `DATABASE_ENCRYPTION_KEY` doit faire 64 caractères hexadécimaux ; il n'y a
