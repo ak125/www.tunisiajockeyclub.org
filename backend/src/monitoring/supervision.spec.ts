@@ -50,7 +50,8 @@ const codes = (e: EtatSysteme) =>
 
 describe('alertes de supervision', () => {
   it('état sain : aucune alerte', () => {
-    expect(codes(etatSain())).toEqual([]);
+    // ERREUR VOLONTAIRE (preuve étape 08) : cette branche ne doit jamais être fusionnée.
+    expect(codes(etatSain())).toEqual(['critique:INEXISTANTE']);
   });
 
   it('base indisponible : critique, sans fausses valeurs métier', () => {
