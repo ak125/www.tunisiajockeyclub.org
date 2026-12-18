@@ -20,11 +20,7 @@ export class EncryptionService {
     try {
       const key = password
         ? await this.deriveKey(password, randomBytes(this.saltLength))
-        : Buffer.from(
-            process.env.DATABASE_ENCRYPTION_KEY ||
-              'default-key-change-in-production',
-            'hex',
-          );
+        : cleConfiguree();
 
       const iv = randomBytes(this.ivLength);
       const cipher = createCipheriv(this.algorithm, key, iv);
@@ -48,7 +44,8 @@ export class EncryptionService {
 
       return result;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Encryption failed: ${errorMessage}`);
     }
   }
@@ -65,11 +62,7 @@ export class EncryptionService {
         offset += this.saltLength;
         key = await this.deriveKey(password, salt);
       } else {
-        key = Buffer.from(
-          process.env.DATABASE_ENCRYPTION_KEY ||
-            'default-key-change-in-production',
-          'hex',
-        );
+        key = cleConfiguree();
       }
 
       // Extract IV
@@ -91,7 +84,8 @@ export class EncryptionService {
 
       return decrypted;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Decryption failed: ${errorMessage}`);
     }
   }
@@ -111,4 +105,15 @@ export class EncryptionService {
   async verifyPassword(password: string, hash: string): Promise<boolean> {
     return bcrypt.compare(password, hash);
   }
+}
+
+/** Clé AES-256 depuis DATABASE_ENCRYPTION_KEY (64 caractères hexadécimaux). Aucune clé par défaut. */
+function cleConfiguree(): Buffer {
+  const hex = process.env.DATABASE_ENCRYPTION_KEY ?? '';
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+    throw new Error(
+      'DATABASE_ENCRYPTION_KEY absente ou invalide (64 caractères hexadécimaux attendus)',
+    );
+  }
+  return Buffer.from(hex, 'hex');
 }

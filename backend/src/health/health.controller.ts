@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { Public } from '../auth/global-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { Roles } from '../auth/roles';
 
 @Controller('health')
 @Public() // Rendre public le endpoint de santé
@@ -12,7 +13,7 @@ export class HealthController {
     try {
       // Test database connection
       await this.prisma.$queryRaw`SELECT 1`;
-      
+
       return {
         status: 'ok',
         timestamp: new Date().toISOString(),
@@ -30,6 +31,7 @@ export class HealthController {
     }
   }
 
+  @Roles('admin')
   @Get('detailed')
   async detailedHealth() {
     try {

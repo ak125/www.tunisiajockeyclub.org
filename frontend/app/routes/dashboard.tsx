@@ -5,7 +5,7 @@ import {
   Home, Star, Shield, TrendingUp, Clock,
   FileText, Bell, User
 } from 'lucide-react';
-import { getUserFromSession } from '~/utils/auth.server';
+import { enTetesVisiteur, getUserFromSession } from '~/utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const user = await getUserFromSession(request);
@@ -17,9 +17,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Récupérer les stats globales depuis le backend
   try {
     const statsResponse = await fetch('http://localhost:3000/api/dashboard/stats', {
-      headers: {
-        'Authorization': `Bearer ${user.sessionToken}`,
-      },
+      headers: enTetesVisiteur(request),
     });
     
     const stats = statsResponse.ok ? await statsResponse.json() : {

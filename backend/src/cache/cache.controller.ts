@@ -1,8 +1,8 @@
 import { Controller, Get, Post, Delete, Param, Query } from '@nestjs/common';
 import { AdvancedCacheService } from './advanced-cache.service';
-import { Public } from '../auth/global-auth.guard';
+import { Roles } from '../auth/roles';
 
-@Public()
+@Roles('admin')
 @Controller('cache')
 export class CacheController {
   constructor(private readonly cacheService: AdvancedCacheService) {}
@@ -61,38 +61,6 @@ export class CacheController {
       success: true,
       message: 'Cache préchauffé avec succès',
       stats: this.cacheService.getStats(),
-      timestamp: new Date(),
-    };
-  }
-
-  @Get('test/course/:id')
-  async testCourseCache(@Param('id') courseId: string) {
-    const start = Date.now();
-    const data = await this.cacheService.getCourseData(courseId);
-    const duration = Date.now() - start;
-    
-    return {
-      data,
-      performance: {
-        duration: `${duration}ms`,
-        cached: duration < 10, // Si très rapide, probablement depuis le cache
-      },
-      timestamp: new Date(),
-    };
-  }
-
-  @Get('test/stats/:type')
-  async testStatsCache(@Param('type') type: string) {
-    const start = Date.now();
-    const data = await this.cacheService.getStats_Cached(type);
-    const duration = Date.now() - start;
-    
-    return {
-      data,
-      performance: {
-        duration: `${duration}ms`,
-        cached: duration < 10,
-      },
       timestamp: new Date(),
     };
   }

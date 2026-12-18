@@ -222,7 +222,7 @@ export default function SecureExecutiveDashboard() {
               </div>
               
               <div className="flex items-center space-x-2 ml-8">
-                <ExecutiveBadge variant={user.role === 'super_admin' ? 'ministerial' : 'authority'} size="sm">
+                <ExecutiveBadge variant={user.role === 'admin' ? 'ministerial' : 'authority'} size="sm">
                   {(user.role ?? '').replace('_', ' ').toUpperCase()}
                 </ExecutiveBadge>
                 <div className={`w-2 h-2 rounded-full ${systemHealth.isHealthy ? 'bg-green-500' : 'bg-red-500'}`}></div>

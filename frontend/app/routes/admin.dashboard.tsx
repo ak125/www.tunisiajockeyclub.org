@@ -17,13 +17,15 @@ import {
 } from '../components/design-system/Institutional';
 
 import { getResumeTableauDeBord } from '~/services/dashboard.server';
+import { requireAuth } from '~/utils/auth.server';
 import { getRatingStatistics } from '~/services/rating.server';
 
-export const loader = async (_args: LoaderFunctionArgs) => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  await requireAuth(request, ['admin']);
   // Les chiffres viennent de l'API (PostgreSQL). Si elle ne répond pas,
   // on affiche une erreur plutôt que des chiffres inventés.
   const [resume, ratings] = await Promise.allSettled([
-    getResumeTableauDeBord(),
+    getResumeTableauDeBord(request),
     getRatingStatistics(),
   ]);
   if (resume.status === 'rejected') {

@@ -11,6 +11,7 @@ import {
 import { RatingService } from './rating-simple.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../auth/global-auth.guard';
+import { Roles } from '../auth/roles';
 
 @Controller('ratings')
 export class RatingController {
@@ -39,6 +40,7 @@ export class RatingController {
     };
   }
 
+  @Public()
   @Get('horse/:horseId')
   async getHorseRating(@Param('horseId') horseId: string) {
     try {
@@ -51,7 +53,7 @@ export class RatingController {
       }
 
       const currentRating = Number(horse.currentRating) || 0;
-      
+
       return {
         horseId,
         horseName: horse.name,
@@ -59,7 +61,6 @@ export class RatingController {
         lastUpdated: new Date(),
         message: 'Rating récupéré avec succès',
       };
-
     } catch (error: any) {
       this.logger.error(`Erreur: ${error.message}`);
       throw new HttpException(
@@ -69,6 +70,7 @@ export class RatingController {
     }
   }
 
+  @Roles('admin')
   @Post('calculate-initial/:horseId')
   async calculateInitialRating(@Param('horseId') horseId: string) {
     try {
@@ -94,7 +96,6 @@ export class RatingController {
         initialRating,
         message: 'Rating initial calculé avec succès',
       };
-
     } catch (error: any) {
       this.logger.error(`Erreur: ${error.message}`);
       throw new HttpException(
@@ -104,8 +105,11 @@ export class RatingController {
     }
   }
 
+  @Roles('admin')
   @Post('update-after-race')
-  async updateRatingAfterRace(@Body() request: { horseId: string; raceId: string }) {
+  async updateRatingAfterRace(
+    @Body() request: { horseId: string; raceId: string },
+  ) {
     try {
       const horse = await this.prisma.horse.findUnique({
         where: { id: request.horseId },
@@ -133,7 +137,6 @@ export class RatingController {
         newRating,
         message: 'Rating mis à jour après course',
       };
-
     } catch (error: any) {
       this.logger.error(`Erreur: ${error.message}`);
       throw new HttpException(
@@ -188,7 +191,6 @@ export class RatingController {
         })),
         message: 'Liste des ratings récupérée avec succès',
       };
-
     } catch (error: any) {
       this.logger.error(`Erreur: ${error.message}`);
       throw new HttpException(
@@ -203,17 +205,20 @@ export class RatingController {
    */
   private calculateAge(dateOfBirth: Date | null): number | null {
     if (!dateOfBirth) return null;
-    
+
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
-    
+
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
-    
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
       age--;
     }
-    
+
     return Math.max(1, age);
   }
 }

@@ -1,232 +1,129 @@
 import { redirect, type AppLoadContext } from "react-router";
-import { getSession, destroySession, commitSession } from './session.server';
-import { z } from 'zod';
 
-// Schema de validation pour l'utilisateur authentifié
-const authenticatedUserSchema = z.object({
-  id: z.string().optional(),
-  email: z.string(),
-  name: z.string().optional(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  sessionToken: z.string().optional(),
-  role: z.string().optional(),
-});
+/**
+ * Authentification du site (étape 07).
+ *
+ * Une seule autorité : la session du backend (Passport, stockée dans Redis,
+ * cookie `tjc.sid` httpOnly). Le frontend ne garde aucune copie de
+ * l'utilisateur dans un cookie : il demande au backend, avec le cookie du
+ * visiteur, qui est connecté. Le rôle est relu en base à chaque requête.
+ */
+
+export type Role = "member" | "operator" | "admin";
 
 export interface User {
-  id?: string;
+  id: string;
   email: string;
-  name?: string;
-  role?: string;
-  firstName?: string;
-  lastName?: string;
-  sessionToken?: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: Role;
+  /** Nom affichable, calculé. */
+  name: string;
 }
 
-export interface AuthResponse {
-  success: boolean;
-  message?: string;
-  user?: User;
-  source?: string;
-  performance?: {
-    duration: number;
-    mode: string;
+const API_BASE_URL = process.env.API_URL_INTERNE || "http://localhost:3000";
+
+function versUser(brut: unknown): User | null {
+  if (typeof brut !== "object" || brut === null) return null;
+  const u = brut as Record<string, unknown>;
+  if (typeof u.id !== "string" || typeof u.email !== "string") return null;
+  const role: Role = u.role === "admin" || u.role === "operator" ? u.role : "member";
+  const firstName = typeof u.firstName === "string" ? u.firstName : null;
+  const lastName = typeof u.lastName === "string" ? u.lastName : null;
+  return {
+    id: u.id,
+    email: u.email,
+    firstName,
+    lastName,
+    role,
+    name: [firstName, lastName].filter(Boolean).join(" ") || u.email,
   };
-  timestamp?: string;
 }
-
-// Configuration de l'API backend
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3000';
-
-// ==========================================
-// FONCTIONS CORE D'AUTHENTIFICATION
-// ==========================================
 
 /**
- * Authentifier un utilisateur via le backend NestJS
+ * En-têtes à transmettre au backend pour agir au nom du visiteur : son
+ * cookie, et le protocole de sa requête (le cookie de session est
+ * « Secure » en production, posé seulement si la requête est en HTTPS).
  */
-export async function authenticate(email: string, password: string): Promise<User | null> {
+export function enTetesVisiteur(request: Request): Record<string, string> {
+  const entetes: Record<string, string> = {
+    "x-forwarded-proto": new URL(request.url).protocol.replace(":", ""),
+  };
+  const cookie = request.headers.get("cookie");
+  if (cookie) entetes.cookie = cookie;
+  return entetes;
+}
+
+// Une seule question au backend par requête, même si plusieurs loaders demandent.
+const cache = new WeakMap<Request, Promise<User | null>>();
+
+export function getUserFromSession(request: Request): Promise<User | null> {
+  let enCours = cache.get(request);
+  if (!enCours) {
+    enCours = lireUtilisateur(request);
+    cache.set(request, enCours);
+  }
+  return enCours;
+}
+
+async function lireUtilisateur(request: Request): Promise<User | null> {
+  if (!request.headers.get("cookie")) return null;
   try {
-    console.log(`🔐 Authentification tentée pour: ${email}`);
-    
-    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
+    const reponse = await fetch(`${API_BASE_URL}/api/auth/moi`, {
+      headers: { accept: "application/json", ...enTetesVisiteur(request) },
+      signal: AbortSignal.timeout(3000),
     });
-
-    const result: AuthResponse = await response.json();
-    console.log(`📋 Réponse auth backend:`, result);
-
-    if (result.success && result.user) {
-      console.log(`✅ Authentification réussie pour: ${email} (${result.source})`);
-      return result.user;
-    }
-    
-    console.log(`❌ Échec authentification pour: ${email} - ${result.message}`);
-    return null;
+    if (reponse.status === 401) return null;
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    const corps = (await reponse.json()) as { user?: unknown };
+    return versUser(corps.user);
   } catch (error) {
-    console.error('❌ Erreur authentification:', error);
+    // Backend injoignable : on traite le visiteur comme non connecté
+    // (aucun accès privé n'est accordé en cas de doute).
+    console.error("Lecture de la session impossible :", error);
     return null;
   }
 }
 
-/**
- * Vérifier et valider les informations d'un utilisateur
- */
-function validateUser(userData: unknown): User | null {
-  try {
-    const validatedUser = authenticatedUserSchema.parse(userData);
-    return {
-      id: validatedUser.id,
-      email: validatedUser.email,
-      name: validatedUser.name || validatedUser.firstName || '',
-      firstName: validatedUser.firstName || validatedUser.name,
-      lastName: validatedUser.lastName,
-      sessionToken: validatedUser.sessionToken,
-      role: validatedUser.role,
-    };
-  } catch (error) {
-    console.warn('⚠️ Données utilisateur invalides:', error);
-    return null;
-  }
-}
-
-// ==========================================
-// GESTION DES SESSIONS
-// ==========================================
-
-/**
- * Récupérer l'utilisateur depuis la session Remix
- */
-export async function getUserFromSession(request: Request): Promise<User | null> {
-  try {
-    const session = await getSession(request.headers.get('Cookie'));
-    const userData = session.get('user');
-    
-    if (!userData) {
-      return null;
-    }
-
-    return validateUser(userData);
-  } catch (error) {
-    console.error('Erreur récupération session utilisateur:', error);
-    return null;
-  }
-}
-
-/**
- * Récupérer l'utilisateur depuis le contexte (pour compatibility)
- */
+/** Utilisateur déjà résolu par le backend (contexte de chargement). */
 export async function getUserFromContext(context: AppLoadContext): Promise<User | null> {
-  try {
-    const sessionUser = context?.user;
-    if (!sessionUser) {
-      return null;
-    }
-    return validateUser(sessionUser);
-  } catch (error) {
-    console.error('Erreur récupération contexte utilisateur:', error);
-    return null;
-  }
+  return versUser((context as { user?: unknown } | undefined)?.user);
 }
 
-/**
- * Créer une session utilisateur après authentification
- */
-export async function createUserSession({
-  request,
-  userId,
-  user,
-  redirectTo,
-  remember = false,
-}: {
-  request: Request;
-  userId?: string;
-  user?: User;
-  redirectTo: string;
-  remember?: boolean;
-}) {
-  const session = await getSession(request.headers.get('Cookie'));
-  
-  // Utiliser user si fourni, sinon créer un objet basique avec userId
-  const userData: User = user || { 
-    id: userId, 
-    email: '', 
-    name: '',
-    sessionToken: `session_${Date.now()}`
-  };
-  
-  session.set('user', userData);
-
-  return redirect(redirectTo, {
-    headers: {
-      'Set-Cookie': await commitSession(session, {
-        maxAge: remember ? 60 * 60 * 24 * 7 : undefined, // 7 jours si remember
-      }),
-    },
-  });
-}
-
-// ==========================================
-// FONCTIONS DE CONTRÔLE D'ACCÈS
-// ==========================================
-
-/**
- * Obtenir l'utilisateur optionnel (compatible avec les deux systèmes)
- */
 export async function getOptionalUser(
-  requestOrContext: Request | { context: AppLoadContext }
+  requestOrContext: Request | { context: AppLoadContext },
 ): Promise<User | null> {
-  if (requestOrContext instanceof Request) {
-    return getUserFromSession(requestOrContext);
-  } else if ('context' in requestOrContext) {
-    return getUserFromContext(requestOrContext.context);
-  } else {
-    // Fallback pour compatibilité
-    return getUserFromSession(requestOrContext as Request);
-  }
+  return requestOrContext instanceof Request
+    ? getUserFromSession(requestOrContext)
+    : getUserFromContext(requestOrContext.context);
 }
 
-/**
- * Exiger une authentification (pour Request)
- */
+/** Connexion obligatoire ; rôles autorisés en option. */
 export async function requireAuth(request: Request, allowedRoles?: string[]): Promise<User> {
   const user = await getUserFromSession(request);
   if (!user) {
-    throw redirect('/login');
+    const suite = new URL(request.url).pathname;
+    throw redirect(`/login?redirectTo=${encodeURIComponent(suite)}`);
   }
-  if (allowedRoles && allowedRoles.length > 0) {
-    const role = user.role?.toLowerCase();
-    if (!role || !allowedRoles.map(r => r.toLowerCase()).includes(role)) {
-      throw new Response('Forbidden', { status: 403 });
+  if (allowedRoles?.length) {
+    const autorises = allowedRoles.map((r) => r.toLowerCase());
+    // « super_admin » des anciennes pages = administrateur.
+    if (autorises.includes("super_admin")) autorises.push("admin");
+    if (!autorises.includes(user.role)) {
+      throw new Response("Accès refusé", { status: 403 });
     }
   }
   return user;
 }
 
-/**
- * Exiger une authentification (pour Context)
- */
 export async function requireUser(context: { context: AppLoadContext }): Promise<User> {
   const user = await getUserFromContext(context.context);
-  if (!user) {
-    throw redirect('/login');
-  }
+  if (!user) throw redirect("/login");
   return user;
 }
 
-// ==========================================
-// HIGHER-ORDER FUNCTIONS POUR SÉCURITÉ
-// ==========================================
-
-/**
- * Créer un loader sécurisé qui vérifie l'authentification
- */
 export function createSecureLoader<T>(
-  loaderFn: (args: { request: Request; user: User }) => T | Promise<T>
+  loaderFn: (args: { request: Request; user: User }) => T | Promise<T>,
 ) {
   return async ({ request }: { request: Request }) => {
     const user = await requireAuth(request);
@@ -234,20 +131,10 @@ export function createSecureLoader<T>(
   };
 }
 
-/**
- * Créer un loader sécurisé spécifique pour les ratings
- */
-export function createRatingSecureLoader<T>(
-  loaderFn: (args: { request: Request; user: User }) => T | Promise<T>
-) {
-  return createSecureLoader(loaderFn);
-}
+export const createRatingSecureLoader = createSecureLoader;
 
-/**
- * Créer un action sécurisé qui vérifie l'authentification
- */
 export function createSecureAction<T>(
-  actionFn: (args: { request: Request; user: User }) => T | Promise<T>
+  actionFn: (args: { request: Request; user: User }) => T | Promise<T>,
 ) {
   return async ({ request }: { request: Request }) => {
     const user = await requireAuth(request);
@@ -255,141 +142,112 @@ export function createSecureAction<T>(
   };
 }
 
-// ==========================================
-// GESTION DES PERMISSIONS
-// ==========================================
+// ---------------------------------------------------------------- permissions
 
 export enum Permission {
-  READ = 'read',
-  WRITE = 'write',
-  ADMIN = 'admin',
-  RATING = 'rating',
-  COURSES = 'courses',
-  HORSES = 'horses',
-  TOURNAMENTS = 'tournaments',
-  JOCKEYS = 'jockeys',
-  ANALYTICS = 'analytics',
+  READ = "read",
+  WRITE = "write",
+  ADMIN = "admin",
+  RATING = "rating",
+  COURSES = "courses",
+  HORSES = "horses",
+  TOURNAMENTS = "tournaments",
+  JOCKEYS = "jockeys",
+  ANALYTICS = "analytics",
 }
 
-/**
- * Vérifier les permissions d'un utilisateur
- */
+const PERMISSIONS: Record<Role, ReadonlySet<string>> = {
+  member: new Set([Permission.READ]),
+  operator: new Set([
+    Permission.READ,
+    Permission.WRITE,
+    Permission.RATING,
+    Permission.COURSES,
+    Permission.HORSES,
+    Permission.JOCKEYS,
+    Permission.ANALYTICS,
+  ]),
+  admin: new Set(Object.values(Permission)),
+};
+
 export function hasPermission(user: User | null, permission: Permission | string): boolean {
-  if (!user) return false;
-  
-  // Pour l'instant, tous les utilisateurs connectés ont toutes les permissions
-  // TODO: Implémenter un système de rôles plus sophistiqué
-  return true;
+  return !!user && PERMISSIONS[user.role].has(permission);
 }
 
-/**
- * Exiger une permission spécifique
- */
 export async function requirePermission(
-  request: Request, 
-  permission: Permission | string
+  request: Request,
+  permission: Permission | string,
 ): Promise<User> {
   const user = await requireAuth(request);
-  
-  if (!hasPermission(user, permission)) {
-    throw redirect('/unauthorized');
-  }
-  
+  if (!hasPermission(user, permission)) throw new Response("Accès refusé", { status: 403 });
   return user;
 }
 
-// ==========================================
-// DÉCONNEXION
-// ==========================================
+// ---------------------------------------------------------------- connexion / déconnexion
 
-/**
- * Déconnecter l'utilisateur et détruire la session
- */
-export async function logout(request: Request) {
-  const session = await getSession(request.headers.get('Cookie'));
-  
-  // Optionnel: Notifier le backend de la déconnexion
-  try {
-    await fetch(`${API_BASE_URL}/api/auth/logout`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-  } catch (error) {
-    console.warn('Avertissement: Impossible de notifier le backend de la déconnexion:', error);
-  }
-  
-  return redirect('/login', {
-    headers: {
-      'Set-Cookie': await destroySession(session),
-    },
-  });
+/** Recopie les cookies posés par le backend vers la réponse au navigateur. */
+function cookiesDuBackend(reponse: Response): Headers {
+  const entetes = new Headers();
+  // getSetCookie (Node 20+) garde chaque cookie séparé.
+  const liste = (reponse.headers as Headers & { getSetCookie(): string[] }).getSetCookie();
+  for (const c of liste) entetes.append("Set-Cookie", c);
+  return entetes;
 }
 
-// ==========================================
-// UTILITAIRES AVANCÉS
-// ==========================================
+export type IssueConnexion =
+  | { ok: true; user: User; headers: Headers }
+  | { ok: false; raison: "identifiants" | "trop_de_tentatives" | "indisponible" };
 
-/**
- * Vérifier si l'utilisateur a une session valide
- */
+/** Connexion via le backend ; renvoie les cookies de session à transmettre. */
+export async function connecter(
+  request: Request,
+  email: string,
+  password: string,
+): Promise<IssueConnexion> {
+  try {
+    const reponse = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        ...enTetesVisiteur(request),
+      },
+      body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (reponse.status === 401 || reponse.status === 400) return { ok: false, raison: "identifiants" };
+    if (reponse.status === 429) return { ok: false, raison: "trop_de_tentatives" };
+    if (!reponse.ok) return { ok: false, raison: "indisponible" };
+    const user = versUser(((await reponse.json()) as { user?: unknown }).user);
+    if (!user) return { ok: false, raison: "indisponible" };
+    return { ok: true, user, headers: cookiesDuBackend(reponse) };
+  } catch {
+    return { ok: false, raison: "indisponible" };
+  }
+}
+
+/** Déconnexion : détruit la session côté backend et efface le cookie. */
+export async function logout(request: Request, redirectTo = "/login") {
+  let headers = new Headers();
+  try {
+    const reponse = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+      method: "POST",
+      headers: enTetesVisiteur(request),
+      signal: AbortSignal.timeout(3000),
+    });
+    headers = cookiesDuBackend(reponse);
+  } catch (error) {
+    console.error("Déconnexion côté backend impossible :", error);
+  }
+  return redirect(redirectTo, { headers });
+}
+
 export async function isAuthenticated(request: Request): Promise<boolean> {
-  const user = await getUserFromSession(request);
-  return user !== null;
+  return (await getUserFromSession(request)) !== null;
 }
 
-/**
- * Obtenir les informations de session pour le debugging
- */
-export async function getSessionInfo(request: Request): Promise<{
-  hasSession: boolean;
-  user?: User;
-  sessionAge?: number;
-}> {
-  const session = await getSession(request.headers.get('Cookie'));
-  const user = await getUserFromSession(request);
-  
-  return {
-    hasSession: !!user,
-    user: user || undefined,
-  };
-}
-
-/**
- * Rafraîchir la session utilisateur depuis le backend
- */
-export async function refreshUserSession(request: Request): Promise<User | null> {
-  const currentUser = await getUserFromSession(request);
-  if (!currentUser?.email) {
-    return null;
-  }
-
-  try {
-    // Vérifier avec le backend si l'utilisateur est toujours valide
-    const response = await fetch(`${API_BASE_URL}/api/auth/check`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        email: currentUser.email,
-        sessionToken: currentUser.sessionToken 
-      }),
-    });
-
-    const result = await response.json();
-    
-    if (result.success && result.user) {
-      // Mettre à jour la session avec les nouvelles informations
-      const session = await getSession(request.headers.get('Cookie'));
-      session.set('user', result.user);
-      await commitSession(session);
-      return result.user;
-    }
-  } catch (error) {
-    console.warn('Impossible de rafraîchir la session:', error);
-  }
-  
-  return currentUser;
+/** N'accepte qu'un chemin interne comme destination après connexion. */
+export function destinationSure(valeur: string | null | undefined, defaut = "/dashboard"): string {
+  if (!valeur || !valeur.startsWith("/") || valeur.startsWith("//") || valeur.startsWith("/\\")) return defaut;
+  return valeur;
 }

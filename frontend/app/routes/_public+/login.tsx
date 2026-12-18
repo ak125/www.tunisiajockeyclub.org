@@ -1,11 +1,11 @@
 import { data, redirect } from "react-router";
 import { Form, useActionData, useNavigation } from "react-router";
-import type { ActionFunctionArgs, MetaFunction } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
-import { getSession, commitSession } from '~/utils/session.server';
+import { connecter, destinationSure, getUserFromSession } from '~/utils/auth.server';
 
 export const meta: MetaFunction = () => {
   return [
@@ -14,81 +14,42 @@ export const meta: MetaFunction = () => {
   ];
 };
 
+export async function loader({ request }: LoaderFunctionArgs) {
+  // Déjà connecté : pas besoin du formulaire.
+  if (await getUserFromSession(request)) {
+    throw redirect(destinationSure(new URL(request.url).searchParams.get('redirectTo')));
+  }
+  return null;
+}
+
+const MESSAGES = {
+  identifiants: 'Email ou mot de passe invalide',
+  trop_de_tentatives: 'Trop de tentatives. Réessayez dans quelques minutes.',
+  indisponible: 'Service de connexion indisponible. Réessayez plus tard.',
+} as const;
+
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const email = formData.get('email');
   const password = formData.get('password');
 
-  // Validation basique
-  if (typeof email !== 'string' || typeof password !== 'string') {
-    return data(
-      { errors: { email: 'Email requis', password: 'Mot de passe requis' } },
-      { status: 400 }
-    );
+  if (typeof email !== 'string' || email.trim().length === 0) {
+    return data({ errors: { email: 'Email requis', password: null } }, { status: 400 });
+  }
+  if (typeof password !== 'string' || password.length === 0) {
+    return data({ errors: { email: null, password: 'Mot de passe requis' } }, { status: 400 });
   }
 
-  if (email.length === 0) {
-    return data(
-      { errors: { email: 'Email requis', password: null } },
-      { status: 400 }
-    );
+  const issue = await connecter(request, email, password);
+  if (!issue.ok) {
+    const statut = issue.raison === 'identifiants' ? 401 : issue.raison === 'trop_de_tentatives' ? 429 : 503;
+    return data({ errors: { email: null, password: MESSAGES[issue.raison] } }, { status: statut });
   }
-
-  if (password.length === 0) {
-    return data(
-      { errors: { email: null, password: 'Mot de passe requis' } },
-      { status: 400 }
-    );
-  }
-
-  try {
-    // Utiliser le backend NestJS pour l'authentification
-    const response = await fetch('http://localhost:3000/api/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const result = await response.json();
-    console.log('Réponse authentification backend:', result);
-
-    if (result.success) {
-      // Authentification réussie - créer la session Remix
-      const session = await getSession(request.headers.get('Cookie'));
-      session.set('user', result.user);
-      
-      const cookie = await commitSession(session);
-      
-      return redirect('/dashboard', {
-        headers: {
-          'Set-Cookie': cookie,
-        },
-      });
-    } else {
-      return data(
-        { 
-          errors: { 
-            email: null, 
-            password: result.message || 'Email ou mot de passe invalide' 
-          } 
-        },
-        { status: 400 }
-      );
-    }
-  } catch (error) {
-    console.error('Erreur lors de l\'authentification:', error);
-    return data(
-      { 
-        errors: { 
-          email: null, 
-          password: 'Erreur de connexion au serveur' 
-        } 
-      },
-      { status: 500 }
-    );
-  }
+  const destination = destinationSure(
+    new URL(request.url).searchParams.get('redirectTo'),
+    issue.user.role === 'admin' ? '/admin' : '/dashboard',
+  );
+  return redirect(destination, { headers: issue.headers });
 }
 
 export default function Login() {

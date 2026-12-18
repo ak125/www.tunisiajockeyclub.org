@@ -1,3 +1,4 @@
+import { Public } from '../auth/global-auth.guard';
 import {
   Controller,
   Get,
@@ -13,6 +14,7 @@ import { IFHARatingService } from './ifha-rating-simple.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PerformanceTestService } from './performance-test.service';
 import { IFHACacheService } from './ifha-cache.service';
+import { Roles } from '../auth/roles';
 
 export interface ConversionRequest {
   tunisianRating: number;
@@ -33,11 +35,12 @@ export class IFHARatingSimpleController {
   /**
    * Calcule automatiquement le rating IFHA d'un cheval
    */
+  @Roles('admin')
   @Post('calculate/:horseId')
   async calculateRating(@Param('horseId') horseId: string) {
     try {
       this.logger.log(`🏇 Calcul du rating IFHA pour cheval ${horseId}`);
-      
+
       const result = await this.ifhaRatingService.calculateHorseRating(horseId);
 
       this.logger.log(
@@ -46,7 +49,8 @@ export class IFHARatingSimpleController {
 
       return result;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error(`❌ Erreur calcul rating ${horseId}:`, message);
       throw new BadRequestException(`Erreur calcul rating: ${message}`);
     }
@@ -55,6 +59,7 @@ export class IFHARatingSimpleController {
   /**
    * Convertit un rating entre échelles internationales
    */
+  @Public()
   @Post('convert')
   async convertRating(@Body() request: ConversionRequest) {
     try {
@@ -70,7 +75,8 @@ export class IFHARatingSimpleController {
         confidence: result.confidence,
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error('❌ Erreur conversion rating:', message);
       throw new BadRequestException(`Erreur conversion: ${message}`);
     }
@@ -79,6 +85,7 @@ export class IFHARatingSimpleController {
   /**
    * Liste les ratings avec filtres
    */
+  @Public()
   @Get('list')
   async listRatings(
     @Query('page') page: string = '1',
@@ -94,14 +101,14 @@ export class IFHARatingSimpleController {
       const where: any = { isCurrent: true };
 
       if (minRating) {
-        where.ratingValue = { 
-          ...where.ratingValue, 
+        where.ratingValue = {
+          ...where.ratingValue,
           gte: parseFloat(minRating),
         };
       }
       if (maxRating) {
-        where.ratingValue = { 
-          ...where.ratingValue, 
+        where.ratingValue = {
+          ...where.ratingValue,
           lte: parseFloat(maxRating),
         };
       }
@@ -136,7 +143,8 @@ export class IFHARatingSimpleController {
         },
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error('❌ Erreur liste ratings:', message);
       throw new BadRequestException(`Erreur liste: ${message}`);
     }
@@ -145,6 +153,7 @@ export class IFHARatingSimpleController {
   /**
    * Détail du rating d'un cheval
    */
+  @Public()
   @Get('horse/:horseId/detail')
   async getRatingDetail(@Param('horseId') horseId: string) {
     try {
@@ -179,7 +188,8 @@ export class IFHARatingSimpleController {
         confidence: Number(rating.confidenceLevel),
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error(`❌ Erreur détail rating ${horseId}:`, message);
       throw new BadRequestException(`Erreur détail: ${message}`);
     }
@@ -188,13 +198,15 @@ export class IFHARatingSimpleController {
   /**
    * Statistiques du système de rating
    */
+  @Public()
   @Get('statistics')
   async getStatistics() {
     try {
       const stats = await this.ifhaRatingService.getStatistics();
       return stats;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error('❌ Erreur statistiques:', message);
       throw new BadRequestException(`Erreur statistiques: ${message}`);
     }
@@ -203,17 +215,21 @@ export class IFHARatingSimpleController {
   /**
    * Conversion rapide multiple
    */
+  @Roles('admin')
   @Post('convert-all/:rating')
   async convertAllScales(@Param('rating') rating: string) {
     try {
       const tunisianRating = parseFloat(rating);
-      
+
       if (isNaN(tunisianRating)) {
         throw new BadRequestException('Rating invalide');
       }
 
       const scales = ['france', 'uk', 'uae', 'ifha'] as const;
-      const conversions: Record<string, { rating: number; confidence: number }> = {};
+      const conversions: Record<
+        string,
+        { rating: number; confidence: number }
+      > = {};
 
       for (const scale of scales) {
         const result = await this.ifhaRatingService.convertRating(
@@ -231,7 +247,8 @@ export class IFHARatingSimpleController {
         conversions,
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error('❌ Erreur conversion multiple:', message);
       throw new BadRequestException(`Erreur conversion: ${message}`);
     }
@@ -240,6 +257,7 @@ export class IFHARatingSimpleController {
   /**
    * Recalcule tous les ratings obsolètes
    */
+  @Roles('admin')
   @Post('recalculate-all')
   async recalculateAll() {
     try {
@@ -268,11 +286,12 @@ export class IFHARatingSimpleController {
         try {
           await this.ifhaRatingService.calculateHorseRating(horse.id);
           recalculated++;
-          
+
           // Petit délai pour éviter la surcharge
           await new Promise((resolve) => setTimeout(resolve, 100));
         } catch (error) {
-          const message = error instanceof Error ? error.message : 'Erreur inconnue';
+          const message =
+            error instanceof Error ? error.message : 'Erreur inconnue';
           this.logger.warn(`⚠️ Erreur recalcul ${horse.name}:`, message);
           errors++;
         }
@@ -298,58 +317,16 @@ export class IFHARatingSimpleController {
   }
 
   /**
-   * Test de performance du système avec cache
-   */
-  @Get('test/performance')
-  async testPerformance() {
-    try {
-      this.logger.log('🚀 Lancement test de performance IFHA');
-      
-      const results = await this.performanceTestService.runPerformanceTest();
-      
-      this.logger.log('✅ Test de performance terminé');
-      return results;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Erreur inconnue';
-      this.logger.error('❌ Erreur test performance:', message);
-      throw new BadRequestException(`Erreur test performance: ${message}`);
-    }
-  }
-
-  /**
-   * Test de charge concurrent
-   */
-  @Get('test/load')
-  async testLoad(@Query('concurrent') concurrent?: string) {
-    try {
-      const concurrentCount = concurrent ? parseInt(concurrent) : 10;
-      this.logger.log(`🔥 Test de charge avec ${concurrentCount} requêtes`);
-      
-      const results = await this.performanceTestService.runLoadTest(
-        concurrentCount,
-      );
-      
-      this.logger.log('✅ Test de charge terminé');
-      return results;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Erreur inconnue';
-      this.logger.error('❌ Erreur test charge:', message);
-      throw new BadRequestException(`Erreur test charge: ${message}`);
-    }
-  }
-
-  /**
    * Métriques du cache Redis
    */
+  @Roles('admin')
   @Get('cache/metrics')
   async getCacheMetrics() {
     try {
       this.logger.log('📊 Récupération métriques cache');
-      
+
       const metrics = await this.cacheService.getCacheMetrics();
-      
+
       return {
         success: true,
         metrics,
@@ -366,13 +343,14 @@ export class IFHARatingSimpleController {
   /**
    * Vider le cache IFHA
    */
+  @Roles('admin')
   @Post('cache/clear')
   async clearCache() {
     try {
       this.logger.log('🗑️ Vidage du cache IFHA');
-      
+
       await this.cacheService.invalidateAllIFHACache();
-      
+
       this.logger.log('✅ Cache IFHA vidé');
       return {
         success: true,

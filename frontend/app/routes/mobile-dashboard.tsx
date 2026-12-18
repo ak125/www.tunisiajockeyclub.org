@@ -13,6 +13,7 @@ import {
   Bell,
   Search
 } from "lucide-react";
+import { enTetesVisiteur, requireAuth } from "~/utils/auth.server";
 
 // Types
 interface DashboardData {
@@ -38,14 +39,13 @@ interface DashboardData {
 
 // Loader pour récupérer les données
 export async function loader({ request }: LoaderFunctionArgs) {
+  await requireAuth(request, ['operator', 'admin']);
   try {
     console.log('🔄 Mobile Dashboard - Chargement des données...');
     
     const response = await fetch('http://localhost:3000/api/dashboard/data', {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: enTetesVisiteur(request),
     });
 
     if (!response.ok) {

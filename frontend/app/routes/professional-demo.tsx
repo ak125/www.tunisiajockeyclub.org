@@ -1,9 +1,11 @@
 import {type MetaFunction, type LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
+import { enTetesVisiteur, requireAuth } from "~/utils/auth.server";
 
 // Loader pour récupérer les données réelles des APIs
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  await requireAuth(request, ['operator', 'admin']);
   try {
     // Fetch system status
     const statusResponse = await fetch('http://localhost:3000/api/status');
@@ -19,7 +21,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     // Fetch dashboard metrics
-    const dashboardResponse = await fetch('http://localhost:3000/api/dashboard/data');
+    const dashboardResponse = await fetch('http://localhost:3000/api/dashboard/data', { headers: enTetesVisiteur(request) });
     let metrics = {
       licenses: { total: '45', change: '+12.5%', description: 'Chevaux avec rating actif' },
       events: { total: '5', change: '+18.2%', description: 'Courses programmées' },

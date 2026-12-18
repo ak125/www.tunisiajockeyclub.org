@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { requireAuth } from '~/utils/auth.server';
 import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
 import { z } from 'zod';
 
@@ -45,8 +45,6 @@ export async function withSecurity<T extends LoaderFunctionArgs | ActionFunction
   handler: (args: T, context: SecurityContext) => Promise<R>
 ): Promise<R> {
   const { request } = args;
-  const url = new URL(request.url);
-  
   // Construire le contexte de sécurité
   const context: SecurityContext = {
     ipAddress: getClientIP(request),
@@ -75,36 +73,15 @@ export async function withSecurity<T extends LoaderFunctionArgs | ActionFunction
       }
     }
 
-    // 2. Session et authentification
+    // 2. Session et authentification : session du backend, rôle relu en base.
     if (options.requireAuth) {
-      const session = await getSession(request);
-      const user = session.get('user') as SecurityContext['user'];
-      const sessionId = session.get('sessionId') as string;
-      
-      if (!user) {
-        throw redirect('/login?redirect=' + encodeURIComponent(url.pathname));
-      }
-      
-      context.user = user;
-      context.sessionId = sessionId;
-      
-      // Vérification du rôle
-      if (options.requireRole && options.requireRole.length > 0) {
-        if (!options.requireRole.includes(user.role)) {
-          throw new Response('Forbidden', { status: 403 });
-        }
-      }
+      const user = await requireAuth(request, options.requireRole);
+      context.user = { id: user.id, email: user.email, role: user.role };
     }
 
-    // 3. Protection CSRF pour les mutations
-    if (options.validateCSRF && request.method !== 'GET') {
-      const formData = await request.clone().formData();
-      const csrfToken = formData.get('_csrf') as string;
-      
-      if (!csrfToken || !await validateCSRFToken(csrfToken, context.sessionId)) {
-        throw new Response('CSRF validation failed', { status: 403 });
-      }
-    }
+    // 3. Requêtes intersites : refusées pour toute écriture par le serveur
+    // (contrôle de l'origine dans backend/src/security/origine.ts) et par le
+    // cookie de session SameSite.
 
     // 4. Sanitisation des entrées
     if (options.sanitizeInput && request.method !== 'GET') {
@@ -161,40 +138,6 @@ async function checkRateLimit(
   return { allowed: true, resetTime: window.resetTime };
 }
 
-// Gestion des sessions (mock, en production utiliser un vrai session store)
-async function getSession(request: Request) {
-  // En production, utiliser un vrai gestionnaire de session
-  const sessionCookie = request.headers.get('Cookie');
-  
-  return {
-    get: (key: string) => {
-      // Mock implementation
-      if (key === 'user') {
-        return sessionCookie?.includes('authenticated=true') 
-          ? { id: '1', email: 'user@example.com', role: 'user' }
-          : null;
-      }
-      if (key === 'sessionId') {
-        return 'mock-session-id';
-      }
-      return null;
-    }
-  };
-}
-
-// Validation CSRF
-async function validateCSRFToken(token: string, sessionId?: string): Promise<boolean> {
-  // Implémentation simple, en production utiliser un vrai système CSRF
-  const expectedToken = generateCSRFToken(sessionId || 'default');
-  return token === expectedToken;
-}
-
-// Génération de token CSRF
-export function generateCSRFToken(sessionId: string): string {
-  // En production, utiliser une vraie génération cryptographique
-  const timestamp = Date.now();
-  return `csrf-${sessionId}-${timestamp}`;
-}
 
 // Sanitisation des entrées
 async function sanitizeRequestInput(request: Request) {

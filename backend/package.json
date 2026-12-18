@@ -18,7 +18,8 @@
     "start": "node dist/main",
     "lint": "eslint 'src/**/*.ts'",
     "typecheck": "tsc --noEmit",
-    "dev:websocket": "concurrently \"npm run dev:compile\" \"npm run dev:watch\""
+    "dev:websocket": "concurrently \"npm run dev:compile\" \"npm run dev:watch\"",
+    "test": "jest"
   },
   "dependencies": {
     "@conform-to/react": "^1.2.2",
@@ -91,22 +92,5 @@
   },
   "prisma": {
     "seed": "ts-node prisma/seed-api.ts"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.(spec|test)\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
   }
 }

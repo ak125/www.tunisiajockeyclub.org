@@ -5,7 +5,6 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { RedirectException } from './redirected-error.exception';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -14,11 +13,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
     const status = exception.getStatus();
-
-    if (exception instanceof RedirectException) {
-      const { redirectUrl, message } = exception;
-      return response.redirect(302, `${redirectUrl}?error=${message}`);
-    }
 
     response.status(status).json({
       statusCode: status,
