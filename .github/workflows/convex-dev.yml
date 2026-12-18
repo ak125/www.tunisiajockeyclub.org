@@ -1,0 +1,67 @@
+name: Convex (développement)
+
+# Déploie le modèle Convex (packages/convex) sur le déploiement de
+# DÉVELOPPEMENT du projet Convex, puis y charge les données fictives TEST.
+# Ne touche ni à la production ni à PostgreSQL.
+#
+# Secret requis : CONVEX_DEPLOY_KEY = clé de déploiement *Development* du
+# projet (Convex > Settings > Deploy Keys). Elle ne permet pas d'écrire en prod.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main, claude/etape-04b-pilote-convex]
+    paths: ["packages/convex/**", ".github/workflows/convex-dev.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    name: Déployer sur Convex (dev)
+    runs-on: ubuntu-latest
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+    defaults:
+      run:
+        working-directory: packages/convex
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la présence de la clé
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::Secret CONVEX_DEPLOY_KEY absent : rien n'a été déployé. Voir docs/MODELE-DONNEES.md."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: Tests du modèle
+        run: npm test
+
+      - name: Pousser schéma et fonctions
+        run: npx convex dev --once --typecheck enable
+
+      - name: Écart avec les fichiers générés du dépôt
+        run: |
+          git diff --stat -- convex/_generated
+          git diff -- convex/_generated | head -200
+
+      - name: Données fictives TEST
+        run: npx convex run demo:remplir
+
+      - name: Lecture de contrôle
+        run: >-
+          npx convex run courses:reunionsEntre
+          '{"debut":"2026-12-01","fin":"2026-12-31","paginationOpts":{"numItems":5,"cursor":null}}'

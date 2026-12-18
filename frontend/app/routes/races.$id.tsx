@@ -1,6 +1,7 @@
 import {LoaderFunctionArgs } from "react-router";
 import { useLoaderData, Link } from "react-router";
 import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target } from "lucide-react";
+import { convexActifPourCourses, lireFicheCourse, versPageCourse } from "~/server/courses-convex.server";
 
 interface RaceResultRow {
   position: number;
@@ -11,6 +12,15 @@ interface RaceResultRow {
 }
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  // Pilote Convex (étape 04B) : actif seulement si SOURCE_COURSES=convex.
+  if (convexActifPourCourses() && params.id) {
+    try {
+      const fiche = await lireFicheCourse(params.id);
+      if (fiche) return versPageCourse(fiche);
+    } catch (error) {
+      console.error("Pilote Convex indisponible, retour à la source actuelle :", error);
+    }
+  }
   try {
     const courseId = params.id;
     
