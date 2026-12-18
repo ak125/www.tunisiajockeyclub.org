@@ -49,9 +49,9 @@ const codes = (e: EtatSysteme) =>
   evaluerAlertes(e, seuils).map((a) => `${a.gravite}:${a.code}`);
 
 describe('alertes de supervision', () => {
-  it('état sain : aucune alerte', () => {
-    // ERREUR VOLONTAIRE (preuve étape 08) : cette branche ne doit jamais être fusionnée.
-    expect(codes(etatSain())).toEqual(['critique:INEXISTANTE']);
+  // TEST DÉSACTIVÉ VOLONTAIREMENT (preuve étape 08) : la CI doit le refuser.
+  it.skip('état sain : aucune alerte', () => {
+    expect(codes(etatSain())).toEqual([]);
   });
 
   it('base indisponible : critique, sans fausses valeurs métier', () => {
