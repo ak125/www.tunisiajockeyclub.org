@@ -25,7 +25,6 @@ interface HorseData {
 interface User {
   id: string;
   full_name: string;
-  email: string;
 }
 
 interface HorseProfileProps {
@@ -168,7 +167,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
             </div>
             <div className="text-center p-4 bg-yellow-50 rounded-lg">
               <div className="text-3xl font-bold text-yellow-600">{totalPrizes.toLocaleString('fr-FR')} DT</div>
-              <div className="text-yellow-700">Prix Total</div>
+              <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
         </motion.div>

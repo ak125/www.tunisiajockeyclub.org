@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { Public } from '../auth/global-auth.guard';
 import { CoursesService } from './courses.service';
-import { CoursesServiceDirect } from './courses-direct.service';
 import {
   CourseData,
   CourseStats,
@@ -19,10 +18,7 @@ import {
 
 @Controller('courses')
 export class CoursesController {
-  constructor(
-    private readonly coursesService: CoursesService,
-    private readonly coursesServiceDirect: CoursesServiceDirect,
-  ) {}
+  constructor(private readonly coursesService: CoursesService) {}
 
   // ==========================================
   // ENDPOINTS PUBLICS - CONSULTATION
@@ -35,8 +31,7 @@ export class CoursesController {
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('status') status?: string,
   ): Promise<PaginatedCoursesResponse> {
-    console.log('🎯 Utilisation du service direct avec vraies données');
-    return this.coursesServiceDirect.getAllCourses(page || 1, limit || 20, status);
+    return this.coursesService.getAllCourses(page || 1, limit || 20, status);
   }
 
   @Get('stats')
@@ -63,7 +58,9 @@ export class CoursesController {
 
   @Get(':id')
   @Public()
-  async getCourse(@Param('id', ParseUUIDPipe) id: string): Promise<CourseDetails> {
+  async getCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CourseDetails> {
     const course = await this.coursesService.getCourseById(id);
     if (!course) {
       throw new NotFoundException('Course non trouvée');

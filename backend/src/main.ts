@@ -91,11 +91,7 @@ async function bootstrap() {
             ],
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: [
-              "'self'",
-              'https://*.supabase.co',
-              'wss://*.supabase.co',
-            ],
+            connectSrc: ["'self'"],
             frameAncestors: ["'none'"],
             baseUri: ["'self'"],
             formAction: ["'self'"],

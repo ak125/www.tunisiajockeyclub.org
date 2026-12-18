@@ -11,7 +11,7 @@ import {
 export class CoursesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Utilisation des données réelles depuis Supabase/PostgreSQL
+  // Utilisation des données réelles depuis PostgreSQL (Prisma)
   async getUpcomingCourses(limit = 10): Promise<CourseData[]> {
     console.log('📅 getUpcomingCourses appelé (données réelles)');
     

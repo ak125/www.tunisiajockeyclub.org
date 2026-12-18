@@ -6,7 +6,7 @@ import {
   Users, Clock, BarChart3, Play, Target
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { requirePermission, Permission } from '../utils/auth.server';
+import { enTetesVisiteur, requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requirePermission(request, Permission.RATING);
@@ -63,12 +63,9 @@ export async function action({ request }: ActionFunctionArgs) {
         for (const horseId of batch) {
           try {
             // Appeler l'API de calcul individuel pour chaque cheval
-            const response = await fetch(`http://localhost:3000/api/ratings/calculate-initial/${horseId}`, {
+            const response = await fetch(`http://localhost:3000/api/rating/ifha/calculate/${encodeURIComponent(horseId)}`, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ method })
+              headers: enTetesVisiteur(request),
             });
 
             const result = await response.json();

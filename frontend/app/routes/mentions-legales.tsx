@@ -103,8 +103,7 @@ export default function MentionsLegalesPage() {
               <div className="bg-slate-50 p-6 rounded-lg">
                 <h4 className="font-semibold text-slate-900 mb-3">Prestataire Technique</h4>
                 <div className="space-y-2 text-slate-700">
-                  <p><span className="font-medium">Infrastructure Cloud :</span> Supabase Inc.</p>
-                  <p><span className="font-medium">CDN & Cache :</span> Vercel Inc.</p>
+                  <p><span className="font-medium">Infrastructure :</span> serveur applicatif et base PostgreSQL exploités par le Tunisia Jockey Club</p>
                   <p><span className="font-medium">Sécurité :</span> Certificats SSL/TLS Let's Encrypt</p>
                   <p><span className="font-medium">Localisation :</span> Serveurs européens (GDPR compliant)</p>
                 </div>

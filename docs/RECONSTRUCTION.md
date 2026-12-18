@@ -10,7 +10,7 @@
   La CI ne fait plus que valider : installation, génération Prisma, build, lint et typecheck. Elle n'utilise aucun secret.
 - **Plus de migration au démarrage.** `backend/start.sh` ne lance plus `prisma migrate deploy`.
   Les migrations se lancent à la main, après une sauvegarde.
-- **Plus aucune clé dans le code.** Les clés Supabase sont lues dans `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`.
+- **Plus aucune clé dans le code.** (Depuis, tout le code Supabase a été retiré : le projet est supprimé et la base est PostgreSQL via Prisma.)
   Le mot de passe Redis en commentaire des fichiers `docker-compose` est remplacé par `${REDIS_PASSWORD}`.
   Les anciennes valeurs restent dans l'historique Git : le projet Supabase concerné doit être supprimé.
 - **La route publique `POST /api/auth/users-sample` est supprimée.** Elle renvoyait les e-mails des derniers comptes.

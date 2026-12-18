@@ -3,8 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { RemixModule } from './remix/remix.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaService } from './prisma/prisma.service';
-import { SupabaseService } from './supabase/supabase.service';
-import { SupabaseRestService } from './supabase/supabase-rest.service';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HorsesController } from './horses/horses.controller';
 import { RatingModule } from './rating/rating.module';
@@ -16,6 +14,8 @@ import { HealthModule } from './health/health.module';
 import { CoursesModule } from './courses/courses.module';
 import { EventsModule } from './events/events.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
+
+import { ProfilsModule } from './profils/profils.module';
 
 @Module({
   imports: [
@@ -35,8 +35,9 @@ import { MonitoringModule } from './monitoring/monitoring.module';
     CoursesModule,
     EventsModule,
     MonitoringModule,
+    ProfilsModule,
   ],
   controllers: [HorsesController],
-  providers: [PrismaService, SupabaseService, SupabaseRestService],
+  providers: [PrismaService],
 })
 export class AppModule {}

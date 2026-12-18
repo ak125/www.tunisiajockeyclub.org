@@ -1,8 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
-  Body,
   Param,
   Logger,
   HttpException,
@@ -11,7 +9,6 @@ import {
 import { RatingService } from './rating-simple.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../auth/global-auth.guard';
-import { Roles } from '../auth/roles';
 
 @Controller('ratings')
 export class RatingController {
@@ -32,8 +29,6 @@ export class RatingController {
       endpoints: [
         'GET /api/ratings/ping',
         'GET /api/ratings/horse/:horseId',
-        'POST /api/ratings/calculate-initial/:horseId',
-        'POST /api/ratings/update-after-race',
         'GET /api/ratings/statistics',
         'GET /api/ratings/list',
       ],
@@ -65,82 +60,6 @@ export class RatingController {
       this.logger.error(`Erreur: ${error.message}`);
       throw new HttpException(
         error.message || 'Erreur lors de la récupération du rating',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Roles('admin')
-  @Post('calculate-initial/:horseId')
-  async calculateInitialRating(@Param('horseId') horseId: string) {
-    try {
-      const horse = await this.prisma.horse.findUnique({
-        where: { id: horseId },
-        include: {
-          raceResults: {
-            orderBy: { createdAt: 'desc' },
-            take: 3,
-          },
-        },
-      });
-
-      if (!horse) {
-        throw new HttpException('Cheval non trouvé', HttpStatus.NOT_FOUND);
-      }
-
-      const initialRating = await this.ratingService.getRatingStatistics();
-
-      return {
-        horseId,
-        horseName: horse.name,
-        initialRating,
-        message: 'Rating initial calculé avec succès',
-      };
-    } catch (error: any) {
-      this.logger.error(`Erreur: ${error.message}`);
-      throw new HttpException(
-        error.message || 'Erreur lors du calcul du rating initial',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Roles('admin')
-  @Post('update-after-race')
-  async updateRatingAfterRace(
-    @Body() request: { horseId: string; raceId: string },
-  ) {
-    try {
-      const horse = await this.prisma.horse.findUnique({
-        where: { id: request.horseId },
-      });
-
-      if (!horse) {
-        throw new HttpException('Cheval non trouvé', HttpStatus.NOT_FOUND);
-      }
-
-      const race = await this.prisma.race.findUnique({
-        where: { id: request.raceId },
-      });
-
-      if (!race) {
-        throw new HttpException('Course non trouvée', HttpStatus.NOT_FOUND);
-      }
-
-      const newRating = await this.ratingService.getRatingStatistics();
-
-      return {
-        horseId: request.horseId,
-        raceId: request.raceId,
-        horseName: horse.name,
-        raceName: race.name,
-        newRating,
-        message: 'Rating mis à jour après course',
-      };
-    } catch (error: any) {
-      this.logger.error(`Erreur: ${error.message}`);
-      throw new HttpException(
-        error.message || 'Erreur lors de la mise à jour du rating',
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

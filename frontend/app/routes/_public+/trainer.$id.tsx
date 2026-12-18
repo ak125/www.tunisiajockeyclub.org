@@ -1,29 +1,11 @@
-import {LoaderFunctionArgs } from "react-router";
+import type { ComponentProps } from "react";
+import type { LoaderFunctionArgs } from "react-router";
+import { lireProfil } from "~/server/profils/profils.server";
 import { useLoaderData } from "react-router";
 import { TrainerProfile } from "~/components/profiles/TrainerProfile";
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  const { id } = params;
-  
-  // Fetch trainer data from Supabase
-  const response = await fetch(`${process.env.SUPABASE_URL}/rest/v1/users?id=eq.${id}&user_type=eq.trainer&select=*,trained_horses:horses!horses_trainer_id_fkey(*)`, {
-    headers: {
-      'apikey': process.env.SUPABASE_ANON_KEY!,
-      'Authorization': `Bearer ${process.env.SUPABASE_ANON_KEY!}`
-    }
-  });
-
-  if (!response.ok) {
-    throw new Response("Trainer not found", { status: 404 });
-  }
-
-  const trainers = await response.json();
-  const trainer = trainers[0];
-
-  if (!trainer) {
-    throw new Response("Trainer not found", { status: 404 });
-  }
-
+  const trainer = await lireProfil<ComponentProps<typeof TrainerProfile>["trainer"]>("entraineurs", params.id);
   return { trainer };
 }
 

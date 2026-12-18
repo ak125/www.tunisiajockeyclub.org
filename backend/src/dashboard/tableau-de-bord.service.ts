@@ -75,7 +75,10 @@ export class TableauDeBordService {
       }),
     ]);
 
-    const parMois = new Map<string, { courses: number; participants: number }>();
+    const parMois = new Map<
+      string,
+      { courses: number; participants: number }
+    >();
     for (const c of coursesRecentes6Mois) {
       const mois = c.raceDate.toLocaleDateString('fr-FR', {
         month: 'short',
