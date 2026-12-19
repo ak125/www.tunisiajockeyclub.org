@@ -21,7 +21,7 @@
 |---|---|---|
 | visiteur | sans compte | lire les pages et API publiques (courses, chevaux, jockeys, entraîneurs) |
 | `member` | compte standard (membre, jockey, entraîneur, propriétaire) | son espace (`/dashboard`), sa session |
-| `operator` | personnel du club | tableaux de bord de suivi (`/api/dashboard/data`, `/executive-dashboard`, `/mobile-dashboard`) |
+| `operator` | personnel du club | tableaux de bord de suivi (`/api/dashboard/data`), saisie des courses, des partants et des arrivées (`/admin/courses`) |
 | `admin` | administrateurs | tout, dont calculs de rating, cache, supervision, `/admin` |
 
 Les anciennes valeurs sont normalisées : `super_admin` devient `admin`, toute
@@ -42,6 +42,7 @@ valeur inconnue devient `member` (le moins privilégié).
 | `POST /api/rating/ifha/calculate/:id`, `/convert-all/:r`, `/recalculate-all`, `/cache/clear`, `GET /cache/metrics` | admin |
 | `GET /api/dashboard/stats` | public (chiffres agrégés) |
 | `GET /api/dashboard/ratings` | operator, admin |
+| `/api/admin/courses/*` (liste, fiche, création, partants, arrivée et corrections) | operator, admin |
 | `GET /api/dashboard/data` | operator, admin (contient des e-mails) |
 | `GET /api/dashboard/resume-admin` | admin |
 | `GET /api/health` | public ; `/api/health/detailed` : admin |

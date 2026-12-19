@@ -49,7 +49,10 @@ export class TableauDeBordService {
         select: {
           name: true,
           _count: { select: { raceEntries: true } },
-          raceResults: { where: { position: 1 }, select: { id: true } },
+          raceResults: {
+            where: { position: 1, disqualified: false },
+            select: { id: true },
+          },
         },
         orderBy: { raceEntries: { _count: 'desc' } },
         take: 10,

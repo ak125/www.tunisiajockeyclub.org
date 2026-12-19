@@ -117,5 +117,6 @@ export interface CourseDetails {
     } | null;
     time: string | null;
     lengthsBehind: number | null;
+    disqualified: boolean;
   }>;
 }

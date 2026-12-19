@@ -10,7 +10,7 @@ pour basculer.
 |---|---|
 | Code | Pile de PR #2 à #14, fusionnée dans l'ordre. Le SHA de référence sera celui de `main` après la dernière fusion ; la CI de ce commit est la preuve rattachée. |
 | Image | Construite par la CI « Docker » à ce SHA (`tjc-app:<sha>`, empreinte inscrite dans le résumé du job). Aucune image publiée dans un registre : la publication est un mandat à part. |
-| Schéma | 1 migration Prisma : `0_init` (16 tables métier + `_prisma_migrations`). |
+| Schéma | 2 migrations Prisma : `0_init` (16 tables métier) et `1_saisie_arrivees` (ex æquo, historique des arrivées : 17 tables métier + `_prisma_migrations`). |
 | Runtime | Node 24 (image `node:24-bookworm-slim` épinglée), PostgreSQL 17, Redis 7. |
 | Configuration non sensible | `NODE_ENV=production`, `PORT=3000`, `SAUVEGARDE_ETAT_FICHIER=/sauvegardes/etat.json`, `SOURCE_COURSES` vide (lecture PostgreSQL), seuils de supervision par défaut (`docs/EXPLOITATION.md`). |
 | Secrets (noms seulement) | `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `SESSION_SECRET`, `DATABASE_ENCRYPTION_KEY`, à générer sur l'hôte cible, jamais dans Git. |
@@ -20,7 +20,7 @@ pour basculer.
 
 Outils :
 
-- `scripts/recette.sh` : 44 contrôles HTTP sur les données fictives
+- `scripts/recette.sh` : 50 contrôles HTTP sur les données fictives
   `backend/prisma/fixtures/demo.sql`. Refuse de tourner sans les comptes
   `*.test`, donc inutilisable contre la production.
 - `scripts/repetition-bascule.sh` : sauvegarde, bascule d'image, correction
@@ -66,12 +66,12 @@ travail ; « CI » = CI « Docker » de la PR.
 
 | Étape | Résultat | Durée |
 |---|---|---|
-| Recette sur la version en place | 44/44 | |
+| Recette sur la version en place | 50/50 | |
 | Sauvegarde D0 | Réussie, vérifiable par `sauvegarde verifier` | 1 s |
-| Bascule d'image | Prête en 2 s, recette 44/44 | 2 s d'indisponibilité |
+| Bascule d'image | Prête en 2 s, recette 50/50 | 2 s d'indisponibilité |
 | Correction fictive après bascule | 1 arrivée modifiée, 1 ligne d'historique ajoutée | |
-| Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 16 tables identiques à la base courante, ancienne base conservée sous un autre nom | 13 s d'écritures suspendues |
-| Après retour | Recette 44/44, correction retrouvée 2/2 | |
+| Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 17 tables identiques à la base courante, ancienne base conservée sous un autre nom | 15 s d'écritures suspendues |
+| Après retour | Recette 50/50, correction retrouvée 2/2 | |
 
 Limite : les images « précédente » et « candidate » sont la même image. Il
 n'existe pas encore de version en production à laquelle revenir ; la

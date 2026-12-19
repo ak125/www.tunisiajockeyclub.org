@@ -82,6 +82,11 @@ export default function MonEspace() {
         <Link to="/courses" className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-800 hover:border-blue-500">
           Courses
         </Link>
+        {user.role !== "member" ? (
+          <Link to="/admin/courses" className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
+            Saisie des courses
+          </Link>
+        ) : null}
         {user.role === "admin" ? (
           <Link to="/admin" className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
             Administration

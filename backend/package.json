@@ -19,7 +19,8 @@
     "lint": "eslint 'src/**/*.ts'",
     "typecheck": "tsc --noEmit",
     "dev:websocket": "concurrently \"npm run dev:compile\" \"npm run dev:watch\"",
-    "test": "jest"
+    "test": "jest",
+    "test:base": "jest --testRegex '.*\\.db-spec\\.ts$' --runInBand"
   },
   "dependencies": {
     "@conform-to/react": "^1.2.2",

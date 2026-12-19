@@ -19,7 +19,7 @@ export interface IndicateursMetier {
     aVenir30Jours: number;
     /** Courses passées depuis plus de 48 h sans arrivée saisie. */
     resultatsEnRetard: number;
-    /** Courses dont l'arrivée est incohérente (place en double, plus d'arrivants que de partants). */
+    /** Courses dont l'arrivée est incohérente (places qui ne se suivent pas, plus d'arrivants que de partants). */
     arriveesIncoherentes: number;
   };
   ratings: {
@@ -105,13 +105,20 @@ export class IndicateursService {
 
   private async arriveesIncoherentes(): Promise<number> {
     const lignes = await this.prisma.$queryRaw<{ n: bigint }[]>`
-      SELECT count(*)::bigint AS n FROM (
+      SELECT count(DISTINCT race_id)::bigint AS n FROM (
+        -- Place officielle = 1 + chevaux classés devant (ex æquo : 1, 1, 3).
+        SELECT r.race_id
+        FROM (
+          SELECT race_id, position,
+                 rank() OVER (PARTITION BY race_id ORDER BY position) AS rang
+          FROM race_results WHERE NOT disqualified
+        ) r
+        WHERE r.position <> r.rang
+        UNION
         SELECT r.race_id
         FROM race_results r
-        WHERE NOT r.disqualified
         GROUP BY r.race_id
-        HAVING count(*) <> count(DISTINCT r.position)
-            OR count(*) > (SELECT count(*) FROM race_entries e
+        HAVING count(*) > (SELECT count(*) FROM race_entries e
                            WHERE e.race_id = r.race_id AND NOT e.scratched)
       ) t`;
     return Number(lignes[0]?.n ?? 0);

@@ -49,10 +49,29 @@ describe("lecture de la fiche d'une course", () => {
     expect(issue.fiche.course.status).toBe("finished");
     expect(issue.fiche.course.participantCount).toBe(2);
     expect(issue.fiche.results).toEqual([
-      { position: 1, horseName: "TEST Un", jockeyName: "TEST Jockey", time: "1:38.4", gap: "Gagnant" },
-      { position: 2, horseName: "TEST Deux", jockeyName: "Non spécifié", time: null, gap: "1.5L" },
+      { position: 1, horseName: "TEST Un", jockeyName: "TEST Jockey", time: "1:38.4", gap: "Gagnant", disqualifie: false },
+      { position: 2, horseName: "TEST Deux", jockeyName: "Non spécifié", time: null, gap: "1.5L", disqualifie: false },
     ]);
     expect(d.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("ex æquo et disqualifié : gagnants ex æquo, disqualifié affiché en dernier", () => {
+    const cheval = (id: string) => ({ id, name: `TEST ${id}` });
+    const fiche = depuisApi({
+      ...courseApi,
+      raceResults: [
+        { position: 1, horse: cheval("D"), jockey: null, time: null, lengthsBehind: null, disqualified: true },
+        { position: 3, horse: cheval("C"), jockey: null, time: null, lengthsBehind: 2 },
+        { position: 1, horse: cheval("A"), jockey: null, time: null, lengthsBehind: null },
+        { position: 1, horse: cheval("B"), jockey: null, time: null, lengthsBehind: null },
+      ],
+    });
+    expect(fiche?.results.map((r) => [r.horseName, r.position, r.gap, r.disqualifie])).toEqual([
+      ["TEST A", 1, "Gagnant ex æquo", false],
+      ["TEST B", 1, "Gagnant ex æquo", false],
+      ["TEST C", 3, "2L", false],
+      ["TEST D", 1, "Disqualifié", true],
+    ]);
   });
 
   it("course terminée sans résultat publié : liste vide, pas de faux classement", () => {

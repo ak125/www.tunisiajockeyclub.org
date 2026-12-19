@@ -19,6 +19,10 @@ import { NOM_COOKIE_SESSION } from './auth/auth-api.controller';
 import { origineAutorisee } from './security/origine';
 import { SecurityService } from './security/security.service';
 import { correlationRequetes, journal } from './journal/journal';
+import { z } from 'zod';
+
+// Messages de validation des champs en français dans toute l'API.
+z.config(z.locales.fr());
 
 const redisStoreFactory = RedisStore(session);
 const logger = new Logger('Démarrage');
