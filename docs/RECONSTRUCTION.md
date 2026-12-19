@@ -8,7 +8,7 @@
   Le job lançait `docker system prune --all --volumes --force` sur le serveur, ce qui peut effacer les volumes de données,
   et `build.yml` publiait l'image `massdoc/nestjs-remix-monorepo`, qui appartient au template d'origine.
   La CI ne fait plus que valider : installation, génération Prisma, build, lint et typecheck. Elle n'utilise aucun secret.
-- **Plus de migration au démarrage.** `backend/start.sh` ne lance plus `prisma migrate deploy`.
+- **Plus de migration au démarrage.** le démarrage ne lance plus `prisma migrate deploy` (l'ancien `backend/start.sh` a été supprimé ; la migration est un service Docker à part).
   Les migrations se lancent à la main, après une sauvegarde.
 - **Plus aucune clé dans le code.** (Depuis, tout le code Supabase a été retiré : le projet est supprimé et la base est PostgreSQL via Prisma.)
   Le mot de passe Redis en commentaire des fichiers `docker-compose` est remplacé par `${REDIS_PASSWORD}`.

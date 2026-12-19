@@ -37,7 +37,7 @@ Le typecheck est maintenant **bloquant** en CI. Le typage des tests est séparé
 | Listes de chevaux et ratings | « Invalid Date » quand la dernière course est absente | Affiche « — » |
 | `ExecutiveButton` | La propriété `type` était ignorée | Transmise au bouton |
 | `NavBar.tsx` / `Navbar.tsx` | Deux fichiers ne différant que par la casse : clonage cassé sous Windows et macOS | `NavBar.tsx`, inutilisé, supprimé |
-| Route nommée `import { useState } from "react";` | Nom de fichier invalide sous Windows | Déplacée dans `frontend/_archive/rating-reglementation-brouillon.tsx` (contenu conservé) |
+| Route nommée `import { useState } from "react";` | Nom de fichier invalide sous Windows | Retirée (contenu conservé dans l'historique Git) |
 
 Fichiers supprimés parce qu'ils n'étaient importés nulle part et ne compilaient pas :
 `OptimizedHomePage.tsx`, `LazyPages.tsx`, `dashboard/layout.tsx`, `recent-races.tsx`, `stats-cards.tsx`,
