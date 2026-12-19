@@ -1,6 +1,6 @@
 import { type RemixService } from "@fafa/backend";
 import { Toaster } from "react-hot-toast";
-import {type LinksFunction, type LoaderFunctionArgs, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
+import {type LinksFunction, type LoaderFunctionArgs, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from "react-router";
 import { CoqueSite } from "./components/layout/CoqueSite";
 import { ErrorBoundary as AppErrorBoundary } from "./shared/components/ErrorBoundary";
 import { QueryProvider } from "./shared/providers/QueryProvider";
@@ -95,4 +95,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return <Outlet />;
+}
+
+/** Erreur de navigation : message en français, dans la coque du site, sans détail technique. */
+export function ErrorBoundary() {
+  const erreur = useRouteError();
+  const statut = isRouteErrorResponse(erreur) ? erreur.status : 500;
+  const [titre, texte] =
+    statut === 404
+      ? ["Page introuvable", "Cette adresse ne correspond à aucune page du site."]
+      : statut === 503
+        ? ["Service momentanément indisponible", "Réessayez dans quelques instants."]
+        : statut === 403
+          ? ["Accès refusé", "Votre compte n'a pas accès à cette page."]
+          : ["Une erreur est survenue", "La page n'a pas pu être affichée. Réessayez dans quelques instants."];
+  return (
+    <div className="mx-auto max-w-xl px-4 py-16 text-center">
+      <p className="text-sm font-semibold text-gray-500">Erreur {statut}</p>
+      <h1 className="mt-2 text-2xl font-bold text-gray-900">{titre}</h1>
+      <p className="mt-2 text-gray-600">{texte}</p>
+      <Link to="/" className="mt-6 inline-block rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
+        Retour à l'accueil
+      </Link>
+    </div>
+  );
 }

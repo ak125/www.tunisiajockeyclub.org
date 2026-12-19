@@ -20,7 +20,7 @@ pour basculer.
 
 Outils :
 
-- `scripts/recette.sh` : 38 contrôles HTTP sur les données fictives
+- `scripts/recette.sh` : 40 contrôles HTTP sur les données fictives
   `backend/prisma/fixtures/demo.sql`. Refuse de tourner sans les comptes
   `*.test`, donc inutilisable contre la production.
 - `scripts/repetition-bascule.sh` : sauvegarde, bascule d'image, correction
@@ -59,19 +59,19 @@ travail ; « CI » = CI « Docker » de la PR.
 | Espace membre | Vérifié | Connexion, déconnexion, session révoquée refusée en 401, écriture depuis une origine étrangère refusée (recette) | Expiration de session et deux comptes simultanés non joués |
 | Exports et statistiques | Hors périmètre | | Aucun export public dans ce lot |
 | Panne de service | Vérifié | Base coupée : 503 et « momentanément indisponible », retour à 200 (CI) ; Redis coupé (local, étape 08) | Réponse lente non simulée |
-| Navigation et référencement | Vérifié en partie | Nouvelle coque (PR #15) : 7 pages publiques à 390 px et 1440 px sans débordement et sans erreur dans le navigateur (local) ; anciennes adresses `/courses/*` redirigées | Clavier et lecteur d'écran non testés. **Une trentaine de pages encore accessibles par leur adresse affichent des données inventées** (chevaux, jockeys, propriétaires, statistiques) : retirées du menu, pas encore du site |
+| Navigation et référencement | Vérifié en partie | Nouvelle coque (PR #15) : 7 pages publiques à 390 px et 1440 px sans débordement et sans erreur dans le navigateur (local) ; anciennes adresses `/courses/*` redirigées | Clavier et lecteur d'écran non testés. Pages publiques à données inventées retirées (PR #16, `docs/PAGES.md`) ; exploration de toutes les pages liées depuis l'accueil : aucune erreur, aucun lien cassé |
 | Exploitation | Vérifié | Répétition complète (ci-dessous), local et CI | Hôte cible pas encore choisi |
 
 ## 3. Répétition chronométrée (local, pile isolée, données fictives)
 
 | Étape | Résultat | Durée |
 |---|---|---|
-| Recette sur la version en place | 38/38 | |
+| Recette sur la version en place | 40/40 | |
 | Sauvegarde D0 | Réussie, vérifiable par `sauvegarde verifier` | 1 s |
-| Bascule d'image | Prête en 2 s, recette 38/38 | 2 s d'indisponibilité |
+| Bascule d'image | Prête en 2 s, recette 40/40 | 2 s d'indisponibilité |
 | Correction fictive après bascule | 1 arrivée modifiée, 1 ligne d'historique ajoutée | |
 | Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 16 tables identiques à la base courante, ancienne base conservée sous un autre nom | 13 s d'écritures suspendues |
-| Après retour | Recette 38/38, correction retrouvée 2/2 | |
+| Après retour | Recette 40/40, correction retrouvée 2/2 | |
 
 Limite : les images « précédente » et « candidate » sont la même image. Il
 n'existe pas encore de version en production à laquelle revenir ; la
@@ -83,17 +83,19 @@ compatibilité entre deux versions différentes.
 | Périmètre | Décision | Raison |
 |---|---|---|
 | Code, image et procédures | **Prêt pour une préproduction** | Recette et répétition vertes, CI bloquante |
-| Site public | **Bascule refusée** | Pages à données inventées encore accessibles par leur adresse ; pas encore d'hôte ni de domaine `.com` |
+| Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
+| Espace membre et administration | **Bascule refusée** | 34 pages après connexion affichent des données inventées (`docs/PAGES.md`) |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
 | Données Convex | **Pas commencé en ligne** | Secret `CONVEX_DEPLOY_KEY` absent ; PostgreSQL reste l'autorité |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
 Préalables à une bascule du site public :
 
-1. Retirer ou rebrancher sur la base les pages à données inventées : prochain lot (la coque et l'accueil sont corrigés par la PR #15).
-2. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
-3. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
-4. Validation par le club des règles de rating et de résultats, ou masquage des ratings.
+1. Mentions légales : identification du club, responsable de publication, contact et hébergeur (`/mentions-legales` les signale « à fournir »).
+2. Espace membre et administration : ne garder que des pages lues en base (`docs/PAGES.md`), ou les fermer à l'ouverture du site public.
+3. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
+4. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
+5. Validation par le club des règles de rating et de résultats, ou masquage des ratings.
 
 ## 5. Procédure pour l'opérateur habilité
 
