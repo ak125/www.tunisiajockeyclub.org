@@ -1,4 +1,3 @@
-import { Public } from '../auth/global-auth.guard';
 import {
   Controller,
   Get,
@@ -57,7 +56,7 @@ export class IFHARatingSimpleController {
   /**
    * Convertit un rating entre échelles internationales
    */
-  @Public()
+  @Roles('operator', 'admin')
   @Post('convert')
   async convertRating(@Body() request: ConversionRequest) {
     try {
@@ -83,7 +82,7 @@ export class IFHARatingSimpleController {
   /**
    * Liste les ratings avec filtres
    */
-  @Public()
+  @Roles('operator', 'admin')
   @Get('list')
   async listRatings(
     @Query('page') page: string = '1',
@@ -151,7 +150,7 @@ export class IFHARatingSimpleController {
   /**
    * Détail du rating d'un cheval
    */
-  @Public()
+  @Roles('operator', 'admin')
   @Get('horse/:horseId/detail')
   async getRatingDetail(@Param('horseId') horseId: string) {
     try {
@@ -196,7 +195,7 @@ export class IFHARatingSimpleController {
   /**
    * Statistiques du système de rating
    */
-  @Public()
+  @Roles('operator', 'admin')
   @Get('statistics')
   async getStatistics() {
     try {

@@ -20,7 +20,7 @@ pour basculer.
 
 Outils :
 
-- `scripts/recette.sh` : 40 contrôles HTTP sur les données fictives
+- `scripts/recette.sh` : 44 contrôles HTTP sur les données fictives
   `backend/prisma/fixtures/demo.sql`. Refuse de tourner sans les comptes
   `*.test`, donc inutilisable contre la production.
 - `scripts/repetition-bascule.sh` : sauvegarde, bascule d'image, correction
@@ -54,7 +54,7 @@ travail ; « CI » = CI « Docker » de la PR.
 | Course | Vérifié | Même course « TEST Prix Un » en HTML et en API, 404 pour une course absente, liste et filtre (recette) | Partants et résultats vérifiés sur 2 courses fictives seulement |
 | Chevaux et entourage | Vérifié | Fiches cheval et jockey 200, sans e-mail (recette) ; profils sans contact (tests PR #11) | Propriétaires : pas de fiche publique |
 | Résultats (non-partant, correction, annulation, ex æquo) | Évolution proposée | Modèle Convex et 21 tests (PR #6) | L'application en service (PostgreSQL) n'a pas ces règles : à valider par le club |
-| Ratings | Vérifié en partie | Calcul par un admin 201, refusé à un membre 403 (recette) ; 5 calculs simultanés sur 2 chevaux : 1 seul rating courant chacun (local) ; panne entre deux écritures : rien d'écrit (test) | Formule non validée par le club ; conversions internationales indicatives |
+| Ratings | Vérifié en partie | Calcul par un admin 201, refusé à un membre 403 ; lecture refusée sans compte (401) et à un membre (403) (recette) ; 5 calculs simultanés sur 2 chevaux : 1 seul rating courant chacun (local) ; panne entre deux écritures : rien d'écrit (test) | Formule non validée par le club ; conversions internationales indicatives |
 | Administration | Vérifié | Membre refusé en 403 sur l'administration, l'API de suivi et le calcul (recette) ; 28 tests de droits | |
 | Espace membre | Vérifié | Connexion, déconnexion, session révoquée refusée en 401, écriture depuis une origine étrangère refusée (recette) | Expiration de session et deux comptes simultanés non joués |
 | Exports et statistiques | Hors périmètre | | Aucun export public dans ce lot |
@@ -66,12 +66,12 @@ travail ; « CI » = CI « Docker » de la PR.
 
 | Étape | Résultat | Durée |
 |---|---|---|
-| Recette sur la version en place | 40/40 | |
+| Recette sur la version en place | 44/44 | |
 | Sauvegarde D0 | Réussie, vérifiable par `sauvegarde verifier` | 1 s |
-| Bascule d'image | Prête en 2 s, recette 40/40 | 2 s d'indisponibilité |
+| Bascule d'image | Prête en 2 s, recette 44/44 | 2 s d'indisponibilité |
 | Correction fictive après bascule | 1 arrivée modifiée, 1 ligne d'historique ajoutée | |
 | Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 16 tables identiques à la base courante, ancienne base conservée sous un autre nom | 13 s d'écritures suspendues |
-| Après retour | Recette 40/40, correction retrouvée 2/2 | |
+| Après retour | Recette 44/44, correction retrouvée 2/2 | |
 
 Limite : les images « précédente » et « candidate » sont la même image. Il
 n'existe pas encore de version en production à laquelle revenir ; la
@@ -84,7 +84,7 @@ compatibilité entre deux versions différentes.
 |---|---|---|
 | Code, image et procédures | **Prêt pour une préproduction** | Recette et répétition vertes, CI bloquante |
 | Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
-| Espace membre et administration | **Bascule refusée** | 34 pages après connexion affichent des données inventées (`docs/PAGES.md`) |
+| Espace membre et administration | **Prêt sous conditions** | Réduit à « Mon espace » et à une page d'administration lues en base (PR #17) ; pas encore d'outil de saisie des courses ni de gestion des comptes |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
 | Données Convex | **Pas commencé en ligne** | Secret `CONVEX_DEPLOY_KEY` absent ; PostgreSQL reste l'autorité |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
@@ -92,10 +92,9 @@ compatibilité entre deux versions différentes.
 Préalables à une bascule du site public :
 
 1. Mentions légales : identification du club, responsable de publication, contact et hébergeur (`/mentions-legales` les signale « à fournir »).
-2. Espace membre et administration : ne garder que des pages lues en base (`docs/PAGES.md`), ou les fermer à l'ouverture du site public.
-3. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
-4. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
-5. Validation par le club des règles de rating et de résultats, ou masquage des ratings.
+2. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
+3. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
+4. Validation par le club des règles de rating et de résultats, ou masquage des ratings.
 
 ## 5. Procédure pour l'opérateur habilité
 
