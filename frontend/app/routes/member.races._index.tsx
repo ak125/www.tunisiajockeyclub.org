@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, MapPin, Trophy, Users, Star, CheckCircle, AlertCircle, Info } from "lucide-react";
 
@@ -115,7 +115,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }
   ];
 
-  return json({ userHorses, availableRaces });
+  return { userHorses, availableRaces };
 }
 
 export default function MemberRaces() {

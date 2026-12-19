@@ -1,4 +1,4 @@
-import { NavLink } from '@remix-run/react';
+import { NavLink } from "react-router";
 import { Mail, Plus, Search, Star, Users } from 'lucide-react';
 
 export const Footer = () => {

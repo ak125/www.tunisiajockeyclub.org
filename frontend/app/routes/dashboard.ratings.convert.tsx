@@ -1,4 +1,4 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs } from "react-router";
 import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
 
 interface ScaleRange {
@@ -7,7 +7,7 @@ interface ScaleRange {
   label: string;
 }
 
-import { useLoaderData, Link } from '@remix-run/react';
+import { useLoaderData, Link } from "react-router";
 import { 
   ArrowLeftRight, Calculator, Globe, 
   ArrowLeft, RefreshCw, CheckCircle, AlertCircle
@@ -30,16 +30,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
         uae: { min: 0, max: 125, label: 'Rating UAE' },
         ifha: { min: 0, max: 150, label: 'Standard IFHA' }
     };
-    return json({
+    return {
       horses: ratings.horses || [],
       conversionRates,
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement données conversion:', error);
-    return json({
+    return {
       horses: [] as RatingCandidate[],
       conversionRates: {} as Record<string, ScaleRange>
-    });
+    };
   }
 }
 

@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Calendar, Clock, MapPin, Users, Trophy, AlertCircle,
   Plus, Eye, Settings, Filter, ChevronLeft, ChevronRight
@@ -15,18 +15,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const events = eventsResponse.ok ? await eventsResponse.json() : { events: [] };
     const races = racesResponse.ok ? await racesResponse.json() : { races: [] };
 
-    return json({
+    return {
       events: events.events || [],
       races: races.races || [],
       upcomingCount: 0, // À calculer
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement calendrier:', error);
-    return json({
+    return {
       events: [],
       races: [],
       upcomingCount: 0,
-    });
+    };
   }
 }
 

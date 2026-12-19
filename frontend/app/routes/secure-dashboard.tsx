@@ -1,5 +1,5 @@
-import { json, type LoaderFunction, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, useRevalidator } from "@remix-run/react";
+import {type LoaderFunction, type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useRevalidator } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus, ExecutiveProgress } from "../components/ui/executive-components";
@@ -116,17 +116,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       }
     ];
 
-    return json({ 
+    return { 
       user,
       systemHealth, 
       metrics, 
       recentActivity, 
       upcomingEvents,
       timestamp: new Date().toISOString()
-    });
+    };
   } catch (error) {
     console.error('Loader error:', error);
-    return json({ 
+    return { 
       user,
       systemHealth: {
         status: 'error',
@@ -142,7 +142,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       },
       recentActivity: [] as ActivityItem[],
       upcomingEvents: []
-    });
+    };
   }
 };
 

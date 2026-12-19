@@ -60,7 +60,7 @@ Programme officiel du **2 août 2025 - 37e Journée**
 - Cache Redis
 - Base de données Supabase PostgreSQL
 
-### Frontend Remix
+### Frontend React Router 7
 - Interface moderne et responsive
 - Server-Side Rendering
 - Components UI optimisés

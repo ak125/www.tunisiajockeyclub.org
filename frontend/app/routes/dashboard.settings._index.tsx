@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext, Link, Form, useNavigation } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext, Link, Form, useNavigation } from "react-router";
 import { 
   Settings, User, Shield, Bell, Palette, Database, 
   Globe, Save, AlertTriangle, Check, Eye, EyeOff,
@@ -21,18 +21,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const userProfile = userResponse.ok ? await userResponse.json() : {};
     const systemSettings = systemResponse.ok ? await systemResponse.json() : {};
 
-    return json({
+    return {
       userProfile,
       systemSettings,
       canManageSystem: true, // À déterminer selon les permissions
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement paramètres:', error);
-    return json({
+    return {
       userProfile: {},
       systemSettings: {},
       canManageSystem: false,
-    });
+    };
   }
 }
 

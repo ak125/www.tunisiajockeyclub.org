@@ -1,5 +1,5 @@
-import { json, LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { TrainerProfile } from "~/components/profiles/TrainerProfile";
 
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -24,7 +24,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Trainer not found", { status: 404 });
   }
 
-  return json({ trainer });
+  return { trainer };
 }
 
 export default function TrainerDetailPage() {

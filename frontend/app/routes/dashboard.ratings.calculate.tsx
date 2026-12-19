@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs, type ActionFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
 import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
-import { useLoaderData, useActionData, Form, useNavigation, Link } from '@remix-run/react';
+import { useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
 import { 
   Calculator, Target, RefreshCw, 
   TrendingUp, BarChart3, AlertCircle, CheckCircle,
@@ -18,7 +18,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const horsesResponse = await fetch('http://localhost:3000/api/horses/list');
     const horses: RatingCandidatesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
 
-    return json({
+    return {
       horses: horses.horses || [],
       calculationMethods: [
         { id: 'standard', name: 'Standard IFHA', description: 'Calcul standard selon les règles IFHA' },
@@ -26,13 +26,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { id: 'progressive', name: 'Progressif', description: 'Calcul tenant compte de la progression du cheval' },
         { id: 'handicap', name: 'Handicap', description: 'Calcul pour courses de handicap' }
       ]
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement données calculateur:', error);
-    return json({
+    return {
       horses: [] as RatingCandidate[],
       calculationMethods: []
-    });
+    };
   }
 }
 
@@ -66,27 +66,27 @@ export async function action({ request }: ActionFunctionArgs) {
       const result = await response.json();
 
       if (result.success) {
-        return json({
+        return {
           success: true as const,
           calculation: result.calculation,
           message: 'Rating calculé avec succès'
-        });
+        };
       } else {
-        return json({
+        return {
           success: false as const,
           error: result.message || 'Erreur lors du calcul'
-        });
+        };
       }
     } catch (error) {
       console.error('Erreur calcul rating:', error);
-      return json({
+      return {
         success: false as const,
         error: 'Erreur de communication avec le serveur'
-      });
+      };
     }
   }
 
-  return json({ success: false as const, error: 'Action non reconnue' });
+  return { success: false as const, error: 'Action non reconnue' };
 }
 
 export default function DashboardRatingsCalculate() {

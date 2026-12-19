@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Trophy, Users, Calendar, Award, Clock, Target,
   TrendingUp, Medal, Star, ArrowRight, Plus, Filter, Search
@@ -19,16 +19,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const tournaments = tournamentsResponse.ok ? await tournamentsResponse.json() : { tournaments: [] };
     const stats = statsResponse.ok ? await statsResponse.json() : {};
 
-    return json({
+    return {
       tournaments: tournaments.tournaments || [],
       tournamentStats: stats,
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement tournois:', error);
-    return json({
+    return {
       tournaments: [],
       tournamentStats: {},
-    });
+    };
   }
 }
 

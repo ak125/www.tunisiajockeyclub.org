@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Filter, Eye, TrendingUp, Award, 
@@ -191,7 +191,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     averageRating: Math.round(horsesData.reduce((sum, h) => sum + h.rating, 0) / horsesData.length)
   };
 
-  return json({ horses: horsesData, stats });
+  return { horses: horsesData, stats };
 }
 
 export default function HorsesAdvanced() {

@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { Activity, Server, Database, Zap, Clock, TrendingUp, AlertTriangle, CheckCircle, Circle } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -40,13 +39,13 @@ export async function loader() {
       }
     };
     
-    return json({ 
+    return { 
       metrics,
       lastUpdate: new Date().toISOString()
-    });
+    };
   } catch (error) {
     console.error('Erreur de monitoring:', error);
-    return json({ 
+    return { 
       metrics: {
         api: { status: 'offline', responseTime: 0, uptime: 0, requests24h: 0 },
         database: { status: 'offline', responseTime: 0, connections: 0, uptime: 0 },
@@ -54,7 +53,7 @@ export async function loader() {
         system: { cpuUsage: 0, memoryUsage: 0, diskUsage: 0 }
       },
       lastUpdate: new Date().toISOString() 
-    });
+    };
   }
 }
 

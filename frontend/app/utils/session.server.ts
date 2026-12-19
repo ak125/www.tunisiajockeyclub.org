@@ -1,4 +1,4 @@
-import { createCookieSessionStorage } from '@remix-run/node';
+import { createCookieSessionStorage } from "react-router";
 
 // Configuration de session améliorée pour Remix
 const SESSION_SECRET = process.env.SESSION_SECRET || 'tunisia-jockey-club-default-secret-key';

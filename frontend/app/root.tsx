@@ -1,6 +1,5 @@
 import { type RemixService } from "@fafa/backend";
-import { type LinksFunction, type LoaderFunctionArgs, json } from "@remix-run/node";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "@remix-run/react";
+import {type LinksFunction, type LoaderFunctionArgs, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
 import { Toaster } from "react-hot-toast";
 import { Footer } from "./components/Footer";
 import { MainLayout } from "./components/layout/MainLayout";
@@ -14,9 +13,9 @@ export const links: LinksFunction = () => [];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const user = await getOptionalUser(request);
-  return json({ 
+  return { 
     user
-    });
+    };
 };
 
 export const useOptionalUser = () => {
@@ -28,7 +27,7 @@ export const useOptionalUser = () => {
   return data.user;
 }
 
-declare module "@remix-run/node" {
+declare module "react-router" {
   interface AppLoadContext {
     remixService: RemixService; // Changed from 'any' to 'RemixService'
     user: unknown

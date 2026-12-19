@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet } from "@remix-run/react";
+import { Outlet } from "react-router";
 import { Menu, X } from "lucide-react";
 import { SidebarPremium } from "./SidebarPremium";
 import { Navbar } from "../Navbar";

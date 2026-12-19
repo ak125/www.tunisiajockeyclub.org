@@ -1,10 +1,9 @@
-import { json, type LoaderFunction } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus } from "~/components/ui/executive-components";
 
-export const loader: LoaderFunction = async () => {
+export const loader = async () => {
   try {
     // Fetch horses data to simulate licenses
     const horsesResponse = await fetch('http://localhost:3000/api/horses');
@@ -27,7 +26,7 @@ export const loader: LoaderFunction = async () => {
       }));
     }
 
-    return json({ 
+    return { 
       licenses,
       statistics: {
         total: licenses.length,
@@ -36,12 +35,12 @@ export const loader: LoaderFunction = async () => {
         expired: licenses.filter((l: any) => l.status === 'expired').length,
         renewalsThisMonth: Math.floor(licenses.length * 0.15)
       }
-    });
+    };
   } catch (error) {
-    return json({ 
+    return { 
       licenses: [], 
       statistics: { total: 0, active: 0, pending: 0, expired: 0, renewalsThisMonth: 0 } 
-    });
+    };
   }
 };
 

@@ -1,5 +1,5 @@
-import { json, LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { HorseProfile } from "~/components/profiles/HorseProfile";
 
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -24,7 +24,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     throw new Response("Horse not found", { status: 404 });
   }
 
-  return json({ horse });
+  return { horse };
 }
 
 export default function HorseDetailPage() {

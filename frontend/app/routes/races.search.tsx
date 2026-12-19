@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData, Form, useSearchParams, Link } from "@remix-run/react";
+import { useLoaderData, Form, useSearchParams, Link } from "react-router";
 import { Search, Filter, Calendar, MapPin, Trophy, Users, Clock, ArrowRight, X } from "lucide-react";
 import { useState } from "react";
 
@@ -54,7 +53,7 @@ export async function loader({ request }: { request: Request }) {
     const categories = [...new Set<string>(data.courses?.map((race: any) => race.category).filter(Boolean))];
     const statuses = [...new Set<string>(data.courses?.map((race: any) => race.status).filter(Boolean))];
     
-    return json({
+    return {
       courses: filteredRaces,
       categories,
       statuses,
@@ -65,15 +64,15 @@ export async function loader({ request }: { request: Request }) {
         dateFrom,
         dateTo
       }
-    });
+    };
   } catch (error) {
     console.error('Erreur lors de la recherche:', error);
-    return json({
+    return {
       courses: [],
       categories: [],
       statuses: [],
       searchParams: { query: '', category: '', status: '', dateFrom: '', dateTo: '' }
-    });
+    };
   }
 }
 

@@ -1,7 +1,6 @@
-import { json } from "@remix-run/node";
 
 export const loader = async () => {
-  return json({ message: "Page en développement" });
+  return { message: "Page en développement" };
 };
 
 export default function Reglementationratingsimple() {

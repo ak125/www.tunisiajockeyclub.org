@@ -1,5 +1,5 @@
-import { json, type ActionFunction, type LoaderFunction } from "@remix-run/node";
-import { useActionData, useLoaderData, Form, Link } from "@remix-run/react";
+import { data, type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
+import { useActionData, useLoaderData, Form, Link } from "react-router";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveAlert } from "../components/ui/executive-components";
@@ -10,7 +10,7 @@ interface ActionData {
   success?: boolean;
 }
 
-export const loader: LoaderFunction = async ({ request }) => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   // Rediriger si déjà connecté
   const user = await getUserFromSession(request);
   if (user) {
@@ -22,17 +22,17 @@ export const loader: LoaderFunction = async ({ request }) => {
   const message = url.searchParams.get("message");
   const error = url.searchParams.get("error");
 
-  return json({ message, error });
+  return { message, error };
 };
 
-export const action: ActionFunction = async ({ request }) => {
+export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const username = formData.get("username")?.toString();
   const password = formData.get("password")?.toString();
   const redirectTo = formData.get("redirectTo")?.toString() || "/dashboard";
 
   if (!username || !password) {
-    return json<ActionData>({ 
+    return data<ActionData>({ 
       error: "Nom d'utilisateur et mot de passe requis" 
     }, { status: 400 });
   }
@@ -41,7 +41,7 @@ export const action: ActionFunction = async ({ request }) => {
     const user = await authenticate(username, password);
     
     if (!user) {
-      return json<ActionData>({ 
+      return data<ActionData>({ 
         error: "Identifiants invalides" 
       }, { status: 401 });
     }
@@ -49,7 +49,7 @@ export const action: ActionFunction = async ({ request }) => {
     return await createUserSession({ request, user, redirectTo });
   } catch (error) {
     console.error("Erreur d'authentification:", error);
-    return json<ActionData>({ 
+    return data<ActionData>({ 
       error: "Erreur système. Veuillez réessayer." 
     }, { status: 500 });
   }
@@ -60,7 +60,7 @@ export default function Login() {
   const actionData = useActionData<ActionData>();
   const [showPassword, setShowPassword] = useState(false);
 
-  const error = actionData?.error || urlError;
+  const error = actionData?.error || urlError || "";
   const hasError = Boolean(error);
 
   return (

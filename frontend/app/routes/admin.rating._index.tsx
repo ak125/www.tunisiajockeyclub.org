@@ -1,5 +1,5 @@
-import { json, type ActionFunctionArgs } from "@remix-run/node";
-import { useLoaderData, useActionData, useFetcher } from "@remix-run/react";
+import {type ActionFunctionArgs } from "react-router";
+import { useLoaderData, useActionData, useFetcher } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { createSecureLoader } from "~/shared/middleware/security";
@@ -57,10 +57,10 @@ export const loader = createSecureLoader(async (_args, context) => {
     }
   ];
 
-  return json({ 
+  return { 
     user: context.user,
     horses: mockHorses 
-  });
+  };
 }, { requireAuth: true, requireRole: ['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN'] });
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -88,14 +88,14 @@ export async function action({ request }: ActionFunctionArgs) {
         break;
     }
     
-    return json({ 
+    return { 
       success: true,
       conversion: convertedRating.toFixed(1),
       message: `Rating converti: ${convertedRating.toFixed(1)} (${conversionScale.toUpperCase()})`
-    });
+    };
   }
   
-  return json({ error: "Action non reconnue" });
+  return { error: "Action non reconnue" };
 }
 
 export default function AdminRatingDashboard() {

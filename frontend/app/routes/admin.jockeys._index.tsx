@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { Plus, Search, Filter, MoreHorizontal, Users, Trophy, TrendingUp, Star, Medal, Target } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 
@@ -124,7 +124,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     totalEarnings: jockeys.reduce((sum, j) => sum + parseInt(j.earnings.replace(/[^\d]/g, '')), 0)
   };
 
-  return json({ jockeys, stats });
+  return { jockeys, stats };
 };
 
 export default function JockeysPage() {

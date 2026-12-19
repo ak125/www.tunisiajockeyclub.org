@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { 
   Users, 
   UserPlus, 
@@ -100,10 +100,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     guests: mockUsers.filter(u => u.role === 'guest').length
   };
 
-  return json({
+  return {
     users: mockUsers,
     stats
-  });
+  };
 }
 
 export default function AdminUsersPage() {

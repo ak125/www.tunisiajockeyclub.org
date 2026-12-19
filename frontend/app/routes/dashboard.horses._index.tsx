@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs } from "react-router";
 import type { HorsesResponse, ApiHorse } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Activity, Search, Plus, Filter, TrendingUp, Eye,
   Calendar, Award, MapPin
@@ -17,7 +17,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     const horsesData: HorsesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [], stats: {} };
 
-    return json({
+    return {
       horses: horsesData.horses || [],
       horseStats: horsesData.stats || {},
       filters: {
@@ -25,10 +25,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         sexes: ['Mâle', 'Femelle', 'Hongre'],
         origins: ['Tunisie', 'France', 'Maroc', 'Algérie'],
       },
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement chevaux:', error);
-    return json({
+    return {
       horses: [] as ApiHorse[],
       horseStats: { total: 0, active: 0, retired: 0 },
       filters: {
@@ -36,7 +36,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         sexes: ['Mâle', 'Femelle', 'Hongre'],
         origins: ['Tunisie', 'France', 'Maroc', 'Algérie'],
       },
-    });
+    };
   }
 }
 

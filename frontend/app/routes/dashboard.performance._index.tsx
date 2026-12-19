@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Activity, Server, Clock, AlertCircle,
@@ -74,16 +74,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
       }
     ];
 
-    return json({
+    return {
       systemMetrics,
       services,
       lastUpdated: new Date().toISOString()
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement métriques performance:', error);
     
     // Données de fallback en cas d'erreur
-    return json({
+    return {
       systemMetrics: {
         status: 'warning' as const,
         uptime: 0,
@@ -96,7 +96,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       services: [],
       lastUpdated: new Date().toISOString(),
       error: 'Erreur de chargement des métriques'
-    });
+    };
   }
 }
 

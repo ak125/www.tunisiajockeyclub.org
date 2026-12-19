@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Zap, 
@@ -56,12 +56,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const data = await response.json();
     console.log('✅ Mobile Dashboard - Données chargées:', data);
 
-    return json(data);
+    return data;
   } catch (error) {
     console.error('❌ Mobile Dashboard - Erreur:', error);
     
     // Données de fallback pour mobile
-    return json({
+    return {
       horses: 12,
       users: 8,
       races: 3,
@@ -78,7 +78,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { id: 2, name: "Mohamed Sassi", rating: 95, wins: 21 },
         { id: 3, name: "Karim Mejri", rating: 92, wins: 18 }
       ]
-    } as DashboardData);
+    } as DashboardData;
   }
 }
 

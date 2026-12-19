@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { ArrowLeft, Edit, Trophy, TrendingUp, Calendar, Users, Star, Phone, Mail, MapPin, Activity, Award } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 
@@ -131,7 +131,7 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
     }
   ];
 
-  return json({ jockey, recentRaces, upcomingRaces });
+  return { jockey, recentRaces, upcomingRaces };
 };
 
 export default function JockeyDetailPage() {

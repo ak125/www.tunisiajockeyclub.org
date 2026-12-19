@@ -1,9 +1,8 @@
-import { json } from "@remix-run/node";
-import { Link } from '@remix-run/react';
+import { Link } from "react-router";
 import { TestTube, Activity, Server, CheckCircle } from 'lucide-react';
 
 export const loader = async () => {
-  return json({
+  return {
     message: "Tunisia Jockey Club - Tests Système",
     timestamp: new Date().toISOString(),
     availableTests: [
@@ -20,7 +19,7 @@ export const loader = async () => {
         icon: "status"
       }
     ]
-  });
+  };
 };
 
 export default function SimpleTestIndex() {

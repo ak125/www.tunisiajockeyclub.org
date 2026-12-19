@@ -1,5 +1,5 @@
-import { json } from "@remix-run/node";
-import { Form, Link, useActionData, useNavigation } from "@remix-run/react";
+import { data } from "react-router";
+import { Form, Link, useActionData, useNavigation } from "react-router";
 import { Eye, EyeOff, User, Mail, Lock, AlertCircle, CheckCircle, Phone, Building } from "lucide-react";
 import { useState } from "react";
 
@@ -16,28 +16,28 @@ export async function action({ request }: { request: Request }) {
   
   // Validations
   if (!firstName || !lastName || !email || !password || !confirmPassword) {
-    return json({
+    return data({
       error: "Tous les champs obligatoires doivent être remplis",
       success: false as const
     }, { status: 400 });
   }
   
   if (password !== confirmPassword) {
-    return json({
+    return data({
       error: "Les mots de passe ne correspondent pas",
       success: false as const
     }, { status: 400 });
   }
   
   if (password.length < 6) {
-    return json({
+    return data({
       error: "Le mot de passe doit contenir au moins 6 caractères",
       success: false as const
     }, { status: 400 });
   }
   
   if (!acceptTerms) {
-    return json({
+    return data({
       error: "Vous devez accepter les conditions d'utilisation",
       success: false as const
     }, { status: 400 });
@@ -46,7 +46,7 @@ export async function action({ request }: { request: Request }) {
   // Vérifier si l'email existe déjà (simulation)
   const existingEmails = ["admin@tunisiajockeyclub.org", "manager@tunisiajockeyclub.org"];
   if (existingEmails.includes(email)) {
-    return json({
+    return data({
       error: "Cette adresse email est déjà utilisée",
       success: false as const
     }, { status: 409 });
@@ -67,10 +67,10 @@ export async function action({ request }: { request: Request }) {
   // En réalité, sauvegarder en base de données
   console.log("Nouveau utilisateur créé:", newUser);
   
-  return json({
+  return {
     success: true as const,
     message: "Compte créé avec succès ! Vous pouvez maintenant vous connecter."
-  });
+  };
 }
 
 export default function RegisterPage() {

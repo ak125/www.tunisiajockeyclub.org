@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from "@remix-run/react";
+import { useLoaderData } from "react-router";
 import { Trophy, TrendingUp, Calendar, Activity, Target } from "lucide-react";
 import { createSecureLoader } from "~/shared/middleware/security";
 
@@ -57,11 +56,11 @@ export const loader = createSecureLoader(async (_args, context) => {
     improvingHorses: userHorses.filter(h => h.trend.startsWith('+')).length
   };
 
-  return json({
+  return {
     user: context.user,
     userHorses,
     memberStats
-  });
+  };
 }, { requireAuth: true });
 
 export default function MemberHorses() {

@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Palette, Moon, Sun, Settings, Save, RefreshCw,
@@ -139,7 +139,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }
   };
 
-  return json(mockData);
+  return mockData;
 }
 
 export default function CustomizationPage() {

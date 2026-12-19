@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs } from "react-router";
 import type { RatingsResponse, ApiHorseRating } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   TrendingUp, Star, BarChart3, Activity, Calculator,
   Zap, Target, Award, RefreshCw
@@ -19,18 +19,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const ratings: RatingsResponse = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
     const stats = statsResponse.ok ? await statsResponse.json() : {};
 
-    return json({
+    return {
       ratings: ratings.horses || [],
       ratingStats: stats,
       recentCalculations: [], // À implémenter
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement ratings:', error);
-    return json({
+    return {
       ratings: [] as ApiHorseRating[],
       ratingStats: {},
       recentCalculations: [],
-    });
+    };
   }
 }
 

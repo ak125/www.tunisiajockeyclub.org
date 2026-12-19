@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { useLoaderData } from '@remix-run/react';
+import { useLoaderData } from "react-router";
 import { CheckCircle, Server, Clock, Zap } from 'lucide-react';
 
 export const loader = async () => {
@@ -7,7 +6,7 @@ export const loader = async () => {
   const uptime = process.uptime();
   const memory = process.memoryUsage();
   
-  return json({
+  return {
     status: "operational",
     message: "Tunisia Jockey Club - Système IFHA opérationnel",
     timestamp,
@@ -26,7 +25,7 @@ export const loader = async () => {
       ifha: "✅ Rating System Active"
     },
     success: true
-  });
+  };
 };
 
 export default function StatusPage() {

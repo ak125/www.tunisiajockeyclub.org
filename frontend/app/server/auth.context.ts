@@ -1,4 +1,4 @@
-import { AppLoadContext } from '@remix-run/node';
+import { AppLoadContext } from "react-router";
 
 export interface SessionUser {
   id: string;

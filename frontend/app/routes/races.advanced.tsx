@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from "@remix-run/react";
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -99,7 +99,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     upcomingRaces: races.filter(race => race.status !== "Terminée").length
   };
 
-  return json({ races, stats });
+  return { races, stats };
 };
 
 export default function RacesAdvanced() {

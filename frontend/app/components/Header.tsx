@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@remix-run/react';
+import { Link, useLocation } from "react-router";
 import { useState, useEffect } from 'react';
 import { Search, Bell, User, ChevronDown, Zap, Crown, Star } from 'lucide-react';
 

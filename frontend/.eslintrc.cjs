@@ -6,7 +6,6 @@ module.exports = {
 		'@remix-run/eslint-config',
 		'@remix-run/eslint-config/node',
 		// 'plugin:tailwindcss/recommended',
-		'plugin:remix-react-routes/recommended',
 	],
 	settings: {
 		// tailwindcss: {

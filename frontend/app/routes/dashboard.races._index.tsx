@@ -1,6 +1,6 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import {type LoaderFunctionArgs } from "react-router";
 import type { DashboardCoursesResponse, ApiCourse } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
+import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Trophy, Calendar, Users, MapPin, Clock, Plus,
   Eye, Edit, Star, TrendingUp
@@ -17,16 +17,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     const coursesData: DashboardCoursesResponse = coursesResponse.ok ? await coursesResponse.json() : { courses: [], stats: {} };
 
-    return json({
+    return {
       courses: coursesData.courses || [],
       courseStats: coursesData.stats || {},
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement courses:', error);
-    return json({
+    return {
       courses: [] as ApiCourse[],
       courseStats: { total: 0, upcoming: 0, completed: 0 },
-    });
+    };
   }
 }
 

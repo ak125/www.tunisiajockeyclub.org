@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { motion } from 'framer-motion';
 import { 
   ArrowLeft, Star, Trophy, Calendar, MapPin, Activity, 
@@ -288,7 +288,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     }
   };
 
-  return json({ horse: horseData });
+  return { horse: horseData };
 }
 
 export default function HorseDetail() {

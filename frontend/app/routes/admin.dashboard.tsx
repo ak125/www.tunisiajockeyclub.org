@@ -1,5 +1,5 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { Calendar, Trophy, Users, Activity, TrendingUp, Zap, Award, Target, BarChart3, PieChart as PieChartIcon } from 'lucide-react';
 
@@ -67,7 +67,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
     const mockData = generateMockData();
 
-    return json({
+    return {
       stats: stats.status === 'fulfilled' ? stats.value : {
         totalRaces: 124,
         activeHorses: 89,
@@ -86,10 +86,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         topRating: 95.2
       },
       timestamp: new Date().toISOString(),
-    });
+    };
   } catch (error) {
     const mockData = generateMockData();
-    return json({
+    return {
       stats: {
         totalRaces: 124,
         activeHorses: 89,
@@ -108,7 +108,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         topRating: 95.2
       },
       timestamp: new Date().toISOString(),
-    });
+    };
   }
 };
 

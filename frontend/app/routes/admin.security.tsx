@@ -1,6 +1,5 @@
-import { json } from '@remix-run/node';
-import type { LoaderFunctionArgs, ActionFunctionArgs } from '@remix-run/node';
-import { useLoaderData, useFetcher } from '@remix-run/react';
+import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
+import { useLoaderData, useFetcher } from "react-router";
 import { motion } from 'framer-motion';
 import { Shield, Lock, Users, Activity, AlertTriangle } from 'lucide-react';
 
@@ -22,12 +21,12 @@ export const loader = createSecureLoader(
     const securityMetrics = await getSecurityMetrics();
     const recentEvents = await getRecentSecurityEvents();
     
-    return json({
+    return {
       user: context.user,
       securityMetrics,
       recentEvents,
       csrfToken: generateCSRFToken(context.sessionId || 'default'),
-    });
+    };
   },
   {
     requireAuth: true,
@@ -47,10 +46,10 @@ export const action = createSecureAction(
       // Logic pour mettre à jour les paramètres de sécurité
       await updateSecuritySettings(validatedData);
       
-      return json({ 
+      return { 
         success: true, 
         message: 'Paramètres de sécurité mis à jour avec succès' 
-      });
+      };
     }
   ),
   {

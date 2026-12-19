@@ -1,15 +1,15 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useLoaderData, Link } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, Link } from "react-router";
 import { Trophy, Star, TrendingUp, Activity, Award, ArrowLeft, RefreshCw, Download, Filter, Search } from 'lucide-react';
 import { getRatingStatistics, type TopRatedHorse } from '~/services/rating.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const ratingData = await getRatingStatistics();
-    return json({ ratingData });
+    return { ratingData };
   } catch (error) {
     console.error('Erreur lors du chargement des données rating:', error);
-    return json({
+    return {
       ratingData: {
         statistics: {
           averageRating: 75,
@@ -28,7 +28,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         totalRatedHorses: 45,
         lastUpdated: new Date().toISOString()
       }
-    });
+    };
   }
 };
 

@@ -1,5 +1,4 @@
-import { json } from "@remix-run/node";
-import { Outlet, Link, useLoaderData, useLocation } from "@remix-run/react";
+import { Outlet, Link, useLoaderData, useLocation } from "react-router";
 import { 
   Users, 
   Calendar, 
@@ -15,7 +14,7 @@ import {
 import { createSecureLoader } from "~/shared/middleware/security";
 
 export const loader = createSecureLoader(async (_args, context) => {
-  return json({ user: context.user });
+  return { user: context.user };
 }, { requireAuth: true, requireRole: ['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN'] });
 
 export default function AdminLayout() {

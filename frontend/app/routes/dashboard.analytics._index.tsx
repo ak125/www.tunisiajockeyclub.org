@@ -1,5 +1,5 @@
-import { type LoaderFunctionArgs, json } from '@remix-run/node';
-import { useLoaderData, useOutletContext } from '@remix-run/react';
+import {type LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useOutletContext } from "react-router";
 import { 
   BarChart3, TrendingUp, Activity, Users, Calendar,
   Target, Award, Clock, DollarSign, Eye, ArrowUp, ArrowDown
@@ -15,18 +15,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const analytics = analyticsResponse.ok ? await analyticsResponse.json() : {};
     const performance = performanceResponse.ok ? await performanceResponse.json() : {};
 
-    return json({
+    return {
       analytics,
       performance,
       generatedAt: new Date().toISOString(),
-    });
+    };
   } catch (error) {
     console.error('Erreur chargement analytics:', error);
-    return json({
+    return {
       analytics: {},
       performance: {},
       generatedAt: new Date().toISOString(),
-    });
+    };
   }
 }
 
