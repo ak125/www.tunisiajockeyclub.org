@@ -4,7 +4,7 @@ import { getPublicDir, startDevServer } from '@fafa/frontend';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import { Logger, RequestMethod } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 
 import RedisStore from 'connect-redis';
 import session from 'express-session';
@@ -12,7 +12,7 @@ import Redis from 'ioredis';
 import passport from 'passport';
 import helmet from 'helmet';
 import compression from 'compression';
-import { urlencoded, json } from 'body-parser';
+import { urlencoded, json } from 'express';
 import { HttpExceptionFilter } from './auth/exception.filter';
 import { BaseIndisponibleFilter } from './auth/base-indisponible.filter';
 import { GlobalAuthGuard } from './auth/global-auth.guard';
@@ -153,19 +153,7 @@ async function bootstrap() {
     app.use(passport.session());
     app.use(origineAutorisee());
 
-    // Configuration du préfixe global pour les APIs
-    app.setGlobalPrefix('api', {
-      exclude: [
-        { path: '/', method: RequestMethod.ALL },
-        { path: '/*', method: RequestMethod.ALL },
-        { path: '/dashboard*', method: RequestMethod.ALL },
-        { path: '/static*', method: RequestMethod.ALL },
-        { path: '/_remix*', method: RequestMethod.ALL },
-        { path: '/assets*', method: RequestMethod.ALL },
-        { path: 'favicon.ico', method: RequestMethod.GET },
-        { path: 'robots.txt', method: RequestMethod.GET },
-      ],
-    });
+    // Préfixe /api : posé par module (RouterModule, voir app.module.ts).
 
     // Configuration body-parser pour tous les endpoints API
     app.use('/api', json({ limit: '10mb' }));

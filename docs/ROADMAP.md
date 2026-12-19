@@ -16,7 +16,7 @@ Créer la plateforme de référence pour les courses hippiques en Tunisie, offra
 - [ ] Bundle splitting avec Vite
 
 #### Semaine 3-4: Tests & Qualité
-- [ ] Tests unitaires (Jest) - Coverage 80%
+- [ ] Tests unitaires (Vitest) - Coverage 80%
 - [ ] Tests E2E (Playwright)
 - [ ] Tests d'intégration API
 - [ ] Configuration ESLint/Prettier

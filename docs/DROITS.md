@@ -89,7 +89,7 @@ Seuls les noms de variables figurent ici, jamais de valeurs.
 
 Règles :
 - Un fichier `.env*` réel n'est jamais commité ; seuls les `*.example` le sont.
-- Les tests (Jest, Vitest, workflows) n'utilisent que des bases jetables et
+- Les tests (Vitest, workflows) n'utilisent que des bases jetables et
   des identités fictives (`*@example.invalid`). Aucun job ne reçoit
   d'identifiants de production.
 - Chaque environnement a ses propres secrets : ne jamais réutiliser une

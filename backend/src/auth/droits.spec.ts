@@ -222,7 +222,7 @@ describe('droits : identifiants et session', () => {
   };
   const prisma = {
     user: {
-      findUnique: jest.fn(async ({ where }: any) =>
+      findUnique: vi.fn(async ({ where }: any) =>
         where.email
           ? (base[where.email] ?? null)
           : (Object.values(base).find((u) => u.id === where.id) ?? null),

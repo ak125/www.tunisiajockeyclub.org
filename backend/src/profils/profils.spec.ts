@@ -11,9 +11,9 @@ const course = {
 
 function prismaFactice(over: Record<string, unknown> = {}) {
   return {
-    horse: { findUnique: jest.fn(), findMany: jest.fn() },
-    jockey: { findUnique: jest.fn() },
-    trainer: { findUnique: jest.fn() },
+    horse: { findUnique: vi.fn(), findMany: vi.fn() },
+    jockey: { findUnique: vi.fn() },
+    trainer: { findUnique: vi.fn() },
     ...over,
   } as any;
 }
