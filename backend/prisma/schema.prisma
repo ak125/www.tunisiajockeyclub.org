@@ -28,6 +28,7 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
 
   sessions Session[]
+  revisionsArrivee RaceResultRevision[]
   owner    Owner?
   trainer  Trainer?
   jockey   Jockey?
@@ -184,6 +185,7 @@ model Race {
   raceEntries RaceEntry[]
   raceResults RaceResult[]
   performanceAnalyses PerformanceAnalysis[]
+  revisionsArrivee RaceResultRevision[]
 
   @@unique([raceDate, racecourseId, raceNumber])
   @@index([raceDate], map: "idx_races_date")
@@ -236,7 +238,8 @@ model RaceResult {
   horse  Horse   @relation(fields: [horseId], references: [id], onDelete: Cascade)
   jockey Jockey? @relation(fields: [jockeyId], references: [id], onDelete: SetNull)
 
-  @@unique([raceId, position])
+  // Une ligne par cheval ; deux chevaux peuvent partager une place (ex æquo).
+  @@unique([raceId, horseId])
   @@index([raceId], map: "idx_race_results_race")
   @@map("race_results")
 }
@@ -383,4 +386,21 @@ model RatingConversionTable {
   createdAt   DateTime @default(now()) @map("created_at")
   
   @@map("rating_conversion_tables")
+}
+
+/// Historique des arrivées : chaque enregistrement (première saisie ou
+/// correction) garde qui, quand, pourquoi, et l'arrivée complète enregistrée.
+model RaceResultRevision {
+  id        String   @id @default(uuid())
+  raceId    String   @map("race_id")
+  userId    String?  @map("user_id")
+  reason    String?
+  results   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  race Race  @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([raceId], map: "idx_race_result_revisions_race")
+  @@map("race_result_revisions")
 }

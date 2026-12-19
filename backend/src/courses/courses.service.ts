@@ -109,7 +109,8 @@ export class CoursesService {
         raceEntries: { select: { id: true } },
         raceResults: {
           where: {
-            position: 1, // Seulement le gagnant
+            position: 1, // Seulement le ou les gagnants (ex æquo possible)
+            disqualified: false,
           },
           include: {
             horse: true,
@@ -180,7 +181,8 @@ export class CoursesService {
         },
         raceResults: {
           where: {
-            position: 1, // Seulement le gagnant
+            position: 1, // Seulement le ou les gagnants (ex æquo possible)
+            disqualified: false,
           },
           include: {
             horse: {
@@ -518,6 +520,7 @@ export class CoursesService {
         lengthsBehind: result.lengthsBehind
           ? Number(result.lengthsBehind)
           : null,
+        disqualified: result.disqualified,
       })),
     };
 

@@ -52,6 +52,8 @@ export interface LigneResultat {
   jockeyName: string;
   time: string | null;
   gap: string;
+  /** Disqualifié : affiché après les classés, sans place officielle. */
+  disqualifie: boolean;
 }
 
 export interface CoursePage {
@@ -143,10 +145,18 @@ export function depuisApi(json: unknown): FicheCourse | null {
       horseName: cheval,
       jockeyName: (estObjet(r.jockey) && texte(r.jockey.name)) || "Non spécifié",
       time: texte(r.time),
-      gap: position === 1 ? "Gagnant" : ecart !== null ? `${ecart}L` : "",
+      gap: ecart !== null ? `${ecart}L` : "",
+      disqualifie: r.disqualified === true,
     });
   }
-  lignes.sort((a, b) => a.position - b.position);
+  // Classés par place (ex æquo possibles), puis disqualifiés.
+  lignes.sort((a, b) => Number(a.disqualifie) - Number(b.disqualifie) || a.position - b.position);
+  for (const l of lignes) {
+    const exAequo = lignes.filter((o) => !o.disqualifie && o.position === l.position).length > 1;
+    if (l.disqualifie) l.gap = "Disqualifié";
+    else if (l.position === 1) l.gap = exAequo ? "Gagnant ex æquo" : "Gagnant";
+    else if (exAequo) l.gap = l.gap ? `${l.gap} (ex æquo)` : "Ex æquo";
+  }
 
   const hippodrome = estObjet(json.racecourse) ? json.racecourse : null;
   return {

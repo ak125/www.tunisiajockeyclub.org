@@ -93,6 +93,8 @@ export function versPageCourse(f: FicheCourseConvex) {
           jockeyName: p.jockeyNom ?? "Non spécifié",
           time: p.tempsMs === null ? null : formaterTemps(p.tempsMs),
           gap: p.placeOfficielle === 1 && !p.exAequo ? "Gagnant" : (p.ecartTexte ?? (p.ecartCentiemesLongueur !== null ? `${p.ecartCentiemesLongueur / 100}L` : "")),
+          // Le pilote Convex ne renvoie que les chevaux classés.
+          disqualifie: false,
         }))
       : [],
     source: "convex" as const,

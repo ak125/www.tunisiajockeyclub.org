@@ -64,12 +64,15 @@ controle "Espace membre sans session" 302 "$(req "$URL/dashboard")"
 controle "API session sans cookie" 401 "$(req "$URL/api/auth/moi")"
 controle "API suivi sans session" 401 "$(req "$URL/api/dashboard/data")"
 controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/ratings/list")"
+controle "Saisie des courses sans session" 302 "$(req "$URL/admin/courses")"
+controle "API de saisie sans session" 401 "$(req "$URL/api/admin/courses")"
 # Membre
 controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
 controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
 controle "Membre : ratings refusés" 403 "$(req -b "$TMP/membre" "$URL/api/ratings/list")"
 controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
 controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"
+controle "Membre : saisie des courses refusée" 403 "$(req -b "$TMP/membre" "$URL/api/admin/courses")"
 controle "Membre : calcul de rating refusé" 403 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
 controle "Écriture depuis une origine étrangère" 403 "$(req -b "$TMP/membre" -X POST -H 'Origin: https://pirate.example' "$URL/api/auth/logout")"
 controle "Déconnexion" 200 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/auth/logout")"
@@ -82,6 +85,9 @@ controle "Admin : ratings en base" 200 "$(req -b "$TMP/admin" "$URL/api/ratings/
 controle "Admin : calcul de rating" 201 "$(req -b "$TMP/admin" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
 controle "Admin : supervision" 200 "$(req -b "$TMP/admin" "$URL/api/monitoring/alertes")"
 controle "Supervision sans fausse donnée" non "$(contient 'Fallback')"
+controle "Admin : saisie des courses" 200 "$(req -b "$TMP/admin" "$URL/admin/courses")"
+controle "Saisie : course réelle listée" oui "$(contient 'TEST Prix Un')"
+controle "Admin : fiche de saisie" 200 "$(req -b "$TMP/admin" "$URL/admin/courses/$COURSE")"
 
 echo
 if [ "$KO" -eq 0 ]; then echo "Recette : tous les contrôles sont conformes."; else echo "Recette : $KO contrôle(s) non conforme(s)."; fi

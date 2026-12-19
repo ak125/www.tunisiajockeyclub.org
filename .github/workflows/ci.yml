@@ -62,6 +62,9 @@ jobs:
       - name: Tests des droits (backend)
         run: npm test --workspace backend -- --ci
 
+      - name: Tests sur base réelle (saisie des courses)
+        run: npm run test:base --workspace backend -- --ci
+
       - name: Tests du modèle Convex
         run: npm test --workspace @fafa/convex
 
@@ -78,7 +81,7 @@ jobs:
       - name: Aucun test désactivé ni isolé
         run: |
           if grep -rnE '\b(it|test|describe)\.(skip|only|todo)\(|\b(xit|xdescribe|fit|fdescribe)\(' \
-               --include='*.test.ts' --include='*.test.tsx' --include='*.spec.ts' \
+               --include='*.test.ts' --include='*.test.tsx' --include='*.spec.ts' --include='*.db-spec.ts' \
                --exclude-dir=node_modules backend/src frontend/app packages; then
             echo "::error::Test désactivé (.skip/.only/.todo) trouvé ci-dessus."
             exit 1

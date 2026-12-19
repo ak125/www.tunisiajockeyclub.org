@@ -62,6 +62,13 @@ export default function CourseDetail() {
   }
 
   const { course, results } = page;
+  // Podium seulement si les trois premiers sont 1, 2 et 3, seuls à leur place.
+  const classes = results.filter((r) => !r.disqualifie);
+  const podium =
+    classes.length >= 3 &&
+    [1, 2, 3].every((place, i) => classes[i]?.position === place && classes[i + 1]?.position !== place)
+      ? classes.slice(0, 3)
+      : null;
   const resultatsAttendus = course.status === "finished" && results.length === 0;
 
   const getCategoryColor = (category: string) => {
@@ -218,8 +225,8 @@ export default function CourseDetail() {
               🏆 Résultats Officiels
             </h2>
             
-            {/* Podium */}
-            {results.length >= 3 && (
+            {/* Podium : seulement pour une arrivée simple 1, 2, 3 (sans ex æquo devant). */}
+            {podium && (
               <div className="mb-8">
                 <h3 className="text-xl font-bold text-gray-900 mb-4 text-center">🥇 Podium</h3>
                 <div className="flex justify-center items-end space-x-2 sm:space-x-4 mb-8">
@@ -229,39 +236,39 @@ export default function CourseDetail() {
                       <Medal className="h-8 w-8 text-gray-400" />
                     </div>
                     <div className="bg-gray-200 p-3 rounded-b-lg">
-                      <div className="text-lg font-bold text-gray-900">{results[1].horseName}</div>
-                      <div className="text-sm text-gray-600">{results[1].jockeyName}</div>
-                      <div className="text-xs text-gray-500">{results[1].gap}</div>
+                      <div className="text-lg font-bold text-gray-900">{podium[1].horseName}</div>
+                      <div className="text-sm text-gray-600">{podium[1].jockeyName}</div>
+                      <div className="text-xs text-gray-500">{podium[1].gap}</div>
                     </div>
                   </div>
-                  
+
                   {/* 1ère place */}
                   <div className="text-center">
                     <div className="bg-yellow-100 h-32 w-28 sm:w-36 rounded-t-lg flex items-end justify-center pb-2">
                       <Medal className="h-10 w-10 text-yellow-500" />
                     </div>
                     <div className="bg-yellow-200 p-4 rounded-b-lg">
-                      <div className="text-xl font-bold text-gray-900">{results[0].horseName}</div>
-                      <div className="text-sm text-gray-600">{results[0].jockeyName}</div>
-                      <div className="text-lg font-bold text-green-600">{results[0].time || 'Gagnant'}</div>
+                      <div className="text-xl font-bold text-gray-900">{podium[0].horseName}</div>
+                      <div className="text-sm text-gray-600">{podium[0].jockeyName}</div>
+                      <div className="text-lg font-bold text-green-600">{podium[0].time || 'Gagnant'}</div>
                     </div>
                   </div>
-                  
+
                   {/* 3e place */}
                   <div className="text-center">
                     <div className="bg-orange-100 h-20 w-24 sm:w-32 rounded-t-lg flex items-end justify-center pb-2">
                       <Medal className="h-8 w-8 text-yellow-600" />
                     </div>
                     <div className="bg-orange-200 p-3 rounded-b-lg">
-                      <div className="text-lg font-bold text-gray-900">{results[2].horseName}</div>
-                      <div className="text-sm text-gray-600">{results[2].jockeyName}</div>
-                      <div className="text-xs text-gray-500">{results[2].gap}</div>
+                      <div className="text-lg font-bold text-gray-900">{podium[2].horseName}</div>
+                      <div className="text-sm text-gray-600">{podium[2].jockeyName}</div>
+                      <div className="text-xs text-gray-500">{podium[2].gap}</div>
                     </div>
                   </div>
                 </div>
               </div>
             )}
-            
+
             {/* Full Results Table */}
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -276,12 +283,16 @@ export default function CourseDetail() {
                 </thead>
                 <tbody>
                   {results.map((result, index) => (
-                    <tr key={index} className={`border-b hover:bg-gray-50 ${index < 3 ? 'bg-yellow-50' : ''}`}>
+                    <tr key={index} className={`border-b hover:bg-gray-50 ${!result.disqualifie && result.position <= 3 ? 'bg-yellow-50' : ''}`}>
                       <td className="py-4 px-4">
-                        <div className="flex items-center space-x-2">
-                          {getPositionMedal(result.position)}
-                          <span className="font-bold text-lg">{result.position}</span>
-                        </div>
+                        {result.disqualifie ? (
+                          <span className="font-bold text-red-700" title="Disqualifié">D</span>
+                        ) : (
+                          <div className="flex items-center space-x-2">
+                            {getPositionMedal(result.position)}
+                            <span className="font-bold text-lg">{result.position}</span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-4 px-4">
                         <div className="font-bold text-gray-900">{result.horseName}</div>

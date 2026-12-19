@@ -1,3 +1,4 @@
+import { AdminCoursesModule } from './admin-courses/admin-courses.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { RemixModule } from './remix/remix.module';
@@ -36,6 +37,7 @@ import { ProfilsModule } from './profils/profils.module';
     EventsModule,
     MonitoringModule,
     ProfilsModule,
+    AdminCoursesModule,
   ],
   controllers: [HorsesController],
   providers: [PrismaService],
