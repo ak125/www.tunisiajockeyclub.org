@@ -3,6 +3,8 @@
 Outil réservé aux opérateurs et aux administrateurs : `/admin/courses`
 (lien « Saisie des courses » dans Mon espace). Toutes les règles sont
 vérifiées par l'API (`/api/admin/courses`), pas seulement par les pages.
+Les chevaux, personnes et hippodromes se saisissent à part :
+`docs/REFERENTIELS.md`.
 
 ## Déroulé
 

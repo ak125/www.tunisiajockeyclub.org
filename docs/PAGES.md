@@ -49,6 +49,7 @@ français.
 |---|---|---|
 | `/dashboard` (« Mon espace ») | tout membre connecté | Compte de la session ; volumes de la base (`/api/dashboard/data`) pour opérateurs et administrateurs |
 | `/admin/courses` (« Saisie des courses ») | opérateurs et administrateurs | Liste des courses, création, fiche, partants et arrivée (`/api/admin/courses`) ; corrections avec motif, historisées |
+| `/admin/referentiels` (« Chevaux, personnes et hippodromes ») | opérateurs et administrateurs | Listes et fiches, création et modification, désactivation (`/api/admin/referentiels`) ; `docs/REFERENTIELS.md` |
 | `/admin` | administrateurs | Supervision (`/api/monitoring/alertes`) et ratings en base (`/api/ratings/list`), signalés « non validés par le club » |
 
 Retirées : les 34 anciennes pages de `/dashboard/*`, `/admin/*`,

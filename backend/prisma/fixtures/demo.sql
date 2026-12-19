@@ -1,7 +1,7 @@
 -- Données FICTIVES et déterministes pour le développement local (étape 02).
 -- Tous les noms commencent par « TEST » ; aucune personne ni aucun cheval réel.
 -- Les comptes n'ont pas de mot de passe utilisable : on ne peut pas s'y connecter.
--- À charger uniquement sur une base créée par la migration 0_init :
+-- À charger uniquement sur une base vierge créée par les migrations Prisma :
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/fixtures/demo.sql
 BEGIN;
 
@@ -20,19 +20,19 @@ INSERT INTO users (id, email, password, first_name, last_name, role) VALUES
 INSERT INTO racecourses (id, name, code, location) VALUES
  ('00000000-0000-4000-8001-000000000001', 'TEST Hippodrome Nord', 'TST-N', 'Ville Test');
 
-INSERT INTO owners (id, user_id, stable_name) VALUES
- ('00000000-0000-4000-8002-000000000001', '00000000-0000-4000-800a-000000000001', 'TEST Écurie Un'),
- ('00000000-0000-4000-8002-000000000002', '00000000-0000-4000-800a-000000000002', 'TEST Écurie Deux');
+INSERT INTO owners (id, user_id, first_name, last_name, stable_name) VALUES
+ ('00000000-0000-4000-8002-000000000001', '00000000-0000-4000-800a-000000000001', 'TEST', 'Propriétaire Un', 'TEST Écurie Un'),
+ ('00000000-0000-4000-8002-000000000002', '00000000-0000-4000-800a-000000000002', 'TEST', 'Propriétaire Deux', 'TEST Écurie Deux');
 
-INSERT INTO trainers (id, user_id, license_number) VALUES
- ('00000000-0000-4000-8003-000000000001', '00000000-0000-4000-800a-000000000003', 'TST-ENT-001'),
- ('00000000-0000-4000-8003-000000000002', '00000000-0000-4000-800a-000000000004', 'TST-ENT-002');
+INSERT INTO trainers (id, user_id, first_name, last_name, license_number) VALUES
+ ('00000000-0000-4000-8003-000000000001', '00000000-0000-4000-800a-000000000003', 'TEST', 'Entraîneur Un', 'TST-ENT-001'),
+ ('00000000-0000-4000-8003-000000000002', '00000000-0000-4000-800a-000000000004', 'TEST', 'Entraîneur Deux', 'TST-ENT-002');
 
-INSERT INTO jockeys (id, user_id, license_number) VALUES
- ('00000000-0000-4000-8004-000000000001', '00000000-0000-4000-800a-000000000005', 'TST-JOC-001'),
- ('00000000-0000-4000-8004-000000000002', '00000000-0000-4000-800a-000000000006', 'TST-JOC-002'),
- ('00000000-0000-4000-8004-000000000003', '00000000-0000-4000-800a-000000000007', 'TST-JOC-003'),
- ('00000000-0000-4000-8004-000000000004', '00000000-0000-4000-800a-000000000008', 'TST-JOC-004');
+INSERT INTO jockeys (id, user_id, first_name, last_name, license_number) VALUES
+ ('00000000-0000-4000-8004-000000000001', '00000000-0000-4000-800a-000000000005', 'TEST', 'Jockey Un', 'TST-JOC-001'),
+ ('00000000-0000-4000-8004-000000000002', '00000000-0000-4000-800a-000000000006', 'TEST', 'Jockey Deux', 'TST-JOC-002'),
+ ('00000000-0000-4000-8004-000000000003', '00000000-0000-4000-800a-000000000007', 'TEST', 'Jockey Trois', 'TST-JOC-003'),
+ ('00000000-0000-4000-8004-000000000004', '00000000-0000-4000-800a-000000000008', 'TEST', 'Jockey Quatre', 'TST-JOC-004');
 
 INSERT INTO horses (id, name, registration_number, date_of_birth, sex, owner_id, trainer_id, current_rating) VALUES
  ('00000000-0000-4000-8005-000000000001', 'TEST Alpha', 'TST-CH-001', '2020-03-01', 'M', '00000000-0000-4000-8002-000000000001', '00000000-0000-4000-8003-000000000001', 72.00),

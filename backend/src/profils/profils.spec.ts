@@ -24,7 +24,8 @@ describe('fiches publiques', () => {
     prisma.jockey.findUnique.mockResolvedValue({
       id: 'j1',
       licenseNumber: 'TEST-J1',
-      user: { firstName: 'TEST', lastName: 'Jockey' },
+      firstName: 'TEST',
+      lastName: 'Jockey',
       raceEntries: [{ race: course, horse: { id: 'h1', name: 'CHEVAL TEST' } }],
     });
     const fiche = await new ProfilsController(prisma).jockey('j1');

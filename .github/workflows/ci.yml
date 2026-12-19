@@ -62,7 +62,7 @@ jobs:
       - name: Tests des droits (backend)
         run: npm test --workspace backend -- --ci
 
-      - name: Tests sur base réelle (saisie des courses)
+      - name: Tests sur base réelle (saisie des courses et des fiches)
         run: npm run test:base --workspace backend -- --ci
 
       - name: Tests du modèle Convex

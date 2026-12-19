@@ -68,6 +68,8 @@ model Racecourse {
 model Owner {
   id                 String   @id @default(uuid())
   userId             String?  @unique @map("user_id")
+  firstName          String?  @map("first_name")
+  lastName           String?  @map("last_name")
   stableName         String?  @map("stable_name")
   colorsDescription  String?  @map("colors_description")
   registrationNumber String?  @unique @map("registration_number")
@@ -84,6 +86,8 @@ model Owner {
 model Trainer {
   id              String   @id @default(uuid())
   userId          String?  @unique @map("user_id")
+  firstName       String?  @map("first_name")
+  lastName        String?  @map("last_name")
   licenseNumber   String   @unique @map("license_number")
   yearsExperience Int?     @map("years_experience")
   specialization  String?
@@ -101,6 +105,8 @@ model Trainer {
 model Jockey {
   id            String   @id @default(uuid())
   userId        String?  @unique @map("user_id")
+  firstName     String?  @map("first_name")
+  lastName      String?  @map("last_name")
   licenseNumber String   @unique @map("license_number")
   weightKg      Decimal? @map("weight_kg") @db.Decimal(5, 2)
   heightCm      Int?     @map("height_cm")
