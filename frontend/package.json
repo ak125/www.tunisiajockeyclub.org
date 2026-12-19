@@ -11,7 +11,8 @@
     "lint": "eslint --ignore-path .gitignore --cache --cache-location ./node_modules/.cache/eslint .",
     "typecheck": "tsc",
     "typecheck:tests": "tsc -p tsconfig.test.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.7",
@@ -31,8 +32,10 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@fafa/eslint-config": "*",
     "@fafa/typescript-config": "*",
+    "@playwright/test": "^1.66.1",
     "@react-router/dev": "^7.18.8",
     "@react-router/remix-routes-option-adapter": "^7.18.8",
     "@testing-library/jest-dom": "^6.8.0",

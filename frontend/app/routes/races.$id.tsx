@@ -133,7 +133,7 @@ export default function CourseDetail() {
               </div>
             </div>
             <div className="text-center lg:text-right">
-              <div className="text-3xl font-bold text-green-600 mb-2">
+              <div className="text-3xl font-bold text-green-700 mb-2">
                 {course.prizeMoney ? `${course.prizeMoney.toLocaleString()} TND` : 'Prix non défini'}
               </div>
               <p className="text-gray-600">Prix total</p>
@@ -191,11 +191,11 @@ export default function CourseDetail() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Inscrits:</span>
-                  <span className="font-bold text-green-600">{course.participantCount || 0}</span>
+                  <span className="font-bold text-green-700">{course.participantCount || 0}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Dotation:</span>
-                  <span className="font-bold text-green-600">{course.prizeMoney?.toLocaleString() || 'TBD'} TND</span>
+                  <span className="font-bold text-green-700">{course.prizeMoney?.toLocaleString() || 'TBD'} TND</span>
                 </div>
               </div>
             </div>
@@ -234,7 +234,7 @@ export default function CourseDetail() {
                     <div className="bg-yellow-200 p-4 rounded-b-lg">
                       <div className="text-xl font-bold text-gray-900">{podium[0].horseName}</div>
                       <div className="text-sm text-gray-600">{podium[0].jockeyName}</div>
-                      <div className="text-lg font-bold text-green-600">{podium[0].time || 'Gagnant'}</div>
+                      <div className="text-lg font-bold text-green-900">{podium[0].time || 'Gagnant'}</div>
                     </div>
                   </div>
 
@@ -254,7 +254,8 @@ export default function CourseDetail() {
             )}
 
             {/* Full Results Table */}
-            <div className="overflow-x-auto">
+            {/* Zone défilante atteignable au clavier (tableau large sur mobile). */}
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Classement complet">
               <table className="w-full">
                 <thead>
                   <tr className="bg-gray-50 border-b">
@@ -285,7 +286,7 @@ export default function CourseDetail() {
                         <div className="text-gray-700">{result.jockeyName}</div>
                       </td>
                       <td className="py-4 px-4">
-                        <div className="font-mono text-green-600 font-bold">
+                        <div className="font-mono text-green-700 font-bold">
                           {result.time || '—'}
                         </div>
                       </td>

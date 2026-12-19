@@ -43,7 +43,7 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-green-600">{horsesCount}</div>
+            <div className="text-2xl font-bold text-green-700">{horsesCount}</div>
             <div className="text-gray-600">Chevaux Entraînés</div>
           </div>
         </div>
@@ -80,7 +80,7 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Statistiques</h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-3xl font-bold text-green-600">{horsesCount}</div>
+              <div className="text-3xl font-bold text-green-700">{horsesCount}</div>
               <div className="text-green-700">Chevaux Entraînés</div>
             </div>
             <div className="text-center p-4 bg-blue-50 rounded-lg">
@@ -96,7 +96,7 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
               <div className="text-pink-700">Juments</div>
             </div>
             <div className="text-center p-4 bg-yellow-50 rounded-lg">
-              <div className="text-3xl font-bold text-yellow-600">
+              <div className="text-3xl font-bold text-amber-700">
                 {new Set(trainer.trained_horses?.map(h => h.color)).size}
               </div>
               <div className="text-yellow-700">Couleurs</div>

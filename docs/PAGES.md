@@ -92,3 +92,27 @@ validé le calcul.
 
 À reconstruire au besoin, sur des données réelles : gestion des comptes,
 saisie des courses et des arrivées, validation des ratings.
+
+## Parcours navigateur (Playwright)
+
+`frontend/e2e/` vérifie les pages publiques dans un vrai navigateur, sur la
+pile Docker de la CI (données fictives, aucune écriture) :
+
+- axe-core : aucune violation d'accessibilité grave ou critique ;
+- 390 px (mobile tactile) et 1280 px : aucun défilement horizontal ;
+- aucune erreur JavaScript ni console (une ressource bloquée par la CSP
+  compte comme une erreur) ;
+- clavier : menu mobile, tableau du classement.
+
+En local, sur une application démarrée :
+
+```sh
+cd frontend
+E2E_URL=http://127.0.0.1:3000 npm run e2e
+```
+
+Ce lot a corrigé : contrastes insuffisants (verts, jaunes, lien du fil
+d'Ariane), tableau du classement inaccessible au clavier, et une feuille de
+polices Google chargée sur chaque page, bloquée par la CSP et inutilisée
+(les polices sont celles du système : aucune ressource tierce, pas
+d'adresse IP de visiteur transmise à Google).

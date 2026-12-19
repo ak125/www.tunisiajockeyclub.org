@@ -63,7 +63,7 @@ export default function Login() {
           <CardTitle className="text-2xl font-bold text-center text-green-800">
             Tunisia Jockey Club
           </CardTitle>
-          <CardDescription className="text-center text-green-600">
+          <CardDescription className="text-center text-green-700">
             Connectez-vous à votre compte
           </CardDescription>
         </CardHeader>

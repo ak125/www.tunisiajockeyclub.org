@@ -33,7 +33,7 @@ export default function Courses() {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-5xl mx-auto px-4 py-6 sm:py-10">
         <nav className="mb-4 text-sm" aria-label="Fil d'Ariane">
-          <Link to="/" className="text-blue-700 hover:underline">
+          <Link to="/" className="text-blue-700 underline">
             Accueil
           </Link>
           <span aria-hidden="true"> / </span>
