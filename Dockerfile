@@ -59,7 +59,11 @@ FROM manifestes AS deps-prod
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=secret,id=ca_proxy,required=false \
     NODE_EXTRA_CA_CERTS=$([ -f /run/secrets/ca_proxy ] && echo /run/secrets/ca_proxy) \
-    npm ci --omit=dev
+    npm ci --omit=dev \
+ # Les dossiers node_modules des workspaces n'existent que si npm y place
+ # des versions en conflit : on les crée pour que l'étape suivante les copie
+ # dans tous les cas, vides ou non.
+ && mkdir -p backend/node_modules frontend/node_modules
 # Client Prisma généré au build (le CLI prisma n'est pas en production).
 COPY --from=build /app/node_modules/.prisma node_modules/.prisma
 
@@ -67,7 +71,7 @@ COPY --from=build /app/node_modules/.prisma node_modules/.prisma
 FROM base AS app
 ENV NODE_ENV=production \
     PORT=3000
-# npm garde certaines dépendances dans le dossier du workspace (versions en
+# npm peut garder des dépendances dans le dossier du workspace (versions en
 # conflit) : on copie donc aussi backend/node_modules et frontend/node_modules.
 COPY --from=deps-prod --chown=node:node /app/node_modules node_modules
 COPY --from=deps-prod --chown=node:node /app/backend/node_modules backend/node_modules

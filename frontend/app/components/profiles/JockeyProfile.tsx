@@ -15,7 +15,7 @@ interface JockeyInscription {
   };
 }
 
-interface JockeyData {
+export interface JockeyData {
   id: string;
   full_name: string;
   license_number: string;
