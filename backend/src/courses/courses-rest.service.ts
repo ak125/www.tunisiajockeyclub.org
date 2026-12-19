@@ -10,7 +10,7 @@ import {
 @Injectable()
 export class CoursesServiceRest {
   private readonly SUPABASE_URL = 'https://hssigihofbbdehqrnnoz.supabase.co';
-  private readonly SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTU1OTM0OSwiZXhwIjoyMDcxMTM1MzQ5fQ.LJXci09iPB2JrHMMQlCorfDdRnJhMQCfhVNU01YD7o4';
+  private readonly SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 
   private async supabaseRequest(endpoint: string, method: string = 'GET', body?: any) {
     const url = `${this.SUPABASE_URL}/rest/v1/${endpoint}`;

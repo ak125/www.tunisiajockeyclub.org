@@ -1,6 +1,6 @@
 #!/bin/sh
-
-set -ex
+# Démarre l'application. Les migrations ne sont plus appliquées ici :
+# elles se lancent à part, après une sauvegarde (voir docs/RECONSTRUCTION.md).
+set -e
 cd backend
-npx prisma migrate deploy
-npm run start
+exec npm run start

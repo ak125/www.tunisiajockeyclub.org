@@ -45,7 +45,7 @@ export class TestController {
       // Utiliser exec pour récupérer les vraies données via curl
       const execAsync = promisify(exec);
       
-      const curlCommand = `curl -s -X GET 'https://hssigihofbbdehqrnnoz.supabase.co/rest/v1/races?select=*,racecourses(name,location)&order=race_date.desc,race_time.desc&limit=10' -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTU1OTM0OSwiZXhwIjoyMDcxMTM1MzQ5fQ.LJXci09iPB2JrHMMQlCorfDdRnJhMQCfhVNU01YD7o4' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTU1OTM0OSwiZXhwIjoyMDcxMTM1MzQ5fQ.LJXci09iPB2JrHMMQlCorfDdRnJhMQCfhVNU01YD7o4'`;
+      const curlCommand = `curl -s -X GET 'https://hssigihofbbdehqrnnoz.supabase.co/rest/v1/races?select=*,racecourses(name,location)&order=race_date.desc,race_time.desc&limit=10' -H 'apikey: ${process.env.SUPABASE_SERVICE_ROLE_KEY}' -H 'Authorization: Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}'`;
       
       const { stdout } = await execAsync(curlCommand);
       const races = JSON.parse(stdout);

@@ -353,87 +353,6 @@ export default function HomePage() {
           </div>
         </div>
       </motion.section>
-                    Centre d'Excellence Hippique
-                  </span>
-                </h1>
-                <p className="text-xl text-white/90 max-w-2xl">
-                  Depuis 1888, nous incarnons l'excellence hippique tunisienne avec des technologies de pointe et une expertise reconnue internationalement.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-4">
-                <Link
-                  to="/horses/advanced"
-                  className="bg-white text-orange-600 px-6 py-3 rounded-xl font-semibold hover:bg-gray-100 transition-all shadow-lg flex items-center space-x-2"
-                >
-                  <Sparkles className="h-5 w-5" />
-                  <span>Découvrir nos Chevaux Elite</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/statistics/advanced"
-                  className="border-2 border-white text-white px-6 py-3 rounded-xl font-semibold hover:bg-white hover:text-orange-600 transition-all flex items-center space-x-2"
-                >
-                  <BarChart3 className="h-5 w-5" />
-                  <span>Analytics BI</span>
-                </Link>
-              </div>
-
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span>Tunis, Tunisie</span>
-                  <span className="font-mono">{currentTime.toLocaleTimeString('fr-TN')}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Métriques en temps réel */}
-            <div className="space-y-6">
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-                <h3 className="text-lg font-bold mb-4 flex items-center space-x-2">
-                  <Zap className="h-5 w-5 text-yellow-300" />
-                  <span>Performance Live</span>
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  {eliteMetrics.map((metric, index) => {
-                    const Icon = metric.icon;
-                    return (
-                      <div
-                        key={metric.label}
-                        className={`p-4 rounded-xl transition-all duration-500 ${
-                          activeMetric === index
-                            ? 'bg-white/20 border-2 border-yellow-300 scale-105'
-                            : 'bg-white/5 border border-white/10'
-                        }`}
-                      >
-                        <Icon className={`h-6 w-6 ${metric.color} mb-2`} />
-                        <div className="text-2xl font-bold">{metric.value}</div>
-                        <div className="text-sm opacity-80">{metric.label}</div>
-                        <div className="text-xs text-green-300 mt-1">{metric.trend}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10">
-                <div className="flex items-center space-x-3">
-                  <Globe className="h-5 w-5 text-blue-300" />
-                  <div>
-                    <div className="font-semibold">Certification IFHA</div>
-                    <div className="text-sm opacity-80">Système de Rating International</div>
-                  </div>
-                  <div className="ml-auto">
-                    <span className="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold">
-                      Actif
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         {/* Section Fonctionnalités Avancées Premium */}
@@ -615,6 +534,8 @@ export default function HomePage() {
           </motion.div>
         </motion.div>
 
+        <div className="mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Link 
               to="/jockeys/advanced"
               className="group bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 border-2 border-transparent hover:border-blue-200"

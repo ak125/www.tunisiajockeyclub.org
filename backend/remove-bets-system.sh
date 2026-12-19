@@ -7,7 +7,7 @@ echo "🗑️  Suppression complète de la fonctionnalité des paris..."
 
 # Variables Supabase
 SUPABASE_URL="https://hssigihofbbdehqrnnoz.supabase.co"
-SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhzc2lnaWhvZmJiZGVocXJubm96Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTU1OTM0OSwiZXhwIjoyMDcxMTM1MzQ5fQ.LJXci09iPB2JrHMMQlCorfDdRnJhMQCfhVNU01YD7o4"
+SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY manquante}"
 
 # Étape 1: Vider la table bets (déjà fait)
 echo "✅ Données des paris déjà supprimées"
