@@ -86,7 +86,7 @@ compatibilité entre deux versions différentes.
 | Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
 | Espace membre et administration | **Prêt sous conditions** | « Mon espace », saisie des courses et des arrivées, chevaux, personnes et hippodromes, gestion des comptes (PR #17 à #20) ; reste la validation des ratings |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
-| Données Convex | **Développement en service, bascule différée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; PostgreSQL reste l'autorité (`docs/MODELE-DONNEES.md`) |
+| Données Convex | **Développement en service, migration complète engagée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; cible Convex First sans PostgreSQL ni Redis, étapes M1 à M6 (`docs/MODELE-DONNEES.md`) |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
 Préalables à une bascule du site public :

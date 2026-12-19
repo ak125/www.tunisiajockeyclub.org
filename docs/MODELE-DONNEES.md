@@ -107,13 +107,20 @@ y compris la détection d'un document modifié après import.
 
 ## Décision par domaine (étape 04C)
 
-| Domaine | Décision | Raison |
+Cible décidée par Fafa le 19/12/2026 : **Convex First complet**, sans
+PostgreSQL ni Redis. Tous les domaines passent dans Convex, dans cet ordre
+(une PR par étape, le site utilisable à chaque fin d'étape) :
+
+| Étape | Domaine | Ce qui passe dans Convex |
 |---|---|---|
-| Courses, partants, résultats (lecture publique) | **Pilote prêt, bascule différée** | Lecture Convex derrière `SOURCE_COURSES=convex` ; transfert répété sans écart. La bascule attend la saisie des courses côté Convex : l'autorité d'écriture reste PostgreSQL (outils d'administration). |
-| Saisie des courses et des arrivées | **Conservé dans PostgreSQL** | Outils d'administration récents (PR #18) avec historique et tests sur base réelle ; un transfert de l'autorité d'écriture se fera une seule fois, avec flux inverse vérifié. |
-| Ratings | **Différé** | Règles du club non validées ; le modèle Convex (versions, approbation en une transaction) est prêt. |
-| Comptes, sessions, droits | **Conservé (PostgreSQL et Redis)** | Mots de passe, sessions et journal des comptes en service ; Convex Auth demanderait une migration des comptes. |
-| Référentiels (chevaux, personnes, hippodromes) | **Différé avec les courses** | Liés aux courses : ils basculent ensemble. |
+| M1 | Comptes, sessions, droits | Convex Auth (mot de passe), profils et rôles, journal des comptes, limite des tentatives |
+| M2 | Outils d'administration | Saisie des courses, partants et arrivées avec historique ; fiches chevaux, personnes et hippodromes ; gestion des comptes |
+| M3 | Pages publiques | Accueil, courses, fiches, plan du site |
+| M4 | Ratings | Lecture opérateurs, approbation en une transaction ; publication après validation des règles par le club |
+| M5 | Retrait | NestJS, Prisma, PostgreSQL et Redis retirés ; CI et recette sur Convex |
+| M6 | Mise en ligne | Export planifié et restauration testée, déploiement de production, import unique des données réelles |
+
+Jusqu'à M5, PostgreSQL reste la source des domaines pas encore passés.
 
 Volumes : la base réelle exportée compte 311 lignes, très loin des limites
 du plan gratuit relevées à l'étape 04 ; le point à surveiller reste le volume
