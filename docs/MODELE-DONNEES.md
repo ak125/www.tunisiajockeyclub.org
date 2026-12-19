@@ -73,14 +73,57 @@ Un second passage de l'import ne crée aucun document.
   course, le classement et l'allocation venant de Convex ; une course inconnue
   et un Convex arrêté retombent sur l'ancienne source (réponse 200).
 
+## Déploiement de développement en service (19/12/2026)
+
+- Le secret `CONVEX_DEPLOY_KEY` est en place. Chaque fusion dans `main` qui
+  touche `packages/convex` passe les tests et le typage, puis se déploie seule
+  sur le déploiement de développement (PR #29). Une PR qui touche le modèle
+  est déployée et répétée sur ce même déploiement avant sa fusion.
+- `convex/_generated`, écrit à la main, a été comparé au code généré par
+  Convex lors du premier déploiement : aucun écart.
+- Le site lit et écrit toujours dans PostgreSQL. Convex ne contient que des
+  données TEST.
+
+## Répétition du transfert (étape 04D)
+
+Le workflow rejoue à chaque déploiement un transfert complet depuis une
+ancienne base **fictive** (`scripts/ancienne-base-fictive.mjs` : 240
+chevaux, 36 courses, 360 engagements, ex æquo, disqualifiés, non-partants,
+noms TEST, ni e-mail ni téléphone) :
+
+1. transfert interrompu volontairement après 3 lots ;
+2. reprise complète : chaque lot est rejouable, rien n'est dupliqué ;
+3. rejeu complet : zéro création attendue ;
+4. rapprochement table par table (`rapprochement:releve`) : identifiants
+   manquants ou en trop, champs différents, total et empreinte SHA-256.
+
+Le moindre écart, rejet ou doublon fait échouer le workflow. Le compte rendu
+s'affiche dans le résumé de l'exécution. Les arrivées ne sont jamais coupées
+entre deux lots (`decouper`), pour que le contrôle du classement porte sur
+toute la course ; l'import de la sauvegarde réelle utilise le même découpage.
+
+Les mêmes scénarios tournent sans réseau dans `convex/transfert.test.ts`,
+y compris la détection d'un document modifié après import.
+
+## Décision par domaine (étape 04C)
+
+| Domaine | Décision | Raison |
+|---|---|---|
+| Courses, partants, résultats (lecture publique) | **Pilote prêt, bascule différée** | Lecture Convex derrière `SOURCE_COURSES=convex` ; transfert répété sans écart. La bascule attend la saisie des courses côté Convex : l'autorité d'écriture reste PostgreSQL (outils d'administration). |
+| Saisie des courses et des arrivées | **Conservé dans PostgreSQL** | Outils d'administration récents (PR #18) avec historique et tests sur base réelle ; un transfert de l'autorité d'écriture se fera une seule fois, avec flux inverse vérifié. |
+| Ratings | **Différé** | Règles du club non validées ; le modèle Convex (versions, approbation en une transaction) est prêt. |
+| Comptes, sessions, droits | **Conservé (PostgreSQL et Redis)** | Mots de passe, sessions et journal des comptes en service ; Convex Auth demanderait une migration des comptes. |
+| Référentiels (chevaux, personnes, hippodromes) | **Différé avec les courses** | Liés aux courses : ils basculent ensemble. |
+
+Volumes : la base réelle exportée compte 311 lignes, très loin des limites
+du plan gratuit relevées à l'étape 04 ; le point à surveiller reste le volume
+de lecture mensuel des pages publiques.
+
 ## Ce qui reste
 
-- `convex/_generated` a été écrit à la main au format de `npx convex codegen`,
-  faute de déploiement accessible depuis l'environnement de travail. Le premier
-  `npx convex dev` sur un projet réel le régénère : le diff doit être vide ou
-  limité à la mise en forme.
-- Pour lancer l'import sur un vrai déploiement : créer le projet dans le compte
-  Convex gratuit, puis `CONVEX_URL=… CONVEX_ADMIN_KEY=… node packages/convex/scripts/importer-sauvegarde.mjs <dossier>`.
-  La clé d'administration ne se commite pas.
+- Import de la sauvegarde réelle : seulement vers un déploiement décidé pour
+  cela, jamais vers le développement partagé,
+  avec `CONVEX_URL=… CONVEX_ADMIN_KEY=… node packages/convex/scripts/importer-sauvegarde.mjs <dossier>`.
+  La clé d'administration et la sauvegarde ne se commitent pas.
 - Connexion par Convex Auth, pilote en lecture des pages de courses, sauvegarde
   hebdomadaire : PR suivantes.
