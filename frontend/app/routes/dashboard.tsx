@@ -1,4 +1,5 @@
-import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData } from "react-router";
+import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData, useSearchParams } from "react-router";
+import { Confirmation } from "~/components/admin/saisie";
 import { lireApiPrivee } from "~/server/espace/api.server";
 import { requireAuth } from "~/utils/auth.server";
 
@@ -33,8 +34,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export default function MonEspace() {
   const { user, apercu } = useLoaderData<typeof loader>();
+  const [recherche] = useSearchParams();
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <Confirmation message={recherche.get("fait") === "mot-de-passe" ? "Mot de passe changé." : null} />
       <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Mon espace</h1>
 
       <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
@@ -96,10 +99,24 @@ export default function MonEspace() {
           </Link>
         ) : null}
         {user.role === "admin" ? (
+          <Link
+            to="/admin/comptes"
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-800 hover:border-blue-500"
+          >
+            Comptes
+          </Link>
+        ) : null}
+        {user.role === "admin" ? (
           <Link to="/admin" className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
             Administration
           </Link>
         ) : null}
+        <Link
+          to="/mot-de-passe"
+          className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-800 hover:border-blue-500"
+        >
+          Changer mon mot de passe
+        </Link>
       </nav>
     </div>
   );

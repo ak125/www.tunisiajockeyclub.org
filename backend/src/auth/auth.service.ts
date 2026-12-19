@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { compare, hashSync } from 'bcryptjs';
+import { compare, hash, hashSync } from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { normaliserRole, type UtilisateurSession } from './roles';
 
@@ -15,7 +15,12 @@ const CHAMPS = {
   lastName: true,
   role: true,
   isActive: true,
+  mustChangePassword: true,
+  passwordChangedAt: true,
 } as const;
+
+/** Coût bcrypt des mots de passe enregistrés. */
+export const COUT_BCRYPT = 12;
 
 @Injectable()
 export class AuthService {
@@ -38,14 +43,62 @@ export class AuthService {
     return versSession(utilisateur);
   }
 
-  /** Relu à chaque requête : rôle à jour, compte désactivé = déconnecté. */
-  async utilisateurActif(id: string): Promise<UtilisateurSession | null> {
+  /**
+   * Relu à chaque requête : rôle à jour, compte désactivé = déconnecté.
+   * `ouverteLe` : ouverture de la session (ms) ; une session ouverte avant le
+   * dernier changement de mot de passe est fermée.
+   */
+  async utilisateurActif(
+    id: string,
+    ouverteLe = 0,
+  ): Promise<UtilisateurSession | null> {
     const utilisateur = await this.prisma.user.findUnique({
       where: { id },
       select: CHAMPS,
     });
     if (!utilisateur || !utilisateur.isActive) return null;
+    if (
+      utilisateur.passwordChangedAt &&
+      utilisateur.passwordChangedAt.getTime() > ouverteLe
+    )
+      return null;
     return versSession(utilisateur);
+  }
+
+  /**
+   * Changement de son propre mot de passe. Les autres sessions du compte
+   * sont fermées ; l'appelant rouvre la sienne.
+   */
+  async changerMotDePasse(id: string, actuel: string, nouveau: string) {
+    const utilisateur = await this.prisma.user.findUnique({
+      where: { id },
+      select: { password: true },
+    });
+    if (!utilisateur || !(await compare(actuel, utilisateur.password)))
+      throw new BadRequestException({
+        message: 'Mot de passe actuel incorrect.',
+        erreurs: ['Mot de passe actuel incorrect.'],
+        statusCode: 400,
+      });
+    if (actuel === nouveau)
+      throw new BadRequestException({
+        message: 'Le nouveau mot de passe doit être différent.',
+        erreurs: ['Le nouveau mot de passe doit être différent.'],
+        statusCode: 400,
+      });
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id },
+        data: {
+          password: await hash(nouveau, COUT_BCRYPT),
+          mustChangePassword: false,
+          passwordChangedAt: new Date(),
+        },
+      }),
+      this.prisma.accountEvent.create({
+        data: { userId: id, actorId: id, action: 'mot_de_passe_change' },
+      }),
+    ]);
   }
 }
 
@@ -55,6 +108,7 @@ function versSession(u: {
   firstName: string | null;
   lastName: string | null;
   role: string;
+  mustChangePassword: boolean;
 }): UtilisateurSession {
   return {
     id: u.id,
@@ -62,5 +116,6 @@ function versSession(u: {
     firstName: u.firstName,
     lastName: u.lastName,
     role: normaliserRole(u.role),
+    doitChangerMotDePasse: u.mustChangePassword,
   };
 }

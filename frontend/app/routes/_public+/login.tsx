@@ -3,7 +3,7 @@ import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { connecter, destinationSure, getUserFromSession } from '~/utils/auth.server';
+import { connecter, destinationSure, getUserFromSession, PAGE_MOT_DE_PASSE } from '~/utils/auth.server';
 
 export const meta: MetaFunction = () => {
   return [
@@ -43,6 +43,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const statut = issue.raison === 'identifiants' ? 401 : issue.raison === 'trop_de_tentatives' ? 429 : 503;
     return data({ errors: { email: null, password: MESSAGES[issue.raison] } }, { status: statut });
   }
+  if (issue.user.doitChangerMotDePasse) return redirect(PAGE_MOT_DE_PASSE, { headers: issue.headers });
   const destination = destinationSure(
     new URL(request.url).searchParams.get('redirectTo'),
     issue.user.role === 'admin' ? '/admin' : '/dashboard',

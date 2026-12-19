@@ -17,7 +17,11 @@ import {
 } from '../security/security.module';
 import { AuthService } from './auth.service';
 import { CookieSerializer } from './cookie-serializer';
-import { GlobalAuthGuard, Public } from './global-auth.guard';
+import {
+  GlobalAuthGuard,
+  OuvertAvecMotDePasseProvisoire,
+  Public,
+} from './global-auth.guard';
 import { normaliserRole, Roles, type UtilisateurSession } from './roles';
 
 // ------------------------------------------------------------ garde globale
@@ -34,6 +38,9 @@ class RoutesEssai {
     return 'ok';
   }
   @Roles('operator', 'admin') @Post('saisie') saisie() {
+    return 'ok';
+  }
+  @OuvertAvecMotDePasseProvisoire() @Get('moi') moi() {
     return 'ok';
   }
 }
@@ -67,6 +74,7 @@ const identites = {
     firstName: null,
     lastName: null,
     role: 'member',
+    doitChangerMotDePasse: false,
   },
   operateur: {
     id: 'u2',
@@ -74,6 +82,7 @@ const identites = {
     firstName: null,
     lastName: null,
     role: 'operator',
+    doitChangerMotDePasse: false,
   },
   admin: {
     id: 'u3',
@@ -81,6 +90,15 @@ const identites = {
     firstName: null,
     lastName: null,
     role: 'admin',
+    doitChangerMotDePasse: false,
+  },
+  provisoire: {
+    id: 'u4',
+    email: 'provisoire@example.invalid',
+    firstName: null,
+    lastName: null,
+    role: 'admin',
+    doitChangerMotDePasse: true,
   },
 } satisfies Record<string, UtilisateurSession>;
 
@@ -138,6 +156,34 @@ describe('droits : garde globale', () => {
       'membre',
       403,
     ],
+    [
+      'mot de passe provisoire : route privée fermée',
+      'get',
+      '/t/connecte',
+      'provisoire',
+      403,
+    ],
+    [
+      'mot de passe provisoire : même en administrateur',
+      'get',
+      '/t/admin',
+      'provisoire',
+      403,
+    ],
+    [
+      'mot de passe provisoire : session ouverte',
+      'get',
+      '/t/moi',
+      'provisoire',
+      200,
+    ],
+    [
+      'mot de passe provisoire : page publique',
+      'get',
+      '/t/public',
+      'provisoire',
+      200,
+    ],
   ] as const)('%s', async (_nom, methode, url, qui, attendu) => {
     const r = request(app.getHttpServer())[methode](url);
     if (qui) r.set('x-identite', qui);
@@ -158,6 +204,8 @@ describe('droits : identifiants et session', () => {
       lastName: null,
       role: 'super_admin',
       isActive: true,
+      mustChangePassword: false,
+      passwordChangedAt: null,
       password: empreinte,
     },
     'inactif@example.invalid': {
@@ -167,6 +215,8 @@ describe('droits : identifiants et session', () => {
       lastName: null,
       role: 'member',
       isActive: false,
+      mustChangePassword: false,
+      passwordChangedAt: null,
       password: empreinte,
     },
   };
@@ -192,6 +242,7 @@ describe('droits : identifiants et session', () => {
       firstName: 'A',
       lastName: null,
       role: 'admin',
+      doitChangerMotDePasse: false,
     });
     expect(u).not.toHaveProperty('password');
   });
@@ -213,7 +264,7 @@ describe('droits : identifiants et session', () => {
     const enSession = await new Promise((ok) =>
       s.serializeUser(identites.admin, (_e, v) => ok(v)),
     );
-    expect(enSession).toEqual({ id: 'u3' });
+    expect(enSession).toEqual({ id: 'u3', ouverteLe: expect.any(Number) });
 
     base['actif@example.invalid'].role = 'member';
     const relu = await new Promise((ok) =>
@@ -226,6 +277,23 @@ describe('droits : identifiants et session', () => {
       s.deserializeUser({ id: 'a' }, (_e, u) => ok(u)),
     );
     expect(desactive).toBe(false);
+  });
+
+  it('une session ouverte avant le dernier changement de mot de passe est fermée', async () => {
+    const compte = base['actif@example.invalid'];
+    compte.isActive = true;
+    compte.passwordChangedAt = new Date('2026-12-19T10:00:00Z');
+    const s = new CookieSerializer(auth);
+    const lire = (ouverteLe?: number) =>
+      new Promise((ok) =>
+        s.deserializeUser({ id: 'a', ouverteLe }, (_e, u) => ok(u)),
+      );
+    expect(await lire(Date.parse('2026-12-19T09:59:59Z'))).toBe(false);
+    expect(await lire(undefined)).toBe(false);
+    expect(await lire(Date.parse('2026-12-19T10:00:01Z'))).toMatchObject({
+      id: 'a',
+    });
+    compte.passwordChangedAt = null;
   });
 
   it('rôles inconnus ramenés au moins privilégié', () => {
