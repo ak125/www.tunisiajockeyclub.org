@@ -11,6 +11,7 @@ import session from 'express-session';
 import Redis from 'ioredis';
 import passport from 'passport';
 import helmet from 'helmet';
+import compression from 'compression';
 import { urlencoded, json } from 'body-parser';
 import { HttpExceptionFilter } from './auth/exception.filter';
 import { BaseIndisponibleFilter } from './auth/base-indisponible.filter';
@@ -36,6 +37,9 @@ async function bootstrap() {
     app.useLogger(journal);
     // Premier middleware : chaque requête reçoit un identifiant de corrélation.
     app.use(correlationRequetes());
+    // Compression (brotli ou gzip selon le navigateur) des pages, des données
+    // et des fichiers statiques, quel que soit le reverse proxy placé devant.
+    app.use(compression());
 
     await startDevServer(app);
     logger.log('Serveur de développement démarré.');

@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { User, Trophy, Star } from 'lucide-react';
 
 interface Race {
@@ -35,9 +34,7 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
   return (
     <div className="max-w-6xl mx-auto">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="bg-white rounded-xl shadow-lg p-8 mb-6"
       >
         <div className="flex items-start justify-between">
@@ -59,14 +56,11 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
             <div className="text-gray-600">Participations</div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Identité (aucune coordonnée publiée) */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Identité</h2>
@@ -80,13 +74,10 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
               <span className="text-gray-900">{jockey.license_number}</span>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Statistiques de Performance */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Statistiques</h2>
@@ -104,15 +95,12 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
               <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Historique des Courses */}
       {jockey.jockey_inscriptions && jockey.jockey_inscriptions.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6 mt-6"
         >
           <h2 className="text-2xl font-semibent text-gray-900 mb-4">Historique des Courses</h2>
@@ -137,15 +125,12 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* Chevaux Montés */}
       {jockey.jockey_inscriptions && jockey.jockey_inscriptions.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6 mt-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Chevaux Montés</h2>
@@ -170,7 +155,7 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
                 ) : null;
               })}
           </div>
-        </motion.div>
+        </div>
       )}
     </div>
   );
