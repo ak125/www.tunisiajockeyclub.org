@@ -113,7 +113,7 @@ PostgreSQL ni Redis. Tous les domaines passent dans Convex, dans cet ordre
 
 | Étape | Domaine | Ce qui passe dans Convex |
 |---|---|---|
-| M1 | Comptes, sessions, droits | Convex Auth (mot de passe), profils et rôles, journal des comptes, limite des tentatives |
+| M1 | Comptes, sessions, droits | Convex Auth (mot de passe), profils et rôles, journal des comptes, limite des tentatives. **Fait côté Convex** (`docs/COMPTES.md`) ; l'interface bascule avec M2 |
 | M2 | Outils d'administration | Saisie des courses, partants et arrivées avec historique ; fiches chevaux, personnes et hippodromes ; gestion des comptes |
 | M3 | Pages publiques | Accueil, courses, fiches, plan du site |
 | M4 | Ratings | Lecture opérateurs, approbation en une transaction ; publication après validation des règles par le club |
@@ -132,5 +132,5 @@ de lecture mensuel des pages publiques.
   cela, jamais vers le développement partagé,
   avec `CONVEX_URL=… CONVEX_ADMIN_KEY=… node packages/convex/scripts/importer-sauvegarde.mjs <dossier>`.
   La clé d'administration et la sauvegarde ne se commitent pas.
-- Connexion par Convex Auth, pilote en lecture des pages de courses, sauvegarde
-  hebdomadaire : PR suivantes.
+- Outils d'administration sur Convex et bascule de l'espace privé (M2),
+  puis M3 à M6 : PR suivantes.

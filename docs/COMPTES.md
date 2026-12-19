@@ -64,3 +64,36 @@ déconnectait la personne juste après son changement de mot de passe.
 - `remix/session-posee.spec.ts` : un seul cookie de session dans la réponse.
 - Frontend : `auth.server.test.ts` (renvoi vers `/mot-de-passe`),
   `comptes.server.test.ts` (formulaires).
+
+## Dans Convex (étape M1)
+
+Les mêmes règles existent désormais côté Convex (`packages/convex/convex/comptes.ts`),
+avec Convex Auth 2 pour la connexion. L'interface privée bascule sur Convex
+avec les outils d'administration (étape M2), d'un seul coup, pour éviter
+deux connexions différentes en parallèle. D'ici là, le site utilise encore
+la version NestJS décrite plus haut.
+
+- **Connexion** : identifiant (en minuscules) et mot de passe, haché en
+  argon2id par Convex Auth. Pas d'inscription libre : `signUpWithUsernamePassword`
+  n'est pas exporté, et toute création passe par `comptes:creer`
+  (administrateur). Les tentatives de mot de passe sont limitées par Convex Auth.
+- **Sessions** : jetons signés par le déploiement Convex, sans clé à gérer.
+  Désactiver un compte ou réinitialiser son mot de passe révoque ses
+  sessions ; changer son mot de passe révoque les autres sessions, pas
+  celle en cours. Un compte désactivé ne peut plus se connecter.
+- **Droits** : chaque fonction protégée relit le profil (`lib/acces.ts`) :
+  connecté, actif, mot de passe provisoire changé, rôle demandé. Un
+  changement de rôle s'applique sans reconnexion.
+- **Garde-fous** : un administrateur ne change ni son rôle ni son activation ;
+  il reste toujours un administrateur actif. Le journal (`journalComptes`)
+  ne contient aucun mot de passe.
+- **Premier administrateur** : seulement en ligne de commande, et seulement
+  s'il n'en existe aucun :
+  `npx convex run comptes:amorcer '{"identifiant":"…","nomAffiche":"…"}'`
+  affiche un mot de passe provisoire à changer à la première connexion.
+- **Anciens comptes** : les mots de passe de PostgreSQL ne sont pas repris.
+  À l'import des données réelles (M6), chaque compte recevra un mot de
+  passe provisoire.
+
+Tests : `packages/convex/convex/comptes.test.ts` (connexion, provisoire,
+sessions, droits, garde-fous), sur de vraies sessions Convex Auth.

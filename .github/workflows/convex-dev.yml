@@ -64,11 +64,6 @@ jobs:
       - name: Pousser schéma et fonctions
         run: npx convex dev --once --typecheck disable
 
-      - name: Écart avec les fichiers générés du dépôt
-        run: |
-          git diff --stat -- convex/_generated
-          git diff -- convex/_generated | head -200
-
       - name: Données fictives TEST
         run: npx convex run demo:remplir
 
@@ -83,3 +78,20 @@ jobs:
         run: |
           node scripts/repetition-transfert.mjs compte-rendu.md
           cat compte-rendu.md >> "$GITHUB_STEP_SUMMARY"
+
+      # `convex/_generated` est écrit à la main dans le dépôt (la génération
+      # demande un déploiement). Le déploiement vient de le régénérer : au
+      # moindre écart réel (blancs mis à part), le job échoue et l'annotation
+      # montre l'écart, à recopier dans le dépôt.
+      - name: Fichiers générés identiques au dépôt
+        run: |
+          ecart=0
+          for f in convex/_generated/*; do
+            if ! diff -q <(git show "HEAD:packages/convex/$f" | tr -d '[:space:]') <(tr -d '[:space:]' < "$f") > /dev/null; then
+              ecart=1
+              d=$(git diff -- "$f" | head -80)
+              d="${d//'%'/'%25'}"; d="${d//$'\n'/'%0A'}"; d="${d//$'\r'/'%0D'}"
+              echo "::error file=packages/$f,title=Généré différent du dépôt::$d"
+            fi
+          done
+          exit $ecart

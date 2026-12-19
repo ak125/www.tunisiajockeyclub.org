@@ -8,7 +8,9 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
 import type * as chevaux from "../chevaux.js";
+import type * as comptes from "../comptes.js";
 import type * as courses from "../courses.js";
 import type * as demo from "../demo.js";
 import type * as importation from "../importation.js";
@@ -25,7 +27,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
   chevaux: typeof chevaux;
+  comptes: typeof comptes;
   courses: typeof courses;
   demo: typeof demo;
   importation: typeof importation;
@@ -62,4 +66,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+};
