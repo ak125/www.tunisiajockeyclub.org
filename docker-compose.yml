@@ -33,6 +33,8 @@ services:
       DATABASE_ENCRYPTION_KEY: ${DATABASE_ENCRYPTION_KEY:?DATABASE_ENCRYPTION_KEY manquante}
       SOURCE_COURSES: ${SOURCE_COURSES:-}
       CONVEX_URL: ${CONVEX_URL:-}
+      # Adresse publique du site (plan du site, robots.txt), ex. https://www.exemple.com
+      SITE_URL: ${SITE_URL:-}
       # Lu par la supervision (/api/monitoring/alertes).
       SAUVEGARDE_ETAT_FICHIER: /sauvegardes/etat.json
     volumes:

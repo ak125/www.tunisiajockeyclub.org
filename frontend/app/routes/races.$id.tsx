@@ -1,6 +1,7 @@
 import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target, AlertTriangle } from "lucide-react";
-import { data, type LoaderFunctionArgs, useLoaderData, useRevalidator, Link } from "react-router";
+import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData, useRevalidator, Link } from "react-router";
 import { lireFichePourPage } from "~/server/courses/fiche-course.server";
+import { metaPage } from "~/shared/referencement/meta";
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const issue = await lireFichePourPage(params.id ?? "", undefined, request.signal);
@@ -13,6 +14,16 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       return data({ etat: "indisponible" as const }, { status: 503, headers: { "Retry-After": "30" } });
   }
 }
+
+export const meta: MetaFunction<typeof loader> = ({ data: page }) => {
+  if (page?.etat !== "ok") return metaPage(null, "");
+  const { course } = page;
+  const lieu = course.racecourse?.name ? ` à ${course.racecourse.name}` : "";
+  const jour = course.date
+    ? ` le ${new Date(course.date).toLocaleDateString("fr-FR", { timeZone: "Africa/Tunis", dateStyle: "long" })}`
+    : "";
+  return metaPage(course.name, `${course.name}${lieu}${jour} : partants et résultats.`);
+};
 
 export default function CourseDetail() {
   const page = useLoaderData<typeof loader>();

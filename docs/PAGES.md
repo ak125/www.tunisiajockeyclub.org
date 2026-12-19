@@ -18,6 +18,29 @@ réelle, aucun nom de personne inventé.
 Redirections 301 : `/courses/:id` et `/horses/:id` vers les fiches,
 `/courses/search` et `/races/search` vers `/courses`.
 
+## Référencement
+
+| Adresse | Source |
+|---|---|
+| `/sitemap.xml` | API `/api/plan-du-site` : pages fixes, courses non annulées, chevaux, jockeys, entraîneurs (identifiants et dates seulement). API en panne : 503 avec `Retry-After`, jamais de plan partiel |
+| `/robots.txt` | Généré : ferme `/admin`, `/dashboard`, `/mot-de-passe`, `/login`, `/logout`, `/api/` et indique le plan du site |
+| `/site.webmanifest` | Fichier statique, sans mention non vérifiée |
+
+L'adresse publique vient de `SITE_URL` (ex. `https://www.exemple.com`),
+sinon de la requête. À renseigner au moment de la mise en ligne, avec le
+domaine `.com`.
+
+Chaque fiche publique (course, cheval, jockey, entraîneur) a son propre titre
+et sa description, tirés de la base. Une fiche introuvable ou indisponible
+porte `noindex`.
+
+Retirés de `public/` : l'ancien `sitemap.xml` et l'ancien `robots.txt`
+(mauvais domaine, pages supprimées), une page de démonstration, un fichier de
+cookies vide, les images de partage qui affichaient « certifiée IFHA depuis
+1888 » (non vérifié) ou des pages supprimées, les logos du modèle Remix, et
+l'icône Windows marquée « 1888 ». L'icône Apple est refaite à partir de
+l'icône principale, sans date.
+
 ## Pages publiques retirées
 
 Données inventées, démonstrations ou pages de test, accessibles sans compte :
