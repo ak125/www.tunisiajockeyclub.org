@@ -63,9 +63,11 @@ controle "API profil jockey sans e-mail" non "$(req "$URL/api/profils/jockeys/$J
 controle "Espace membre sans session" 302 "$(req "$URL/dashboard")"
 controle "API session sans cookie" 401 "$(req "$URL/api/auth/moi")"
 controle "API suivi sans session" 401 "$(req "$URL/api/dashboard/data")"
+controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/ratings/list")"
 # Membre
 controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
 controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
+controle "Membre : ratings refusés" 403 "$(req -b "$TMP/membre" "$URL/api/ratings/list")"
 controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
 controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"
 controle "Membre : calcul de rating refusé" 403 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
@@ -74,7 +76,9 @@ controle "Déconnexion" 200 "$(req -b "$TMP/membre" -X POST -H "Origin: https://
 controle "Session révoquée réutilisée" 401 "$(req -b "$TMP/membre" "$URL/api/auth/moi")"
 # Administrateur
 controle "Connexion admin" 200 "$(connexion admin.test@example.invalid "$TMP/admin")"
-controle "Admin : tableau de bord" 200 "$(req -b "$TMP/admin" "$URL/admin/dashboard")"
+controle "Admin : administration" 200 "$(req -b "$TMP/admin" "$URL/admin")"
+controle "Admin : supervision affichée" oui "$(contient 'Supervision')"
+controle "Admin : ratings en base" 200 "$(req -b "$TMP/admin" "$URL/api/ratings/list")"
 controle "Admin : calcul de rating" 201 "$(req -b "$TMP/admin" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
 controle "Admin : supervision" 200 "$(req -b "$TMP/admin" "$URL/api/monitoring/alertes")"
 controle "Supervision sans fausse donnée" non "$(contient 'Fallback')"

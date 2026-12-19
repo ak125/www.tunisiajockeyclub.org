@@ -230,7 +230,8 @@ export class DashboardController {
     };
   }
 
-  /** Synthèse publique des ratings enregistrés. */
+  /** Synthèse des ratings enregistrés : non validés par le club, donc non publics. */
+  @Roles('operator', 'admin')
   @Get('ratings')
   async getRatingData() {
     const statistics = await this.ratingService.getRatingStatistics();

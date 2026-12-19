@@ -19,7 +19,7 @@
 
 | Rôle | Qui | Peut |
 |---|---|---|
-| visiteur | sans compte | lire les pages et API publiques (courses, chevaux, ratings publiés) |
+| visiteur | sans compte | lire les pages et API publiques (courses, chevaux, jockeys, entraîneurs) |
 | `member` | compte standard (membre, jockey, entraîneur, propriétaire) | son espace (`/dashboard`), sa session |
 | `operator` | personnel du club | tableaux de bord de suivi (`/api/dashboard/data`, `/executive-dashboard`, `/mobile-dashboard`) |
 | `admin` | administrateurs | tout, dont calculs de rating, cache, supervision, `/admin` |
@@ -36,10 +36,12 @@ valeur inconnue devient `member` (le moins privilégié).
 | `GET /api/courses`, `/stats`, `/upcoming`, `/recent-results`, `/:id` | public |
 | `GET /api/horses`, `/api/horses/stats` | public |
 | `GET /api/profils/chevaux/:id`, `/jockeys/:id`, `/entraineurs/:id` | public (sans coordonnées) |
-| `GET /api/ratings/ping`, `/horse/:id`, `/statistics`, `/list` | public |
-| `POST /api/rating/ifha/convert`, `GET /list`, `/horse/:id/detail`, `/statistics` | public |
+| `GET /api/ratings/ping` | public |
+| `GET /api/ratings/horse/:id`, `/statistics`, `/list` | operator, admin (ratings non validés par le club, non publiés) |
+| `POST /api/rating/ifha/convert`, `GET /list`, `/horse/:id/detail`, `/statistics` | operator, admin |
 | `POST /api/rating/ifha/calculate/:id`, `/convert-all/:r`, `/recalculate-all`, `/cache/clear`, `GET /cache/metrics` | admin |
-| `GET /api/dashboard/stats`, `/ratings` | public (chiffres agrégés) |
+| `GET /api/dashboard/stats` | public (chiffres agrégés) |
+| `GET /api/dashboard/ratings` | operator, admin |
 | `GET /api/dashboard/data` | operator, admin (contient des e-mails) |
 | `GET /api/dashboard/resume-admin` | admin |
 | `GET /api/health` | public ; `/api/health/detailed` : admin |

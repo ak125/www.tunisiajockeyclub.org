@@ -9,6 +9,7 @@ import {
 import { RatingService } from './rating-simple.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../auth/global-auth.guard';
+import { Roles } from '../auth/roles';
 
 @Controller('ratings')
 export class RatingController {
@@ -35,7 +36,7 @@ export class RatingController {
     };
   }
 
-  @Public()
+  @Roles('operator', 'admin')
   @Get('horse/:horseId')
   async getHorseRating(@Param('horseId') horseId: string) {
     try {
@@ -65,7 +66,7 @@ export class RatingController {
     }
   }
 
-  @Public()
+  @Roles('operator', 'admin')
   @Get('statistics')
   async getRatingStatistics() {
     try {
@@ -79,7 +80,7 @@ export class RatingController {
     }
   }
 
-  @Public()
+  @Roles('operator', 'admin')
   @Get('list')
   async listHorseRatings() {
     try {

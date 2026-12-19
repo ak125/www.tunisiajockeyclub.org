@@ -43,46 +43,25 @@ Données inventées, démonstrations ou pages de test, accessibles sans compte :
 Toutes répondent maintenant 404, avec une page « Page introuvable » en
 français.
 
-## Espace membre et administration (connexion requise) : à traiter
+## Espace membre et administration (connexion requise)
 
-Ces pages ne sont plus dans le menu, mais restent accessibles après
-connexion. Presque toutes affichent des données inventées. Classement
-automatique (appels à l'API, littéraux, `Math.random`), à confirmer page par
-page :
-
-| Adresse | Fichier | État |
+| Adresse | Accès | Source |
 |---|---|---|
-| `/admin` | `routes/admin.tsx` | données écrites en dur |
-| `/admin/dashboard` | `routes/admin.dashboard.tsx` | données écrites en dur |
-| `/admin/horses` | `routes/admin.horses._index.tsx` | chiffres tirés au hasard |
-| `/admin/jockeys` | `routes/admin.jockeys._index.tsx` | formulaire ou sans données, à vérifier |
-| `/admin/races` | `routes/admin.races._index.tsx` | données écrites en dur |
-| `/admin/rating` | `routes/admin.rating._index.tsx` | données écrites en dur |
-| `/admin/security` | `routes/admin.security.tsx` | formulaire ou sans données, à vérifier |
-| `/admin/users` | `routes/admin.users.tsx` | formulaire ou sans données, à vérifier |
-| `/dashboard` | `routes/dashboard.tsx` | mixte (API et données en dur) |
-| `/dashboard` | `routes/dashboard._index.tsx` | chiffres tirés au hasard |
-| `/dashboard/analytics` | `routes/dashboard.analytics._index.tsx` | chiffres tirés au hasard |
-| `/dashboard/calendar` | `routes/dashboard.calendar._index.tsx` | mixte (API et données en dur) |
-| `/dashboard/customization` | `routes/dashboard.customization.tsx` | données écrites en dur |
-| `/dashboard/horses/:horseId` | `routes/dashboard.horses.$horseId.tsx` | chiffres tirés au hasard |
-| `/dashboard/horses` | `routes/dashboard.horses._index.tsx` | mixte (API et données en dur) |
-| `/dashboard/jockeys/:id` | `routes/dashboard.jockeys.$id.tsx` | données écrites en dur |
-| `/dashboard/jockeys` | `routes/dashboard.jockeys._index.tsx` | données écrites en dur |
-| `/dashboard/performance` | `routes/dashboard.performance._index.tsx` | chiffres tirés au hasard |
-| `/dashboard/races` | `routes/dashboard.races._index.tsx` | mixte (API et données en dur) |
-| `/dashboard/ratings` | `routes/dashboard.ratings._index.tsx` | mixte (API et données en dur) |
-| `/dashboard/ratings/bulk-calculate` | `routes/dashboard.ratings.bulk-calculate.tsx` | chiffres tirés au hasard |
-| `/dashboard/ratings/calculate` | `routes/dashboard.ratings.calculate.tsx` | mixte (API et données en dur) |
-| `/dashboard/ratings/convert` | `routes/dashboard.ratings.convert.tsx` | mixte (API et données en dur) |
-| `/dashboard/ratings/performance` | `routes/dashboard.ratings.performance.tsx` | mixte (API et données en dur) |
-| `/dashboard/ratings/reglementation` | `routes/dashboard.ratings.reglementation.tsx` | données écrites en dur |
-| `/dashboard/settings` | `routes/dashboard.settings._index.tsx` | mixte (API et données en dur) |
-| `/dashboard/tournaments` | `routes/dashboard.tournaments._index.tsx` | mixte (API et données en dur) |
-| `/executive-dashboard` | `routes/executive-dashboard.tsx` | mixte (API et données en dur) |
-| `/member` | `routes/member.tsx` | données écrites en dur |
-| `/member` | `routes/member._index.tsx` | données écrites en dur |
-| `/member/horses` | `routes/member.horses._index.tsx` | données écrites en dur |
-| `/member/races` | `routes/member.races._index.tsx` | données écrites en dur |
-| `/mobile-dashboard` | `routes/mobile-dashboard.tsx` | mixte (API et données en dur) |
-| `/secure-dashboard` | `routes/secure-dashboard.tsx` | mixte (API et données en dur) |
+| `/dashboard` (« Mon espace ») | tout membre connecté | Compte de la session ; volumes de la base (`/api/dashboard/data`) pour opérateurs et administrateurs |
+| `/admin` | administrateurs | Supervision (`/api/monitoring/alertes`) et ratings en base (`/api/ratings/list`), signalés « non validés par le club » |
+
+Retirées : les 34 anciennes pages de `/dashboard/*`, `/admin/*`,
+`/member/*`, `/executive-dashboard`, `/mobile-dashboard` et
+`/secure-dashboard`. Presque toutes affichaient des données écrites en dur
+ou tirées au hasard ; plusieurs appelaient des routes d'API qui n'existent
+pas (`/api/rating/calculate`, `/api/user/profile`, `/api/settings/system`)
+et affichaient alors des données de secours. 64 composants qui n'étaient
+plus utilisés par aucune page ont été supprimés avec elles.
+
+Les ratings ne sont plus lisibles sans compte : `GET /api/ratings/*`,
+`/api/rating/ifha/*` (lecture et conversion) et `/api/dashboard/ratings`
+sont réservés aux opérateurs et administrateurs tant que le club n'a pas
+validé le calcul.
+
+À reconstruire au besoin, sur des données réelles : gestion des comptes,
+saisie des courses et des arrivées, validation des ratings.
