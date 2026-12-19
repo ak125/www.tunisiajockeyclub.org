@@ -114,11 +114,7 @@ export class CoursesService {
           },
           include: {
             horse: true,
-            jockey: {
-              include: {
-                user: true,
-              },
-            },
+            jockey: true,
           },
           take: 1,
         },
@@ -143,7 +139,7 @@ export class CoursesService {
         ? {
             name: race.raceResults[0].horse.name,
             jockey: race.raceResults[0].jockey
-              ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
+              ? `${race.raceResults[0].jockey.firstName || ''} ${race.raceResults[0].jockey.lastName || ''}`.trim()
               : 'N/A',
           }
         : null,
@@ -190,16 +186,7 @@ export class CoursesService {
                 name: true,
               },
             },
-            jockey: {
-              include: {
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                  },
-                },
-              },
-            },
+            jockey: true,
           },
           take: 1,
         },
@@ -231,7 +218,7 @@ export class CoursesService {
         ? {
             name: race.raceResults[0].horse.name,
             jockey: race.raceResults[0].jockey
-              ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
+              ? `${race.raceResults[0].jockey.firstName || ''} ${race.raceResults[0].jockey.lastName || ''}`.trim()
               : 'N/A',
           }
         : null,
@@ -376,24 +363,11 @@ export class CoursesService {
               select: {
                 id: true,
                 weightKg: true,
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                  },
-                },
+                firstName: true,
+                lastName: true,
               },
             },
-            trainer: {
-              include: {
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                  },
-                },
-              },
-            },
+            trainer: true,
           },
           orderBy: {
             drawPosition: 'asc',
@@ -410,12 +384,8 @@ export class CoursesService {
             jockey: {
               select: {
                 id: true,
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                  },
-                },
+                firstName: true,
+                lastName: true,
               },
             },
           },
@@ -483,7 +453,7 @@ export class CoursesService {
           trainer: entry.trainer
             ? {
                 name:
-                  `${entry.trainer.user?.firstName || ''} ${entry.trainer.user?.lastName || ''}`.trim() ||
+                  `${entry.trainer.firstName || ''} ${entry.trainer.lastName || ''}`.trim() ||
                   'N/A',
               }
             : { name: 'N/A' },
@@ -492,7 +462,7 @@ export class CoursesService {
           ? {
               id: entry.jockey.id,
               name:
-                `${entry.jockey.user?.firstName || ''} ${entry.jockey.user?.lastName || ''}`.trim() ||
+                `${entry.jockey.firstName || ''} ${entry.jockey.lastName || ''}`.trim() ||
                 'N/A',
               weight: entry.jockey.weightKg
                 ? Number(entry.jockey.weightKg)
@@ -510,7 +480,7 @@ export class CoursesService {
           ? {
               id: result.jockey.id,
               name:
-                `${result.jockey.user?.firstName || ''} ${result.jockey.user?.lastName || ''}`.trim() ||
+                `${result.jockey.firstName || ''} ${result.jockey.lastName || ''}`.trim() ||
                 'N/A',
             }
           : null,

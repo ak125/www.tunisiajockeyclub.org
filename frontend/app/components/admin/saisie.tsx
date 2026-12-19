@@ -2,26 +2,45 @@ import { Link } from "react-router";
 
 /** Éléments communs aux pages de saisie des courses. */
 
-/** Fil d'Ariane ; sans `courant`, on est sur la liste des courses. */
-export function FilAriane({ courant }: { courant?: string }) {
+/** Étape du fil d'Ariane : un lien, ou la page courante (sans lien). */
+export interface Etape {
+  libelle: string;
+  lien?: string;
+}
+
+/** Fil d'Ariane des pages de saisie, à partir de « Mon espace ». */
+export function FilArianeAdmin({ etapes }: { etapes: Etape[] }) {
   return (
     <nav className="mb-4 text-sm" aria-label="Fil d'Ariane">
       <Link to="/dashboard" className="text-blue-700 hover:underline">
         Mon espace
       </Link>
-      <span aria-hidden="true"> / </span>
-      {courant ? (
-        <>
-          <Link to="/admin/courses" className="text-blue-700 hover:underline">
-            Saisie des courses
-          </Link>
+      {etapes.map((e) => (
+        <span key={e.libelle}>
           <span aria-hidden="true"> / </span>
-          <span className="text-gray-600">{courant}</span>
-        </>
-      ) : (
-        <span className="text-gray-600">Saisie des courses</span>
-      )}
+          {e.lien ? (
+            <Link to={e.lien} className="text-blue-700 hover:underline">
+              {e.libelle}
+            </Link>
+          ) : (
+            <span className="text-gray-600">{e.libelle}</span>
+          )}
+        </span>
+      ))}
     </nav>
+  );
+}
+
+/** Fil d'Ariane de la saisie des courses ; sans `courant`, on est sur la liste. */
+export function FilAriane({ courant }: { courant?: string }) {
+  return (
+    <FilArianeAdmin
+      etapes={
+        courant
+          ? [{ libelle: "Saisie des courses", lien: "/admin/courses" }, { libelle: courant }]
+          : [{ libelle: "Saisie des courses" }]
+      }
+    />
   );
 }
 

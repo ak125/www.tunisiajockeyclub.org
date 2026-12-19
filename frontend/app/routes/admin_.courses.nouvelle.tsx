@@ -1,6 +1,7 @@
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
+  Link,
   type MetaFunction,
   redirect,
   useActionData,
@@ -45,7 +46,11 @@ export default function NouvelleCourse() {
       <ListeErreurs erreurs={reponse?.erreurs} />
       {hippodromes.length === 0 ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-          Aucun hippodrome en base : il faut d'abord en enregistrer un.
+          Aucun hippodrome en base : il faut d'abord en{" "}
+          <Link to="/admin/referentiels/hippodromes/nouveau" className="font-medium underline">
+            enregistrer un
+          </Link>
+          .
         </p>
       ) : (
         <FormulaireCourse hippodromes={hippodromes} enCours={navigation.state === "submitting"} />

@@ -66,6 +66,8 @@ controle "API suivi sans session" 401 "$(req "$URL/api/dashboard/data")"
 controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/ratings/list")"
 controle "Saisie des courses sans session" 302 "$(req "$URL/admin/courses")"
 controle "API de saisie sans session" 401 "$(req "$URL/api/admin/courses")"
+controle "Fiches sans session" 302 "$(req "$URL/admin/referentiels/chevaux")"
+controle "API des fiches sans session" 401 "$(req "$URL/api/admin/referentiels/chevaux")"
 # Membre
 controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
 controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
@@ -73,6 +75,7 @@ controle "Membre : ratings refusés" 403 "$(req -b "$TMP/membre" "$URL/api/ratin
 controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
 controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"
 controle "Membre : saisie des courses refusée" 403 "$(req -b "$TMP/membre" "$URL/api/admin/courses")"
+controle "Membre : fiches refusées" 403 "$(req -b "$TMP/membre" "$URL/api/admin/referentiels/jockeys")"
 controle "Membre : calcul de rating refusé" 403 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
 controle "Écriture depuis une origine étrangère" 403 "$(req -b "$TMP/membre" -X POST -H 'Origin: https://pirate.example' "$URL/api/auth/logout")"
 controle "Déconnexion" 200 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/auth/logout")"
@@ -88,6 +91,9 @@ controle "Supervision sans fausse donnée" non "$(contient 'Fallback')"
 controle "Admin : saisie des courses" 200 "$(req -b "$TMP/admin" "$URL/admin/courses")"
 controle "Saisie : course réelle listée" oui "$(contient 'TEST Prix Un')"
 controle "Admin : fiche de saisie" 200 "$(req -b "$TMP/admin" "$URL/admin/courses/$COURSE")"
+controle "Admin : liste des chevaux" 200 "$(req -b "$TMP/admin" "$URL/admin/referentiels/chevaux")"
+controle "Admin : nouveau jockey" 200 "$(req -b "$TMP/admin" "$URL/admin/referentiels/jockeys/nouveau")"
+controle "Admin : type de fiche inconnu" 404 "$(req -b "$TMP/admin" "$URL/admin/referentiels/inconnu")"
 
 echo
 if [ "$KO" -eq 0 ]; then echo "Recette : tous les contrôles sont conformes."; else echo "Recette : $KO contrôle(s) non conforme(s)."; fi

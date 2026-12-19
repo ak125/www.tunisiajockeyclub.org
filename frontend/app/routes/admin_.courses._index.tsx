@@ -1,5 +1,5 @@
 import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData } from "react-router";
-import { boutonPrincipal, FilAriane } from "~/components/admin/saisie";
+import { boutonPrincipal, boutonSecondaire, FilAriane } from "~/components/admin/saisie";
 import { lireApiPrivee } from "~/server/espace/api.server";
 import { LIBELLES_STATUT, type LigneListe } from "~/shared/admin/saisie-courses";
 import { requireAuth } from "~/utils/auth.server";
@@ -21,9 +21,14 @@ export default function ListeSaisieCourses() {
       <FilAriane />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Saisie des courses</h1>
-        <Link to="/admin/courses/nouvelle" className={boutonPrincipal}>
-          Nouvelle course
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/referentiels" className={boutonSecondaire}>
+            Chevaux, personnes et hippodromes
+          </Link>
+          <Link to="/admin/courses/nouvelle" className={boutonPrincipal}>
+            Nouvelle course
+          </Link>
+        </div>
       </div>
       <p className="mt-2 text-sm text-gray-600">
         Programmez une course, inscrivez ses partants, puis saisissez l'arrivée une fois la course courue.

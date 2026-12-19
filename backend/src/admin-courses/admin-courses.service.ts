@@ -57,8 +57,11 @@ export class AdminCoursesService {
       }),
       this.prisma.jockey.findMany({
         where: { isActive: true },
-        include: { user: { select: { firstName: true, lastName: true } } },
-        orderBy: { licenseNumber: 'asc' },
+        orderBy: [
+          { lastName: 'asc' },
+          { firstName: 'asc' },
+          { licenseNumber: 'asc' },
+        ],
       }),
     ]);
     return {
@@ -70,7 +73,7 @@ export class AdminCoursesService {
       })),
       jockeys: jockeys.map((j) => ({
         id: j.id,
-        nom: nomPersonne(j.user) ?? `Licence ${j.licenseNumber}`,
+        nom: nomPersonne(j) ?? `Licence ${j.licenseNumber}`,
         licence: j.licenseNumber,
       })),
     };

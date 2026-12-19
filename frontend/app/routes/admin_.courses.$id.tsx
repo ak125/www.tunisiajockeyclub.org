@@ -1,6 +1,7 @@
 import {
   type ActionFunctionArgs,
   Form,
+  Link,
   type LoaderFunctionArgs,
   type MetaFunction,
   redirect,
@@ -142,7 +143,13 @@ export default function SaisieCourse() {
         </p>
         <ListeErreurs erreurs={erreursDe("partants")} />
         {referentiels.chevaux.length === 0 ? (
-          <p className="text-sm text-amber-900">Aucun cheval actif en base.</p>
+          <p className="text-sm text-amber-900">
+            Aucun cheval actif en base :{" "}
+            <Link to="/admin/referentiels/chevaux/nouveau" className="font-medium underline">
+              enregistrer un cheval
+            </Link>
+            .
+          </p>
         ) : (
           <SaisiePartants
             partants={course.partants}

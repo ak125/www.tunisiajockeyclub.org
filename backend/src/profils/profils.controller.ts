@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Public } from '../auth/global-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOM_PERSONNE } from '../common/personnes';
 
 /**
  * Fiches publiques : cheval, jockey, entraîneur.
@@ -40,8 +41,6 @@ function resumerCourse(c: {
   };
 }
 
-const nomUtilisateur = { select: { firstName: true, lastName: true } } as const;
-
 @Controller('profils')
 @Public()
 export class ProfilsController {
@@ -59,8 +58,8 @@ export class ProfilsController {
         color: true,
         sireName: true,
         damName: true,
-        owner: { select: { id: true, stableName: true, user: nomUtilisateur } },
-        trainer: { select: { id: true, user: nomUtilisateur } },
+        owner: { select: { id: true, stableName: true, ...NOM_PERSONNE } },
+        trainer: { select: { id: true, ...NOM_PERSONNE } },
         raceEntries: {
           where: { scratched: false },
           select: { race: courseResumee },
@@ -81,13 +80,13 @@ export class ProfilsController {
         ? {
             id: c.owner.id,
             full_name:
-              c.owner.stableName || nomComplet(c.owner.user, 'Propriétaire'),
+              c.owner.stableName || nomComplet(c.owner, 'Propriétaire'),
           }
         : undefined,
       trainer: c.trainer
         ? {
             id: c.trainer.id,
-            full_name: nomComplet(c.trainer.user, 'Entraîneur'),
+            full_name: nomComplet(c.trainer, 'Entraîneur'),
           }
         : undefined,
       inscriptions: c.raceEntries.map((e) => ({ race: resumerCourse(e.race) })),
@@ -101,7 +100,7 @@ export class ProfilsController {
       select: {
         id: true,
         licenseNumber: true,
-        user: nomUtilisateur,
+        ...NOM_PERSONNE,
         raceEntries: {
           where: { scratched: false },
           select: {
@@ -115,7 +114,7 @@ export class ProfilsController {
     if (!j) throw new NotFoundException('Jockey introuvable');
     return {
       id: j.id,
-      full_name: nomComplet(j.user, `Jockey ${j.licenseNumber}`),
+      full_name: nomComplet(j, `Jockey ${j.licenseNumber}`),
       license_number: j.licenseNumber,
       jockey_inscriptions: j.raceEntries.map((e) => ({
         race: resumerCourse(e.race),
@@ -132,7 +131,7 @@ export class ProfilsController {
         id: true,
         licenseNumber: true,
         stableLocation: true,
-        user: nomUtilisateur,
+        ...NOM_PERSONNE,
         horses: {
           select: { id: true, name: true, sex: true, color: true },
           orderBy: { name: 'asc' },
@@ -142,7 +141,7 @@ export class ProfilsController {
     if (!t) throw new NotFoundException('Entraîneur introuvable');
     return {
       id: t.id,
-      full_name: nomComplet(t.user, `Entraîneur ${t.licenseNumber}`),
+      full_name: nomComplet(t, `Entraîneur ${t.licenseNumber}`),
       license_number: t.licenseNumber,
       stable_location: t.stableLocation,
       trained_horses: t.horses.map((h) => ({
