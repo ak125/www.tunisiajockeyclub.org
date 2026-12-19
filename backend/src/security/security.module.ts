@@ -2,7 +2,6 @@ import { Module, Global, type ExecutionContext } from '@nestjs/common';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { SecurityService } from './security.service';
-import { SecurityController } from './security.controller';
 import { EncryptionService } from './encryption.service';
 import { AuditService } from './audit.service';
 
@@ -93,7 +92,6 @@ export const LIMITES = [
       useClass: ThrottlerGuard,
     },
   ],
-  controllers: [SecurityController],
   exports: [SecurityService, EncryptionService, AuditService],
 })
 export class SecurityModule {}

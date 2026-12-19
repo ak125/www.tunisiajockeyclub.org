@@ -8,7 +8,7 @@ sur sa machine, sans toucher à aucun service partagé.
 
 | Outil | Version | Remarque |
 |---|---|---|
-| Node.js | 24 LTS (`.nvmrc`) | Build et démarrage vérifiés avec 24.22. Le Dockerfile reste en Node 18 jusqu'à l'étape 06. |
+| Node.js | 24 LTS (`.nvmrc`) | Build et démarrage vérifiés avec 24.22. Le Dockerfile utilise la même version (`node:24-bookworm-slim`). |
 | npm | 10 ou 11 | Installé avec Node. |
 | PostgreSQL | 16 ou 17 | `docker-compose.yml` fournit un PostgreSQL 17 (voir docs/DOCKER.md). |
 | Redis | 7 | Sessions. Utiliser une instance locale dédiée. |

@@ -1,82 +1,48 @@
-# 🏇 Tunisia Jockey Club - Documentation Utilisateur
+# Tunisia Jockey Club
 
-## 🌐 Accès au système
-- **URL principale** : http://localhost:3000
-- **Dashboard** : http://localhost:3000/dashboard
-- **Connexion** : http://localhost:3000/login
+Site et outils de gestion des courses hippiques du Tunisia Jockey Club :
+programme et résultats publics, fiches des chevaux, jockeys et entraîneurs,
+et un espace privé pour saisir les courses, les arrivées, les fiches et les
+comptes. Ce n'est pas un site de paris.
 
-## 👤 Comptes utilisateur disponibles
-Le système contient maintenant **97 utilisateurs authentiques** dont :
-- **25 propriétaires** tunisiens (écuries réelles)
-- **27 jockeys** professionnels 
-- **13 entraîneurs** expérimentés
-- **Utilisateurs de test** : monia@gmail.com
+## Technique
 
-## 🏆 Données authentiques intégrées
+| Partie | Choix |
+|---|---|
+| Monorepo | npm workspaces + Turborepo, Node 24 (`.nvmrc`) |
+| Serveur | NestJS 10, qui sert aussi le frontend |
+| Frontend | React Router 7 (rendu serveur), React 18, Tailwind |
+| Données | PostgreSQL 17 via Prisma 6 ; sessions dans Redis 7 |
+| Convex | `packages/convex` : nouveau modèle de données, en préparation |
+| Exploitation | Image Docker unique, `docker-compose.yml` (application, PostgreSQL, Redis, migration, sauvegarde) |
 
-### 🏟️ Hippodrome de Ben Guerdane
-Programme officiel du **2 août 2025 - 37e Journée**
+## Commencer
 
-### 📅 Courses programmées
-1. **Prix DE JEKITIS** - 16h30 - 1400m - 4 250 DT
-2. **Prix DE CHOUCHA** - 17h00 - 1700m - 4 250 DT  
-3. **Prix DE CHIKRBEN** - 17h30 - 2000m - 4 250 DT
-4. **Prix DE BEN GUERDANE** - 18h00 - 2000m - 3 825 DT
+- Installer et lancer en local : [`docs/DEMARRAGE.md`](docs/DEMARRAGE.md)
+- Docker, hébergement : [`docs/DOCKER.md`](docs/DOCKER.md)
+- Exploitation, sauvegardes, supervision : [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md)
+- Mise en production et retour arrière : [`docs/LIVRAISON.md`](docs/LIVRAISON.md)
 
-### 🐎 40 chevaux Pur-sang Arabe
-- **Noms authentiques** : RIGEB, RAHIB ALBADEIA, ZAHOUEL...
-- **Pedigrees réels** : Pères et mères exacts
-- **Performances historiques** : Statistiques de courses réelles
+## Fonctionnement
 
-### 👥 Acteurs du turf tunisien
-- **Propriétaires** : Salim Bouaziz, Naceur Arjoun, Kaïs Gharbi...
-- **Jockeys** : M. Jallagi, K. Jouini, A. Mahjoub...
-- **Entraîneurs** : Sadoq Triki, M'ghorghor, Nasri Ammar...
+- Pages et leurs sources de données : [`docs/PAGES.md`](docs/PAGES.md). Une page
+  affiche des données de la base ou n'existe pas : rien d'inventé.
+- Rôles et droits (membre, opérateur, administrateur) : [`docs/DROITS.md`](docs/DROITS.md)
+- Comptes et mots de passe : [`docs/COMPTES.md`](docs/COMPTES.md)
+- Saisie des courses, partants et arrivées : [`docs/SAISIE-COURSES.md`](docs/SAISIE-COURSES.md)
+- Chevaux, personnes et hippodromes : [`docs/REFERENTIELS.md`](docs/REFERENTIELS.md)
+- Nouveau modèle de données (Convex) : [`docs/MODELE-DONNEES.md`](docs/MODELE-DONNEES.md)
 
-## 🎯 Fonctionnalités disponibles
+## Vérifier
 
-### 📊 Dashboard principal
-- Vue d'ensemble des statistiques
-- Graphiques en temps réel
-- Performances des chevaux
-- Classements des acteurs
+```sh
+npm run typecheck && npm run lint && npm test
+cd backend && DATABASE_URL=… npm run test:base   # tests sur une vraie base migrée
+scripts/recette.sh                               # contrôles HTTP sur les données de démonstration
+```
 
-### 🔐 Authentification
-- Système de connexion/inscription
-- Sessions sécurisées avec Redis
-- Gestion des rôles (propriétaire, jockey, entraîneur)
+La CI (`.github/workflows`) lance ces contrôles, construit l'image et rejoue
+une bascule avec retour arrière sur une pile Docker isolée.
 
-### 📈 Analyses
-- Statistiques par hippodrome
-- Performances par propriétaire/entraîneur
-- Historique des courses
-- Données financières (allocations, gains)
-
-## 🚀 Architecture technique
-
-### Backend NestJS
-- API REST complète
-- Authentification JWT
-- Cache Redis
-- Base de données Supabase PostgreSQL
-
-### Frontend React Router 7
-- Interface moderne et responsive
-- Server-Side Rendering
-- Components UI optimisés
-- Expérience utilisateur fluide
-
-## 💰 Données économiques
-- **Allocations totales** : 16 575 DT
-- **Moyenne par course** : 4 143 DT
-- **Économie hippique** tunisienne représentée
-
-## 🇹🇳 Authenticité tunisienne
-✅ Noms réels d'acteurs tunisiens du turf
-✅ Programme officiel de Ben Guerdane
-✅ Monnaie locale (Dinars Tunisiens)
-✅ Contexte culturel et géographique exact
-
----
-
-**Le Tunisia Jockey Club est maintenant une plateforme complète et authentique pour la gestion du turf tunisien ! 🏆**
+Données de démonstration : `backend/prisma/fixtures/demo.sql` (comptes en
+`@example.invalid`, préfixe TEST). Aucune donnée réelle dans le dépôt.

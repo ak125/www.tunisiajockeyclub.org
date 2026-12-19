@@ -13,9 +13,6 @@
 **/coverage
 **/*.timestamp-*
 cache
-_archive
-_cleanup_backup
-tests
 docs
 *.md
 **/rapport-import*.json
