@@ -51,8 +51,6 @@ valeur inconnue devient `member` (le moins privilégié).
 | `GET /api/health` | public ; `/api/health/detailed` : admin |
 | `GET /api/monitoring/live`, `/ready` | public (sondes) ; `/etat`, `/alertes` : admin |
 | `/api/cache/*` | admin |
-| `GET /api/api/events/notifications`, `/stats` | public ; `POST notification` : admin |
-| `/api/security/*` | connecté |
 
 Retirés à cette étape : les routes de démonstration et de test
 (`/api/test*`, `courses-test`, `ben-guerdane`, `events-demo`, `test/load`,
@@ -103,9 +101,11 @@ Règles :
 npm test --workspace backend   # 28 tests : matrice des droits, session, origine, limites
 ```
 
-## Reste à faire
+## Retiré
 
-- `/api/api/events` porte un double préfixe hérité.
+- Le serveur WebSocket `/socket.io` (espace `/events`), ouvert à tous sans
+  connexion et jamais utilisé par le site, et sa route `/api/api/events`
+  (double préfixe) ; les routes de démonstration `/api/security/*`.
 
 Mot de passe provisoire (compte créé ou réinitialisé par un administrateur) :
 toute route privée répond 403 et toute page privée renvoie vers

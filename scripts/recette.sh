@@ -67,6 +67,8 @@ controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/rat
 controle "Saisie des courses sans session" 302 "$(req "$URL/admin/courses")"
 controle "API de saisie sans session" 401 "$(req "$URL/api/admin/courses")"
 controle "Fiches sans session" 302 "$(req "$URL/admin/referentiels/chevaux")"
+controle "Pas de serveur WebSocket ouvert" 404 "$(req "$URL/socket.io/?EIO=4&transport=polling")"
+controle "Ancienne route /api/api/events retirée" 404 "$(req "$URL/api/api/events/notifications")"
 controle "Comptes sans session" 401 "$(req "$URL/api/admin/comptes")"
 controle "Mot de passe sans session" 302 "$(req "$URL/mot-de-passe")"
 controle "API des fiches sans session" 401 "$(req "$URL/api/admin/referentiels/chevaux")"
