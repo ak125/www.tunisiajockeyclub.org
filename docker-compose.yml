@@ -33,6 +33,10 @@ services:
       DATABASE_ENCRYPTION_KEY: ${DATABASE_ENCRYPTION_KEY:?DATABASE_ENCRYPTION_KEY manquante}
       SOURCE_COURSES: ${SOURCE_COURSES:-}
       CONVEX_URL: ${CONVEX_URL:-}
+      # Lu par la supervision (/api/monitoring/alertes).
+      SAUVEGARDE_ETAT_FICHIER: /sauvegardes/etat.json
+    volumes:
+      - tjc_sauvegardes:/sauvegardes:ro
     ports:
       - "127.0.0.1:${TJC_PORT:-3000}:3000"
     depends_on:
@@ -61,6 +65,29 @@ services:
     networks: [interne]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+
+  # Sauvegarde ponctuelle (à planifier chaque nuit, voir docs/EXPLOITATION.md) :
+  #   docker compose --env-file .env.docker --profile sauvegarde run --rm sauvegarde
+  #   docker compose --env-file .env.docker --profile sauvegarde run --rm sauvegarde verifier
+  sauvegarde:
+    image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+    profiles: [sauvegarde]
+    entrypoint: ["/bin/sh", "/scripts/sauvegarde.sh"]
+    command: ["sauvegarder"]
+    environment:
+      PGHOST: postgres
+      PGUSER: tjc
+      PGDATABASE: tjc
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      SAUVEGARDE_GARDER: ${SAUVEGARDE_GARDER:-14}
+    volumes:
+      - tjc_sauvegardes:/sauvegardes
+      - ./scripts/sauvegarde.sh:/scripts/sauvegarde.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [interne]
+    security_opt: ["no-new-privileges:true"]
 
   postgres:
     image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
@@ -101,3 +128,4 @@ networks:
 volumes:
   tjc_pgdata:
   tjc_redis:
+  tjc_sauvegardes:

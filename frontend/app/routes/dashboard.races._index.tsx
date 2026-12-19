@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import type { DashboardCoursesResponse, ApiCourse } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Trophy, Calendar, Users, MapPin, Clock, Plus,
   Eye, Edit, Star, TrendingUp
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
+import  { type DashboardCoursesResponse, type ApiCourse } from "~/types/api";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -31,7 +30,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function DashboardRaces() {
-  const { courses, courseStats } = useLoaderData<typeof loader>();
+  const { courses } = useLoaderData<typeof loader>();
   const { permissions } = useOutletContext<{
     permissions: any;
   }>();

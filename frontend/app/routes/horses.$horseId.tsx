@@ -1,19 +1,15 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { motion } from 'framer-motion';
 import { 
   ArrowLeft, Star, Trophy, Calendar, MapPin, Activity, 
-  TrendingUp, Award, Users, Clock, Target, Heart, Share2,
-  Eye, BarChart3, DollarSign, Zap, AlertCircle
+  Users, Target, Heart, Share2,
+  BarChart3, AlertCircle
 } from 'lucide-react';
+import {useLoaderData, Link } from "react-router";
 import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-  BarChart, Bar, PieChart, Pie, Cell
-} from 'recharts';
+  ResponsiveContainer,
+  RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis} from 'recharts';
 
-export async function loader({ params }: LoaderFunctionArgs) {
-  const horseId = params.horseId;
+export async function loader() {
   
   // Données détaillées d'un cheval tunisien (Rahib Albadeia)
   const horseData = {

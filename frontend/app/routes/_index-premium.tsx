@@ -1,5 +1,3 @@
-import type { CoursesResponse } from "~/types/api";
-import { useLoaderData, Link } from "react-router";
 import { 
   Calendar, 
   Clock, 
@@ -20,6 +18,8 @@ import {
   ChevronRight
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useLoaderData, Link } from "react-router";
+import  { type CoursesResponse } from "~/types/api";
 
 export async function loader() {
   try {

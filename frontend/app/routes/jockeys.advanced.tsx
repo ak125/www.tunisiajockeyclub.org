@@ -1,12 +1,11 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Users, Award, TrendingUp, TrendingDown, Star, Eye, 
+  Users, Award, TrendingUp, Star, Eye, 
   Trophy, Target, Activity, BarChart3, Calendar, Clock,
   Zap, Heart, Filter, Search, MapPin
 } from 'lucide-react';
+import { useState } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis } from 'recharts';
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -271,7 +270,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export default function JockeysAdvanced() {
   const { jockeys, stats } = useLoaderData<typeof loader>();
-  const [selectedJockey, setSelectedJockey] = useState(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'analytics'>('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('all');

@@ -26,45 +26,6 @@ export interface RatingData {
 }
 
 /**
- * Calcul du rating d'un cheval basé sur ses performances
- */
-function calculateHorseRating(
-  victories: number,
-  races: number,
-  positions: number[],
-  recentPerformance: number[]
-): number {
-  if (races === 0) return 50; // Rating de base pour les chevaux sans courses
-
-  // Facteurs de calcul
-  const winRate = victories / races;
-  const avgPosition = positions.length > 0 ? positions.reduce((a, b) => a + b, 0) / positions.length : 5;
-  const recentForm = recentPerformance.length > 0 
-    ? recentPerformance.reduce((a, b) => a + b, 0) / recentPerformance.length 
-    : 50;
-
-  // Calcul du rating de base (0-100)
-  let baseRating = 50; // Rating de départ
-
-  // Bonus pour le taux de victoire (0-30 points)
-  baseRating += Math.min(winRate * 30, 30);
-
-  // Malus pour la position moyenne (0-15 points de malus)
-  baseRating -= Math.min((avgPosition - 1) * 3, 15);
-
-  // Bonus pour la forme récente (0-10 points)
-  baseRating += (recentForm - 50) * 0.2;
-
-  // Bonus pour l'expérience (chevaux avec plus de 10 courses)
-  if (races > 10) {
-    baseRating += Math.min((races - 10) * 0.5, 5);
-  }
-
-  // Limiter le rating entre 50 et 100
-  return Math.max(50, Math.min(100, Math.round(baseRating)));
-}
-
-/**
  * Récupération des données de performance des chevaux
  */
 export async function getHorsesPerformanceData(): Promise<TopRatedHorse[]> {

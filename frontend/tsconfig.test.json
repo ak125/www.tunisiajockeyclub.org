@@ -1,9 +1,8 @@
 {
 	// Typage des tests, séparé du typage de l'application.
-	// Non bloquant en CI pour l'instant : 34 erreurs au 18/12/2026, à corriger avec les tests (étape 08).
 	"extends": "./tsconfig.json",
 	"include": ["env.d.ts", "app/**/*.ts", "app/**/*.tsx", "vitest.config.ts"],
-	"exclude": ["index.d.cts", "_archive", "build", "node_modules"],
+	"exclude": ["index.d.cts", "build", "node_modules"],
 	"compilerOptions": {
 		"types": ["vitest/globals", "@testing-library/jest-dom"]
 	}

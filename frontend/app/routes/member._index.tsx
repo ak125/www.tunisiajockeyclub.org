@@ -1,4 +1,3 @@
-import { useLoaderData } from "react-router";
 import { 
   Activity, 
   Calendar, 
@@ -8,6 +7,7 @@ import {
   Target,
   AlertCircle
 } from "lucide-react";
+import { useLoaderData } from "react-router";
 import { createSecureLoader } from "~/shared/middleware/security";
 
 export const loader = createSecureLoader(async (_args, context) => {

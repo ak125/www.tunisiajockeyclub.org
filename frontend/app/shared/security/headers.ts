@@ -1,4 +1,4 @@
-import type { HeadersFunction } from "react-router";
+import  { type HeadersFunction } from "react-router";
 
 // Security headers configuration
 export const securityHeaders = {
@@ -104,7 +104,7 @@ export const validationPatterns = {
 // Sanitization helpers
 export const sanitize = {
   text: (input: string): string => {
-    return input.trim().replace(/[<>\"'&]/g, (char) => {
+    return input.trim().replace(/[<>"'&]/g, (char) => {
       const entities: Record<string, string> = {
         '<': '&lt;',
         '>': '&gt;',

@@ -1,11 +1,10 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { 
   Activity, Zap, Clock, Database, ArrowLeft,
   TrendingUp, RefreshCw, CheckCircle, AlertCircle,
   Server, BarChart3, Monitor
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { requirePermission, Permission } from '../utils/auth.server';
 
 interface TestResult {

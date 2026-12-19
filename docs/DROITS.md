@@ -43,7 +43,7 @@ valeur inconnue devient `member` (le moins privilégié).
 | `GET /api/dashboard/data` | operator, admin (contient des e-mails) |
 | `GET /api/dashboard/resume-admin` | admin |
 | `GET /api/health` | public ; `/api/health/detailed` : admin |
-| `GET /api/monitoring/live`, `/ready` | public (sondes Docker) ; le reste : admin |
+| `GET /api/monitoring/live`, `/ready` | public (sondes) ; `/etat`, `/alertes` : admin |
 | `/api/cache/*` | admin |
 | `GET /api/api/events/notifications`, `/stats` | public ; `POST notification` : admin |
 | `/api/security/*` | connecté |

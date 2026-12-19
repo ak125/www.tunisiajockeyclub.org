@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Activity, 
@@ -13,6 +12,7 @@ import {
   MapPin,
   DollarSign
 } from "lucide-react";
+import { Link } from "react-router";
 
 export default function HomePage() {
   const features = [

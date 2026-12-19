@@ -1,5 +1,5 @@
-import { useLoaderData } from "react-router";
 import { Trophy, TrendingUp, Calendar, Activity, Target } from "lucide-react";
+import { useLoaderData } from "react-router";
 import { createSecureLoader } from "~/shared/middleware/security";
 
 export const loader = createSecureLoader(async (_args, context) => {

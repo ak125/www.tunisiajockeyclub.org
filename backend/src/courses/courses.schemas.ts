@@ -8,13 +8,29 @@ export const CourseSchema = z.object({
   location: z.string().min(2, 'Le lieu doit contenir au moins 2 caractères'),
   distance: z.number().positive('La distance doit être positive'),
   prize: z.number().positive('Le prix doit être positif'),
-  category: z.enum(['GROUP_1', 'GROUP_2', 'GROUP_3', 'LISTED', 'HANDICAP', 'MAIDEN']),
+  category: z.enum([
+    'GROUP_1',
+    'GROUP_2',
+    'GROUP_3',
+    'LISTED',
+    'HANDICAP',
+    'MAIDEN',
+  ]),
   surface: z.enum(['TURF', 'DIRT', 'SYNTHETIC']),
   weather: z.enum(['SUNNY', 'CLOUDY', 'RAINY', 'WINDY']).optional(),
   trackCondition: z.enum(['FAST', 'GOOD', 'SOFT', 'HEAVY']).optional(),
   maxParticipants: z.number().min(4).max(20).default(16),
   registrationDeadline: z.string().datetime(),
-  status: z.enum(['SCHEDULED', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'RUNNING', 'FINISHED', 'CANCELLED']).default('SCHEDULED'),
+  status: z
+    .enum([
+      'SCHEDULED',
+      'REGISTRATION_OPEN',
+      'REGISTRATION_CLOSED',
+      'RUNNING',
+      'FINISHED',
+      'CANCELLED',
+    ])
+    .default('SCHEDULED'),
 });
 
 // Schéma pour un participant à une course
@@ -29,7 +45,9 @@ export const ParticipantSchema = z.object({
   weight: z.number().positive('Le poids doit être positif'),
   odds: z.number().positive().optional(),
   registrationDate: z.string().datetime(),
-  status: z.enum(['REGISTERED', 'CONFIRMED', 'WITHDRAWN', 'DISQUALIFIED']).default('REGISTERED'),
+  status: z
+    .enum(['REGISTERED', 'CONFIRMED', 'WITHDRAWN', 'DISQUALIFIED'])
+    .default('REGISTERED'),
 });
 
 // Schéma pour les résultats d'une course
@@ -50,10 +68,17 @@ export const CreateCourseSchema = CourseSchema.omit({ id: true });
 export const UpdateCourseSchema = CourseSchema.partial().omit({ id: true });
 
 export const CreateParticipantSchema = ParticipantSchema.omit({ id: true });
-export const UpdateParticipantSchema = ParticipantSchema.partial().omit({ id: true, courseId: true });
+export const UpdateParticipantSchema = ParticipantSchema.partial().omit({
+  id: true,
+  courseId: true,
+});
 
 export const CreateResultatSchema = ResultatSchema.omit({ id: true });
-export const UpdateResultatSchema = ResultatSchema.partial().omit({ id: true, courseId: true, participantId: true });
+export const UpdateResultatSchema = ResultatSchema.partial().omit({
+  id: true,
+  courseId: true,
+  participantId: true,
+});
 
 // Types TypeScript
 export type Course = z.infer<typeof CourseSchema>;

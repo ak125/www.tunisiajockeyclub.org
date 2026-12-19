@@ -60,24 +60,26 @@ jobs:
         run: npm run typecheck
 
       - name: Tests des droits (backend)
-        run: npm test --workspace backend
+        run: npm test --workspace backend -- --ci
 
       - name: Tests du modèle Convex
         run: npm test --workspace @fafa/convex
 
-      # Informatifs pour l'instant (au 18/12/2026) :
-      # - ESLint : 1009 erreurs côté backend ;
-      # - tests Vitest : 120 tests, 23 en échec ;
-      # - typage des tests : 33 erreurs.
-      # Ils deviendront bloquants quand ils seront corrigés.
       - name: Lint
         run: npm run lint
-        continue-on-error: true
-
-      - name: Tests
-        run: npm test --workspace frontend
-        continue-on-error: true
 
       - name: Typecheck des tests
         run: npm run typecheck:tests --workspace frontend
-        continue-on-error: true
+
+      - name: Tests (frontend)
+        run: npm test --workspace frontend
+
+      # Un test désactivé ou isolé ne doit jamais passer inaperçu.
+      - name: Aucun test désactivé ni isolé
+        run: |
+          if grep -rnE '\b(it|test|describe)\.(skip|only|todo)\(|\b(xit|xdescribe|fit|fdescribe)\(' \
+               --include='*.test.ts' --include='*.test.tsx' --include='*.spec.ts' \
+               --exclude-dir=node_modules backend/src frontend/app packages; then
+            echo "::error::Test désactivé (.skip/.only/.todo) trouvé ci-dessus."
+            exit 1
+          fi

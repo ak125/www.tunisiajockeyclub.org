@@ -1,6 +1,6 @@
-import { useLoaderData, Form, useSearchParams, Link } from "react-router";
 import { Search, Filter, Calendar, MapPin, Trophy, Users, Clock, ArrowRight, X } from "lucide-react";
 import { useState } from "react";
+import { useLoaderData, Form, Link } from "react-router";
 
 export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
@@ -77,8 +77,7 @@ export async function loader({ request }: { request: Request }) {
 }
 
 export default function SearchCoursesPage() {
-  const { courses, categories, statuses, searchParams } = useLoaderData<typeof loader>();
-  const [searchParamsState] = useSearchParams();
+  const { courses, categories, searchParams } = useLoaderData<typeof loader>();
   const [showFilters, setShowFilters] = useState(false);
 
   const getStatusColor = (status: string) => {

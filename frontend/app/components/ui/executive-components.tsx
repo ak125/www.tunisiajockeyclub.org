@@ -71,6 +71,7 @@ interface ExecutiveButtonProps {
   loading?: boolean;
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
+  'aria-label'?: string;
 }
 
 export const ExecutiveButton = ({
@@ -83,7 +84,8 @@ export const ExecutiveButton = ({
   disabled = false,
   loading = false,
   icon,
-  iconPosition = 'left'
+  iconPosition = 'left',
+  'aria-label': ariaLabel,
 }: ExecutiveButtonProps) => {
   const variants = {
     primary: 'bg-gradient-to-r from-indigo-900 to-slate-900 text-white shadow-2xl hover:shadow-3xl border-indigo-800/20',
@@ -115,6 +117,7 @@ export const ExecutiveButton = ({
         className
       )}
       type={type}
+      aria-label={ariaLabel}
       onClick={onClick}
       disabled={disabled || loading}
       whileHover={!disabled ? { 
@@ -179,7 +182,7 @@ export const ExecutiveStatus = ({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="relative">
+      <div className="relative" role="img" aria-label={`Statut : ${config.text}`}>
         <div className={cn('rounded-full', config.color, sizes[size])} />
         {showPulse && (
           <motion.div

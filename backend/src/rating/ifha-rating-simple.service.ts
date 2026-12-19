@@ -64,7 +64,7 @@ export class IFHARatingService {
       }
 
       // Calcul de base selon les performances
-      let baseRating = this.calculateBaseRating(performances);
+      const baseRating = this.calculateBaseRating(performances);
 
       // Ajustements
       const adjustments = {
@@ -75,13 +75,17 @@ export class IFHARatingService {
       };
 
       // Rating final
-      const finalRating = baseRating + 
-        adjustments.weight + 
-        adjustments.terrain + 
+      const finalRating =
+        baseRating +
+        adjustments.weight +
+        adjustments.terrain +
         adjustments.class;
 
       // Niveau de confiance
-      const confidence = this.calculateConfidence(performances.length, finalRating);
+      const confidence = this.calculateConfidence(
+        performances.length,
+        finalRating,
+      );
 
       // Conversions internationales
       const internationalConversions = {
@@ -92,7 +96,12 @@ export class IFHARatingService {
       };
 
       // Sauvegarder le rating
-      await this.saveRating(horseId, finalRating, confidence, performances.length);
+      await this.saveRating(
+        horseId,
+        finalRating,
+        confidence,
+        performances.length,
+      );
 
       const result = {
         horseId,
@@ -112,7 +121,8 @@ export class IFHARatingService {
 
       return result;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erreur inconnue';
+      const message =
+        error instanceof Error ? error.message : 'Erreur inconnue';
       this.logger.error(`❌ Erreur calcul rating ${horseId}:`, message);
       throw new Error(message);
     }
@@ -133,7 +143,7 @@ export class IFHARatingService {
     // Vérifier le cache d'abord
     const cacheKey = `conversion:${tunisianRating}:${targetScale}`;
     const cachedResult = await this.cacheService.getCachedConversion(cacheKey);
-    
+
     if (cachedResult) {
       this.logger.debug(
         `🎯 Conversion trouvée en cache: ${tunisianRating} → ${cachedResult.converted} (${targetScale})`,
@@ -173,7 +183,7 @@ export class IFHARatingService {
   async getStatistics() {
     // Vérifier le cache d'abord
     const cachedStats = await this.cacheService.getCachedStatistics();
-    
+
     if (cachedStats) {
       this.logger.debug('📊 Statistiques trouvées en cache');
       return cachedStats;
@@ -220,8 +230,8 @@ export class IFHARatingService {
 
     performances.forEach((perf, index) => {
       // Poids décroissant pour les courses plus anciennes
-      const raceWeight = Math.max(0.5, 1 - (index * 0.1));
-      
+      const raceWeight = Math.max(0.5, 1 - index * 0.1);
+
       // Points selon la position
       let points = 0;
       if (perf.position === 1) points = 100;
@@ -247,10 +257,11 @@ export class IFHARatingService {
    * Calcule l'ajustement de poids
    */
   private calculateWeightAdjustment(performances: any[]): number {
-    const avgWeight = performances.reduce(
-      (sum, perf) => sum + Number(perf.weightCarriedKg || 55),
-      0,
-    ) / performances.length;
+    const avgWeight =
+      performances.reduce(
+        (sum, perf) => sum + Number(perf.weightCarriedKg || 55),
+        0,
+      ) / performances.length;
 
     // Référence: 55kg
     const weightDiff = avgWeight - 55;
@@ -263,7 +274,7 @@ export class IFHARatingService {
   private calculateTerrainAdjustment(performances: any[]): number {
     // Bonus pour diversité des terrains
     const terrains = new Set(
-      performances.map(p => p.race.terrainState).filter(Boolean)
+      performances.map((p) => p.race.terrainState).filter(Boolean),
     );
     return terrains.size > 2 ? 2 : 0;
   }
@@ -273,10 +284,11 @@ export class IFHARatingService {
    */
   private calculateClassAdjustment(performances: any[]): number {
     const hasGroupRace = performances.some(
-      p => p.race.category && p.race.category.toLowerCase().includes('group')
+      (p) => p.race.category && p.race.category.toLowerCase().includes('group'),
     );
     const hasListedRace = performances.some(
-      p => p.race.category && p.race.category.toLowerCase().includes('listed')
+      (p) =>
+        p.race.category && p.race.category.toLowerCase().includes('listed'),
     );
 
     if (hasGroupRace) return 5;
@@ -304,7 +316,10 @@ export class IFHARatingService {
   /**
    * Calcule la confiance d'une conversion
    */
-  private calculateConversionConfidence(rating: number, targetScale: string): number {
+  private calculateConversionConfidence(
+    rating: number,
+    targetScale: string,
+  ): number {
     let confidence = 80;
 
     // Ajustement selon l'échelle
@@ -363,7 +378,6 @@ export class IFHARatingService {
         where: { id: horseId },
         data: { currentRating: new Decimal(rating) },
       });
-
     } catch (error) {
       this.logger.error(`❌ Erreur sauvegarde rating ${horseId}:`, error);
     }

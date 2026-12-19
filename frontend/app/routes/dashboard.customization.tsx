@@ -1,5 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Palette, Moon, Sun, Settings, Save, RefreshCw,
@@ -7,6 +5,7 @@ import {
   ArrowRight, Sparkles, Brush, Download
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useLoaderData, Link ,type LoaderFunctionArgs } from "react-router";
 
 // Types pour les thèmes
 interface Theme {

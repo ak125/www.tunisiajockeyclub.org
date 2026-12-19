@@ -5,8 +5,6 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { IFHARatingService } from './ifha-rating-simple.service';
 import { IFHARatingSimpleController } from './ifha-rating-simple.controller';
 import { IFHACacheService } from './ifha-cache.service';
-import { PerformanceMonitoringService } from './performance-monitoring.service';
-import { PerformanceTestService } from './performance-test.service';
 
 // Modules anciens (compatibilité temporaire)
 import { RatingService } from './rating-simple.service';
@@ -33,8 +31,6 @@ import { PrismaService } from '../prisma/prisma.service';
     // Service de cache IFHA
     IFHACacheService,
     // Services de monitoring et performance
-    PerformanceMonitoringService,
-    PerformanceTestService,
     // Anciens services (compatibilité)
     RatingService,
     PrismaService,
@@ -43,8 +39,6 @@ import { PrismaService } from '../prisma/prisma.service';
     // Nouveaux exports
     IFHARatingService,
     IFHACacheService,
-    PerformanceMonitoringService,
-    PerformanceTestService,
     // Anciens exports
     RatingService,
   ],

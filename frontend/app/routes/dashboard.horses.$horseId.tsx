@@ -1,20 +1,13 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { 
   ArrowLeft, 
   Calendar, 
-  Trophy, 
-  Activity, 
-  Heart, 
   Users, 
-  MapPin,
   Clock,
   Award,
   Stethoscope,
   Target,
-  BarChart3,
-  Info
-} from 'lucide-react';
+  BarChart3} from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 
 export const loader = async ({ params }: LoaderFunctionArgs) => {
   const { horseId } = params;

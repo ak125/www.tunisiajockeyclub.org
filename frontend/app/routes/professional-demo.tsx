@@ -1,6 +1,5 @@
-import {type MetaFunction, type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
 import { motion } from "framer-motion";
+import {type MetaFunction, type LoaderFunctionArgs , useLoaderData } from "react-router";
 import { enTetesVisiteur, requireAuth } from "~/utils/auth.server";
 
 // Loader pour récupérer les données réelles des APIs

@@ -4,7 +4,7 @@ import { getPublicDir, startDevServer } from '@fafa/frontend';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import { RequestMethod } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 
 import RedisStore from 'connect-redis';
 import session from 'express-session';
@@ -13,21 +13,28 @@ import passport from 'passport';
 import helmet from 'helmet';
 import { urlencoded, json } from 'body-parser';
 import { HttpExceptionFilter } from './auth/exception.filter';
+import { BaseIndisponibleFilter } from './auth/base-indisponible.filter';
 import { GlobalAuthGuard } from './auth/global-auth.guard';
 import { NOM_COOKIE_SESSION } from './auth/auth-api.controller';
 import { origineAutorisee } from './security/origine';
 import { SecurityService } from './security/security.service';
+import { correlationRequetes, journal } from './journal/journal';
 
 const redisStoreFactory = RedisStore(session);
+const logger = new Logger('Démarrage');
 
 async function bootstrap() {
   try {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
       bodyParser: false,
+      bufferLogs: true,
     });
+    app.useLogger(journal);
+    // Premier middleware : chaque requête reçoit un identifiant de corrélation.
+    app.use(correlationRequetes());
 
     await startDevServer(app);
-    console.log('Serveur de développement démarré.');
+    logger.log('Serveur de développement démarré.');
 
     const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
     // Sans file d'attente hors ligne : si Redis tombe, les requêtes avec
@@ -38,8 +45,10 @@ async function bootstrap() {
       connectTimeout: 2000,
     });
 
-    redisClient.on('connect', () => console.log('Redis connecté.'));
-    redisClient.on('error', (err) => console.error('Erreur Redis :', err));
+    redisClient.on('connect', () => logger.log('Redis connecté.'));
+    redisClient.on('error', (err) =>
+      logger.error(`Erreur Redis : ${err.message}`),
+    );
 
     const redisStore = new redisStoreFactory({
       client: redisClient,
@@ -48,8 +57,8 @@ async function bootstrap() {
 
     // Session middleware avec sécurité renforcée
     if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === '123') {
-      console.error(
-        '⚠️  ERREUR CRITIQUE: SESSION_SECRET non configuré ou utilise la valeur par défaut',
+      logger.error(
+        'SESSION_SECRET absent ou égal à la valeur par défaut : démarrage refusé.',
       );
       process.exit(1);
     }
@@ -72,7 +81,7 @@ async function bootstrap() {
         },
       }),
     );
-    console.log('Middleware de session initialisé.');
+    logger.log('Middleware de session initialisé.');
 
     // Middleware de sécurité avec Helmet
     const securityService = app.get(SecurityService);
@@ -115,15 +124,18 @@ async function bootstrap() {
       next();
     });
 
-    console.log('Middlewares de sécurité initialisés.');
+    logger.log('Middlewares de sécurité initialisés.');
     app.useStaticAssets(getPublicDir(), {
       immutable: true,
       maxAge: '1y',
       index: false,
     });
-    console.log('Assets statiques configurés.');
+    logger.log('Assets statiques configurés.');
 
-    app.useGlobalFilters(new HttpExceptionFilter());
+    app.useGlobalFilters(
+      new BaseIndisponibleFilter(),
+      new HttpExceptionFilter(),
+    );
 
     // Activation du guard global d'authentification
     const reflector = app.get(Reflector);
@@ -151,12 +163,12 @@ async function bootstrap() {
     app.use('/api', json({ limit: '10mb' }));
     app.use('/api', urlencoded({ extended: true, limit: '10mb' }));
 
-    console.log('Passport et body-parser initialisés.');
+    logger.log('Passport et body-parser initialisés.');
 
     app.set('trust proxy', 1);
 
     const selectedPort = process.env.PORT || 3000;
-    console.log(`Démarrage du serveur sur le port ${selectedPort}...`);
+    logger.log(`Démarrage du serveur sur le port ${selectedPort}...`);
 
     // Arrêt propre sur SIGTERM (docker stop) : Nest ferme ses modules,
     // puis la connexion Redis des sessions.
@@ -166,9 +178,13 @@ async function bootstrap() {
     });
 
     await app.listen(selectedPort);
-    console.log(`Serveur opérationnel sur http://localhost:${selectedPort}`);
+    logger.log(`Serveur opérationnel sur http://localhost:${selectedPort}`);
   } catch (error) {
-    console.error('Erreur lors du démarrage du serveur :', error);
+    logger.error(
+      'Échec du démarrage du serveur',
+      error instanceof Error ? error.stack : String(error),
+    );
+    process.exit(1);
   }
 }
 

@@ -1,6 +1,6 @@
+import { Calculator, TrendingUp, Star, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Form, useNavigation } from "react-router";
-import { Calculator, TrendingUp, Star, AlertCircle } from 'lucide-react';
 
 interface IFHAFormProps {
   onSubmit?: (data: FormData) => void;

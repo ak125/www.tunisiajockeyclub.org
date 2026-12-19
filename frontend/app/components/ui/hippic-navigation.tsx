@@ -1,4 +1,3 @@
-import { Link, useLocation } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Trophy, 
@@ -10,6 +9,7 @@ import {
   Home,
   Crown
 } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { cn } from "../../lib/utils";
 
 interface NavigationItem {

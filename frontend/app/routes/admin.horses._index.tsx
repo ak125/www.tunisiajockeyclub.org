@@ -1,8 +1,7 @@
-import {type LoaderFunctionArgs } from "react-router";
-import type { HorsesResponse } from "~/types/api";
-import { useLoaderData, Link } from "react-router";
 import { Plus, Search, Filter, MoreHorizontal, Activity, Trophy, TrendingUp, Star, Medal, Heart, Calendar } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { Button } from '~/components/ui/button';
+import  { type HorsesResponse } from "~/types/api";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {

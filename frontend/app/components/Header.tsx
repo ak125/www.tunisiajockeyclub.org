@@ -1,6 +1,6 @@
-import { Link, useLocation } from "react-router";
-import { useState, useEffect } from 'react';
 import { Search, Bell, User, ChevronDown, Zap, Crown, Star } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link, useLocation } from "react-router";
 
 interface HeaderProps {
   title?: string;

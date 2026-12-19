@@ -15,13 +15,16 @@ export class IFHACacheService {
   private redis: Redis;
   private readonly cacheConfig: CacheConfig = {
     ratings: 5 * 60, // 5 minutes
-    conversions: 60 * 60, // 1 heure  
+    conversions: 60 * 60, // 1 heure
     statistics: 15 * 60, // 15 minutes
     horses: 30 * 60, // 30 minutes
   };
 
   constructor(private configService: ConfigService) {
-    const redisUrl = this.configService.get('REDIS_URL', 'redis://localhost:6379');
+    const redisUrl = this.configService.get(
+      'REDIS_URL',
+      'redis://localhost:6379',
+    );
     this.redis = new Redis(redisUrl, {
       maxRetriesPerRequest: 3,
       lazyConnect: true,
@@ -105,7 +108,7 @@ export class IFHACacheService {
       `ifha:horses:*`, // Invalider listes qui contiennent ce cheval
       'ifha:statistics:global', // Invalider stats globales
     ];
-    
+
     for (const pattern of patterns) {
       const keys = await this.redis.keys(pattern);
       if (keys.length > 0) {
@@ -133,7 +136,7 @@ export class IFHACacheService {
     const hits = this.extractMetric(info, 'keyspace_hits');
     const misses = this.extractMetric(info, 'keyspace_misses');
     const keysCount = (await this.redis.keys('ifha:*')).length;
-    
+
     return {
       hits,
       misses,

@@ -49,14 +49,17 @@ export class AuditService {
     }
   }
 
-  async logAuthEvent(action: string, details: {
-    userId?: string;
-    email?: string;
-    ipAddress?: string;
-    userAgent?: string;
-    success: boolean;
-    reason?: string;
-  }): Promise<void> {
+  async logAuthEvent(
+    action: string,
+    details: {
+      userId?: string;
+      email?: string;
+      ipAddress?: string;
+      userAgent?: string;
+      success: boolean;
+      reason?: string;
+    },
+  ): Promise<void> {
     await this.logEvent({
       type: 'auth',
       action,
@@ -72,13 +75,16 @@ export class AuditService {
     });
   }
 
-  async logDataAccess(action: string, details: {
-    userId: string;
-    resource: string;
-    ipAddress?: string;
-    recordId?: string;
-    changes?: Record<string, any>;
-  }): Promise<void> {
+  async logDataAccess(
+    action: string,
+    details: {
+      userId: string;
+      resource: string;
+      ipAddress?: string;
+      recordId?: string;
+      changes?: Record<string, any>;
+    },
+  ): Promise<void> {
     await this.logEvent({
       type: 'data',
       action,
@@ -93,13 +99,16 @@ export class AuditService {
     });
   }
 
-  async logSecurityEvent(action: string, details: {
-    userId?: string;
-    ipAddress?: string;
-    userAgent?: string;
-    threat?: string;
-    blocked?: boolean;
-  }): Promise<void> {
+  async logSecurityEvent(
+    action: string,
+    details: {
+      userId?: string;
+      ipAddress?: string;
+      userAgent?: string;
+      threat?: string;
+      blocked?: boolean;
+    },
+  ): Promise<void> {
     await this.logEvent({
       type: 'security',
       action,
@@ -114,12 +123,15 @@ export class AuditService {
     });
   }
 
-  async logSystemEvent(action: string, details: {
-    component: string;
-    status: 'success' | 'error' | 'warning';
-    message?: string;
-    error?: any;
-  }): Promise<void> {
+  async logSystemEvent(
+    action: string,
+    details: {
+      component: string;
+      status: 'success' | 'error' | 'warning';
+      message?: string;
+      error?: any;
+    },
+  ): Promise<void> {
     await this.logEvent({
       type: 'system',
       action,
@@ -127,46 +139,15 @@ export class AuditService {
         component: details.component,
         status: details.status,
         message: details.message,
-        error: details.error instanceof Error ? {
-          message: details.error.message,
-          stack: details.error.stack,
-        } : details.error,
+        error:
+          details.error instanceof Error
+            ? {
+                message: details.error.message,
+                stack: details.error.stack,
+              }
+            : details.error,
       },
       severity: details.status === 'error' ? 'high' : 'low',
     });
-  }
-
-  // Analyse des événements suspects
-  async detectSuspiciousActivity(userId: string, timeWindowMinutes: number = 15): Promise<boolean> {
-    // Pour l'instant, simulation basique
-    // TODO: Implémenter une vraie détection basée sur les patterns
-    
-    const now = new Date();
-    const windowStart = new Date(now.getTime() - (timeWindowMinutes * 60 * 1000));
-
-    // Compter les tentatives d'authentification échouées récentes
-    // Cette logique sera implémentée quand on aura la table audit_logs
-    
-    this.logger.debug(`Checking suspicious activity for user ${userId} in last ${timeWindowMinutes} minutes`);
-    
-    return false; // Temporaire
-  }
-
-  // Génération de rapport de sécurité
-  async generateSecurityReport(startDate: Date, endDate: Date): Promise<{
-    totalEvents: number;
-    criticalEvents: number;
-    authFailures: number;
-    suspiciousActivity: number;
-    topIpAddresses: Array<{ ip: string; count: number }>;
-  }> {
-    // TODO: Implémenter quand la table audit_logs sera créée
-    return {
-      totalEvents: 0,
-      criticalEvents: 0,
-      authFailures: 0,
-      suspiciousActivity: 0,
-      topIpAddresses: [],
-    };
   }
 }

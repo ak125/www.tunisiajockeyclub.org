@@ -1,5 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
 import { 
   Users, 
   UserPlus, 
@@ -14,6 +12,7 @@ import {
   User
 } from "lucide-react";
 import { useState } from "react";
+import {type LoaderFunctionArgs , useLoaderData } from "react-router";
 
 interface User {
   id: string;

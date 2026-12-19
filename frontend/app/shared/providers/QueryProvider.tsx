@@ -147,7 +147,6 @@ export type QueryKeys = typeof queryKeys;
 
 // Hook pour la synchronisation en temps réel avec WebSockets
 export function useRealtimeSync(enabled = false) {
-  const queryClient = new QueryClient();
   
   // En production, connecter aux WebSockets pour les mises à jour en temps réel
   // useEffect(() => {

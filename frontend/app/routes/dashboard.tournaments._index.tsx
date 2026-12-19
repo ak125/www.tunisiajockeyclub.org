@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Trophy, Users, Calendar, Award, Clock, Target,
   TrendingUp, Medal, Star, ArrowRight, Plus, Filter, Search
 } from 'lucide-react';
 import { useState } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
 import { requirePermission, Permission } from '~/utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

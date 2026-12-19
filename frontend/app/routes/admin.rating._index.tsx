@@ -1,14 +1,12 @@
-import {type ActionFunctionArgs } from "react-router";
-import { useLoaderData, useActionData, useFetcher } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import {type ActionFunctionArgs , useLoaderData, useActionData, useFetcher } from "react-router";
 import { createSecureLoader } from "~/shared/middleware/security";
 
 type ActionData = 
   | { success: true; conversion: string; message: string }
   | { error: string };
 
-type FetcherData = ActionData | undefined;
 
 export const loader = createSecureLoader(async (_args, context) => {
   // En production, récupérer les données depuis l'API backend

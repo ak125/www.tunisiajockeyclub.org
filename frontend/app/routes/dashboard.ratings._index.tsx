@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import type { RatingsResponse, ApiHorseRating } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   TrendingUp, Star, BarChart3, Activity, Calculator,
   Zap, Target, Award, RefreshCw
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
+import  { type RatingsResponse, type ApiHorseRating } from "~/types/api";
 import { requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -35,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function DashboardRatings() {
-  const { ratings, ratingStats } = useLoaderData<typeof loader>();
+  const { ratings } = useLoaderData<typeof loader>();
   const { permissions } = useOutletContext<{
     permissions: any;
   }>();

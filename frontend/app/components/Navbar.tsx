@@ -1,9 +1,3 @@
-import { Link, Form, useLocation } from "react-router";
-import GlobalSearch from "./search/GlobalSearch";
-import DetailedProfile from "./profile/DetailedProfile";
-import { useOptionalUser } from "~/root";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
 import { 
   Home, 
   BarChart3, 
@@ -12,17 +6,12 @@ import {
   Users,
   LogOut,
   Search,
-  Calculator,
-  Crown,
-  Sparkles,
-  Bell,
-  Menu,
-  X,
-  ChevronDown,
-  Zap,
-  Eye,
-  Globe
-} from "lucide-react";
+  Calculator} from "lucide-react";
+import { useState } from "react";
+import { Link, Form, useLocation } from "react-router";
+import { useOptionalUser } from "~/root";
+import { DetailedProfile } from "./profile/DetailedProfile";
+import { GlobalSearch } from "./search/GlobalSearch";
 
 interface SearchResult {
   id: string;

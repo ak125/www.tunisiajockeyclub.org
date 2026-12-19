@@ -1,9 +1,9 @@
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router";
-import { Menu, X } from "lucide-react";
-import { SidebarPremium } from "./SidebarPremium";
-import { Navbar } from "../Navbar";
 import { Header } from "../Header";
+import { Navbar } from "../Navbar";
+import { SidebarPremium } from "./SidebarPremium";
 
 interface MainLayoutProps {
   children?: React.ReactNode;

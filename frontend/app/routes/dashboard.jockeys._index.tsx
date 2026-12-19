@@ -1,9 +1,8 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Users, Award, TrendingUp, Trophy, Eye, Plus,
   Star, Calendar, Activity
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   // Pour l'instant, données simulées - à remplacer par l'API réelle

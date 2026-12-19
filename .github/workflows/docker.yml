@@ -100,6 +100,27 @@ jobs:
           # Route d'administration : refusée sans session (étape 07).
           verifier /api/dashboard/resume-admin 401
 
+      - name: Sauvegarde, vérification de restauration et supervision
+        run: |
+          set -eu
+          C="docker compose --env-file $ENV_FILE"
+          $C --profile sauvegarde run --rm sauvegarde
+          $C --profile sauvegarde run --rm sauvegarde verifier
+          $C exec -T app cat /sauvegardes/etat.json | tee /dev/stderr | grep -q '"reussie":true'
+          # Supervision réservée aux administrateurs.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/monitoring/alertes)" = "401"
+
+      - name: Journaux structurés, sans adresse e-mail
+        run: |
+          set -eu
+          C="docker compose --env-file $ENV_FILE"
+          $C logs --no-color --no-log-prefix app > journaux.txt
+          grep -q '"contexte":"HTTP"' journaux.txt
+          grep -q '"requeteId":' journaux.txt
+          if grep -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' journaux.txt; then
+            echo "::error::Adresse e-mail trouvée dans les journaux."; exit 1
+          fi
+
       - name: Redémarrer sans migration implicite
         run: |
           set -eu

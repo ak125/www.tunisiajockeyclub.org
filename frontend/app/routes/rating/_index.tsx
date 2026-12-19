@@ -1,5 +1,5 @@
-import { Link } from "react-router";
 import { Calculator, BookOpen, TestTube, TrendingUp, Trophy, Star } from "lucide-react";
+import { Link } from "react-router";
 
 export default function RatingIndex() {
   const features = [

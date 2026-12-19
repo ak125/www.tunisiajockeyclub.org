@@ -65,7 +65,9 @@ export class EventsService {
   }
 
   // Méthodes pour les mises à jour de courses
-  createRaceUpdate(raceData: Omit<RaceUpdateData, 'timestamp'>): NotificationData {
+  createRaceUpdate(
+    raceData: Omit<RaceUpdateData, 'timestamp'>,
+  ): NotificationData {
     return this.createNotification({
       type: 'RACE_UPDATE',
       message: `Course ${raceData.raceId}: ${raceData.status}`,
@@ -89,7 +91,11 @@ export class EventsService {
   }
 
   // Méthodes pour les changements de jockey
-  createJockeyChange(raceId: string, oldJockey: string, newJockey: string): NotificationData {
+  createJockeyChange(
+    raceId: string,
+    oldJockey: string,
+    newJockey: string,
+  ): NotificationData {
     return this.createNotification({
       type: 'JOCKEY_CHANGE',
       message: `Changement de jockey pour la course ${raceId}`,
@@ -102,7 +108,10 @@ export class EventsService {
   }
 
   // Méthode pour publier les résultats de course
-  async publishRaceResults(raceId: string, results: any[]): Promise<NotificationData> {
+  async publishRaceResults(
+    raceId: string,
+    results: any[],
+  ): Promise<NotificationData> {
     return this.createNotification({
       type: 'RACE_RESULTS',
       message: `Résultats de la course ${raceId} disponibles`,

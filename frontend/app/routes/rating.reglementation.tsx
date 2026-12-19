@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { 
   BookOpen, 
   Calculator, 
@@ -14,6 +13,7 @@ import {
   Users,
   CheckCircle
 } from "lucide-react";
+import { useState } from "react";
 
 export default function RatingReglementation() {
   const [activeTab, setActiveTab] = useState("overview");

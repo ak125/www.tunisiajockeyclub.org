@@ -1,5 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { motion } from "framer-motion";
 import { 
   Zap, 
@@ -13,6 +11,7 @@ import {
   Bell,
   Search
 } from "lucide-react";
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { enTetesVisiteur, requireAuth } from "~/utils/auth.server";
 
 // Types

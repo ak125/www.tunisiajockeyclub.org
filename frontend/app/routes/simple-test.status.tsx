@@ -1,5 +1,5 @@
-import { useLoaderData } from "react-router";
 import { CheckCircle, Server, Clock, Zap } from 'lucide-react';
+import { useLoaderData } from "react-router";
 
 export const loader = async () => {
   const timestamp = new Date().toISOString();

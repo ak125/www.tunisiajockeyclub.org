@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { 
   Book, Scale, Target, Award, Globe, FileText, 
   ArrowLeft, Download, ExternalLink, AlertTriangle,
   CheckCircle, Info
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

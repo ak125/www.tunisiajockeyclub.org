@@ -1,8 +1,8 @@
+import { motion, AnimatePresence } from "framer-motion";
+import { Activity, Wifi, WifiOff, Users, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Activity, Wifi, WifiOff, Users, Zap } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { useWebSocket } from "~/hooks/useWebSocket";
 
 export function LiveUpdates() {

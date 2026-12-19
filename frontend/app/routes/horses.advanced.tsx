@@ -1,5 +1,3 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Filter, Eye, TrendingUp, Award, 
@@ -7,6 +5,7 @@ import {
   Users, Target, Zap
 } from 'lucide-react';
 import { useState } from 'react';
+import { useLoaderData, Link ,type LoaderFunctionArgs } from "react-router";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   // Données enrichies des chevaux avec vrais noms tunisiens

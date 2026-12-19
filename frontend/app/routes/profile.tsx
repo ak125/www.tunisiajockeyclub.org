@@ -1,8 +1,5 @@
-import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import { useLoaderData, Form, useActionData } from "react-router";
 import { motion } from "framer-motion";
 import { 
-  User, 
   Mail, 
   Phone, 
   MapPin, 
@@ -13,12 +10,13 @@ import {
   Camera,
   Settings
 } from "lucide-react";
+import {type LoaderFunctionArgs, type ActionFunctionArgs , useLoaderData, Form, useActionData } from "react-router";
 
-import { Card, CardHeader, CardTitle, CardContent } from "~/components/ui/card";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Badge } from "~/components/ui/badge";
 
 // Types pour TypeScript
 interface UserProfile {

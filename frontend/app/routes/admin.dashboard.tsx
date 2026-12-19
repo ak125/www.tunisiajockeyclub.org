@@ -1,24 +1,22 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
+import { Calendar, Trophy, Users, TrendingUp, BarChart3, PieChart as PieChartIcon } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData } from "react-router";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
-import { Calendar, Trophy, Users, Activity, TrendingUp, Zap, Award, Target, BarChart3, PieChart as PieChartIcon } from 'lucide-react';
 
 // Import du nouveau design system
+import { getResumeTableauDeBord } from '~/services/dashboard.server';
+import { getRatingStatistics } from '~/services/rating.server';
+import { requireAuth } from '~/utils/auth.server';
 import {
   Container,
   Section,
   SectionTitle,
   Card,
-  StatBand,
   CardGrid,
   Header,
   Logo,
   SystemStatus
 } from '../components/design-system/Institutional';
 
-import { getResumeTableauDeBord } from '~/services/dashboard.server';
-import { requireAuth } from '~/utils/auth.server';
-import { getRatingStatistics } from '~/services/rating.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await requireAuth(request, ['admin']);

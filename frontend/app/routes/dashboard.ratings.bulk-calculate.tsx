@@ -1,11 +1,10 @@
-import {type LoaderFunctionArgs, type ActionFunctionArgs } from "react-router";
-import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
-import { useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
 import { 
   Calculator, RefreshCw, ArrowLeft, CheckCircle, AlertCircle,
   Users, Clock, BarChart3, Play, Target
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import {type LoaderFunctionArgs, type ActionFunctionArgs , useLoaderData, useActionData, Form, useNavigation, Link } from "react-router";
+import  { type RatingCandidate, type RatingCandidatesResponse } from "~/types/api";
 import { enTetesVisiteur, requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -49,7 +48,6 @@ export async function action({ request }: ActionFunctionArgs) {
 
   if (intent === 'batch-calculate') {
     const selectedHorses = JSON.parse(formData.get('selectedHorses') as string || '[]');
-    const method = formData.get('method') as string;
     const batchSize = parseInt(formData.get('batchSize') as string);
 
     try {

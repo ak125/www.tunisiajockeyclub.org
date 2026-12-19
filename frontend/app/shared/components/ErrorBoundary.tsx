@@ -1,8 +1,8 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
+import { type ErrorInfo, type ReactNode , Component } from 'react';
 import { Button } from '~/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '~/components/ui/card';
 
 interface Props {
   children: ReactNode;

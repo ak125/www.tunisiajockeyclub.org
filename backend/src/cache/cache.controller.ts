@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Param, Query } from '@nestjs/common';
+import { Controller, Get, Delete, Param, Query } from '@nestjs/common';
 import { AdvancedCacheService } from './advanced-cache.service';
 import { Roles } from '../auth/roles';
 
@@ -50,17 +50,6 @@ export class CacheController {
       success: deleted,
       message: deleted ? `Clé ${key} supprimée` : `Clé ${key} non trouvée`,
       key,
-      timestamp: new Date(),
-    };
-  }
-
-  @Post('warmup')
-  async warmupCache() {
-    await this.cacheService.warmup();
-    return {
-      success: true,
-      message: 'Cache préchauffé avec succès',
-      stats: this.cacheService.getStats(),
       timestamp: new Date(),
     };
   }

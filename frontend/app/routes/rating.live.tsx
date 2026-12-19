@@ -1,6 +1,5 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
 import { Trophy, Star, TrendingUp, Activity, Award, ArrowLeft, RefreshCw, Download, Filter, Search } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
 import { getRatingStatistics, type TopRatedHorse } from '~/services/rating.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {

@@ -1,10 +1,9 @@
-import {type LoaderFunctionArgs } from "react-router";
-import type { HorsesResponse, ApiHorse } from "~/types/api";
-import { useLoaderData, useOutletContext, Link } from "react-router";
 import { 
   Activity, Search, Plus, Filter, TrendingUp, Eye,
   Calendar, Award, MapPin
 } from 'lucide-react';
+import {type LoaderFunctionArgs , useLoaderData, useOutletContext, Link } from "react-router";
+import  { type HorsesResponse, type ApiHorse } from "~/types/api";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -41,8 +40,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function DashboardHorses() {
-  const { horses, horseStats, filters } = useLoaderData<typeof loader>();
-  const { user, permissions } = useOutletContext<{
+  const { horses, filters } = useLoaderData<typeof loader>();
+  const { permissions } = useOutletContext<{
     user: any;
     permissions: any;
   }>();

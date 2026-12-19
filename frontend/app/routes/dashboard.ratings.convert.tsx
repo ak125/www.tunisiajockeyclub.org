@@ -1,19 +1,18 @@
-import {type LoaderFunctionArgs } from "react-router";
-import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
+import { 
+  ArrowLeftRight, Calculator, Globe, 
+  ArrowLeft, RefreshCw, CheckCircle, AlertCircle
+} from 'lucide-react';
+import { useState } from 'react';
+import {type LoaderFunctionArgs , useLoaderData, Link } from "react-router";
+import  { type RatingCandidate, type RatingCandidatesResponse } from "~/types/api";
+
+import { requirePermission, Permission } from '../utils/auth.server';
 
 interface ScaleRange {
   min: number;
   max: number;
   label: string;
 }
-
-import { useLoaderData, Link } from "react-router";
-import { 
-  ArrowLeftRight, Calculator, Globe, 
-  ArrowLeft, RefreshCw, CheckCircle, AlertCircle
-} from 'lucide-react';
-import { useState } from 'react';
-import { requirePermission, Permission } from '../utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requirePermission(request, Permission.RATING);

@@ -1,13 +1,12 @@
-import {type LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
 import { motion } from "framer-motion"
-import { Calendar, Plus, TrendingUp, Trophy, Users } from "lucide-react"
+import { Plus } from "lucide-react"
+import {type LoaderFunctionArgs , useLoaderData } from "react-router";
 
-import { HippicButton, BetButton, RegisterButton, VictoryButton } from "~/components/ui/hippic-button"
+import { Card, CardContent } from "~/components/ui/card"
 import { HippicBadge, StatusBadge, RaceBadge, VictoryBadge } from "~/components/ui/hippic-badge"
+import { HippicButton, BetButton, RegisterButton, VictoryButton } from "~/components/ui/hippic-button"
 import { HorseCard, JockeyCard } from "~/components/ui/hippic-cards"
 import { HorseCardSkeleton, StatCardSkeleton, HippicLoader } from "~/components/ui/hippic-skeletons"
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
 
 // Types pour la démo
 interface DemoHorse {
