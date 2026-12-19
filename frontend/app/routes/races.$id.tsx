@@ -1,5 +1,6 @@
-import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target, AlertTriangle } from "lucide-react";
-import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData, useRevalidator, Link } from "react-router";
+import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target } from "lucide-react";
+import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData, Link } from "react-router";
+import { Indisponible, Introuvable } from "~/components/etat/EtatsLecture";
 import { lireFichePourPage } from "~/server/courses/fiche-course.server";
 import { metaPage } from "~/shared/referencement/meta";
 
@@ -25,51 +26,23 @@ export const meta: MetaFunction<typeof loader> = ({ data: page }) => {
   return metaPage(course.name, `${course.name}${lieu}${jour} : partants et résultats.`);
 };
 
+const RETOUR = { vers: "/courses", libelle: "Retour aux courses" };
+
 export default function CourseDetail() {
   const page = useLoaderData<typeof loader>();
-  const revalidator = useRevalidator();
 
   if (page.etat === "indisponible") {
-    const enCours = revalidator.state === "loading";
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center max-w-md" role="alert">
-          <AlertTriangle className="h-16 w-16 text-amber-400 mx-auto mb-4" aria-hidden="true" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Course momentanément indisponible</h2>
-          <p className="text-gray-600 mb-6">
-            Les informations de cette course ne peuvent pas être chargées pour le moment. Aucun résultat n'est affiché
-            plutôt que des données incertaines.
-          </p>
-          <button
-            type="button"
-            onClick={() => revalidator.revalidate()}
-            disabled={enCours}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60"
-          >
-            {enCours ? "Chargement…" : "Réessayer"}
-          </button>
-          <div className="mt-4">
-            <Link to="/courses" className="text-blue-600 hover:underline">
-              Retour aux courses
-            </Link>
-          </div>
-        </div>
-      </div>
+      <Indisponible
+        titre="Course momentanément indisponible"
+        texte="Les informations de cette course ne peuvent pas être chargées pour le moment. Aucun résultat n'est affiché plutôt que des données incertaines."
+        retour={RETOUR}
+      />
     );
   }
 
   if (page.etat === "introuvable") {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <Trophy className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Course non trouvée</h2>
-          <Link to="/courses" className="text-blue-600 hover:underline">
-            Retour aux courses
-          </Link>
-        </div>
-      </div>
-    );
+    return <Introuvable titre="Course non trouvée" retour={RETOUR} />;
   }
 
   const { course, results } = page;

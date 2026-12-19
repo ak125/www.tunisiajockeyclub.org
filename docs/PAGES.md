@@ -11,7 +11,7 @@ réelle, aucun nom de personne inventé.
 | `/` | API : prochaines courses, derniers résultats, chiffres (`/api/courses/*`) |
 | `/courses` | API `/api/courses` (filtre, pagination) |
 | `/races/:id` | API `/api/courses/:id` (Effect, 404 et 503 explicites) |
-| `/horse/:id`, `/jockey/:id`, `/trainer/:id` | API `/api/profils/*`, sans coordonnées |
+| `/horse/:id`, `/jockey/:id`, `/trainer/:id` | API `/api/profils/*`, sans coordonnées (Effect, 404 et 503 explicites) |
 | `/login`, `/logout` | Session du backend |
 | `/mentions-legales` | Faits techniques seulement ; identification du club à fournir |
 
