@@ -1,4 +1,5 @@
 import { ReferentielsModule } from './referentiels/referentiels.module';
+import { PlanDuSiteModule } from './plan-du-site/plan-du-site.module';
 import { ComptesModule } from './comptes/comptes.module';
 import { AdminCoursesModule } from './admin-courses/admin-courses.module';
 import { Module } from '@nestjs/common';
@@ -12,10 +13,8 @@ import { RatingModule } from './rating/rating.module';
 import { SecurityModule } from './security/security.module';
 import { CacheModule } from './common/cache/cache.module';
 import { CacheModule as AdvancedCacheModule } from './cache/cache.module';
-import { ValidationModule } from './validation/validation.module';
 import { HealthModule } from './health/health.module';
 import { CoursesModule } from './courses/courses.module';
-import { EventsModule } from './events/events.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 
 import { ProfilsModule } from './profils/profils.module';
@@ -33,15 +32,14 @@ import { ProfilsModule } from './profils/profils.module';
     SecurityModule,
     CacheModule,
     AdvancedCacheModule,
-    ValidationModule,
     HealthModule,
     CoursesModule,
-    EventsModule,
     MonitoringModule,
     ProfilsModule,
     AdminCoursesModule,
     ReferentielsModule,
     ComptesModule,
+    PlanDuSiteModule,
   ],
   controllers: [HorsesController],
   providers: [PrismaService],

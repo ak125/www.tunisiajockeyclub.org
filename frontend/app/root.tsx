@@ -5,7 +5,13 @@ import "./global.css";
 import "./styles/design-system.css";
 import { getOptionalUser } from "./utils/auth.server";
 
-export const links: LinksFunction = () => [];
+export const links: LinksFunction = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+  { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+  { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/site.webmanifest" },
+];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const user = await getOptionalUser(request);
@@ -36,6 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#0F766E" />
         <Meta />
         <Links />
       </head>
