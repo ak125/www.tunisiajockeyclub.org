@@ -5,7 +5,30 @@ import {
   CourseStats,
   PaginatedCoursesResponse,
   CourseDetails,
+  ChiffresAccueil,
 } from './courses.interfaces';
+
+/**
+ * Date et heure de départ d'une course. La base garde une date (`date`) et
+ * une heure (`time`) sans fuseau, que Prisma rend comme des instants UTC :
+ * on recompose l'heure locale tunisienne (UTC+1, sans heure d'été).
+ * L'ancienne concaténation produisait une date invalide (`null` en JSON).
+ */
+export function dateHeureCourse(jour: Date, heure: Date): Date {
+  const j = jour.toISOString().slice(0, 10);
+  const h = heure.toISOString().slice(11, 19);
+  return new Date(`${j}T${h}+01:00`);
+}
+
+/** Jour civil à Tunis (AAAA-MM-JJ), quel que soit le fuseau du serveur. */
+export function jourTunis(instant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Tunis',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+}
 
 @Injectable()
 export class CoursesService {
@@ -50,9 +73,7 @@ export class CoursesService {
     return upcomingRaces.map((race) => ({
       id: race.id,
       name: race.name,
-      date: new Date(
-        `${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`,
-      ),
+      date: dateHeureCourse(race.raceDate, race.raceTime),
       status: race.status,
       distance: race.distanceMeters,
       distanceMeters: race.distanceMeters,
@@ -107,9 +128,7 @@ export class CoursesService {
     return recentRaces.map((race) => ({
       id: race.id,
       name: race.name,
-      date: new Date(
-        `${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`,
-      ),
+      date: dateHeureCourse(race.raceDate, race.raceTime),
       status: race.status,
       distance: race.distanceMeters,
       distanceMeters: race.distanceMeters,
@@ -195,9 +214,7 @@ export class CoursesService {
     const transformedRaces = allRaces.map((race) => ({
       id: race.id,
       name: race.name,
-      date: new Date(
-        `${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`,
-      ),
+      date: dateHeureCourse(race.raceDate, race.raceTime),
       status: race.status,
       distance: race.distanceMeters,
       distanceMeters: race.distanceMeters,
@@ -225,6 +242,46 @@ export class CoursesService {
       currentPage: page,
       itemsPerPage: limit,
       totalPages: Math.ceil(totalCount / limit),
+    };
+  }
+
+  async getChiffresAccueil(maintenant = new Date()): Promise<ChiffresAccueil> {
+    const jour = jourTunis(maintenant);
+    const annee = Number(jour.slice(0, 4));
+    // race_date est une date sans fuseau : Prisma la compare à minuit UTC.
+    const aujourdhui = new Date(`${jour}T00:00:00.000Z`);
+    const actives = { notIn: ['cancelled', 'canceled'] };
+    const [coursesDuJour, coursesAVenir, jockeysActifs, chevauxActifs, dot] =
+      await Promise.all([
+        this.prisma.race.count({
+          where: { raceDate: aujourdhui, status: actives },
+        }),
+        this.prisma.race.count({
+          where: { raceDate: { gte: aujourdhui }, status: actives },
+        }),
+        this.prisma.jockey.count({ where: { isActive: true } }),
+        this.prisma.horse.count({ where: { isActive: true } }),
+        this.prisma.race.aggregate({
+          _sum: { prizeMoney: true },
+          _count: { prizeMoney: true },
+          where: {
+            raceDate: {
+              gte: new Date(`${annee}-01-01T00:00:00.000Z`),
+              lt: new Date(`${annee + 1}-01-01T00:00:00.000Z`),
+            },
+            status: actives,
+          },
+        }),
+      ]);
+    return {
+      jourTunis: jour,
+      coursesDuJour,
+      coursesAVenir,
+      jockeysActifs,
+      chevauxActifs,
+      annee,
+      dotationsAnnee:
+        dot._count.prizeMoney > 0 ? Number(dot._sum.prizeMoney ?? 0) : null,
     };
   }
 
@@ -389,9 +446,7 @@ export class CoursesService {
       id: race.id,
       name: race.name,
       raceDate: race.raceDate,
-      date: new Date(
-        `${race.raceDate.toISOString().split('T')[0]}T${race.raceTime}`,
-      ),
+      date: dateHeureCourse(race.raceDate, race.raceTime),
       status: race.status,
       distance: race.distanceMeters,
       distanceMeters: race.distanceMeters,

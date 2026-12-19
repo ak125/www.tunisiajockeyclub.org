@@ -16,13 +16,13 @@ export class SecurityController {
   }
 
   @Post('validate-password')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ ecriture: { limit: 10, ttl: 60000 } })
   validatePassword(@Body('password') password: string) {
     return this.securityService.validateStrongPassword(password);
   }
 
   @Post('sanitize')
-  @Throttle({ default: { limit: 50, ttl: 60000 } })
+  @Throttle({ ecriture: { limit: 50, ttl: 60000 } })
   sanitizeInput(@Body('input') input: string) {
     return {
       sanitized: this.securityService.sanitizeInput(input),

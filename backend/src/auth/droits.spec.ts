@@ -1,4 +1,10 @@
-import { Controller, Get, INestApplication, Post } from '@nestjs/common';
+import {
+  Controller,
+  type ExecutionContext,
+  Get,
+  INestApplication,
+  Post,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { hashSync } from 'bcryptjs';
@@ -7,6 +13,7 @@ import { origineAutorisee } from '../security/origine';
 import {
   estAppelInterne,
   estTentativeConnexion,
+  LIMITES,
 } from '../security/security.module';
 import { AuthService } from './auth.service';
 import { CookieSerializer } from './cookie-serializer';
@@ -315,6 +322,25 @@ describe('droits : origine des écritures et limites', () => {
       estTentativeConnexion({ method: 'POST', url: '/api/auth/logout' }),
     ).toBe(false);
     expect(estTentativeConnexion({ method: 'GET', url: '/login' })).toBe(false);
+  });
+
+  it('limites : lecture, écriture et connexion comptées à part', () => {
+    const ctx = (method: string, url = '/') =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ method, url }) }),
+      }) as unknown as ExecutionContext;
+    const actives = (method: string, url?: string) =>
+      LIMITES.filter((l) => !l.skipIf(ctx(method, url))).map((l) => l.name);
+    expect(actives('GET', '/races/1')).toEqual(['lecture']);
+    expect(actives('HEAD')).toEqual(['lecture']);
+    expect(actives('POST', '/api/auth/logout')).toEqual(['ecriture']);
+    expect(actives('POST', '/api/auth/login')).toEqual([
+      'ecriture',
+      'connexion',
+    ]);
+    // Une navigation normale ne doit jamais approcher la limite.
+    const lecture = LIMITES.find((l) => l.name === 'lecture');
+    expect(lecture?.limit).toBeGreaterThanOrEqual(300);
   });
 
   it('appel interne exempté, visiteur relayé par le proxy compté', () => {

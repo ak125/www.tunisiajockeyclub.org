@@ -91,8 +91,8 @@ Contrôles attendus sur la base de démonstration :
 | `GET /races/00000000-0000-4000-8006-000000000001` | 200 (la vraie course depuis l'étape 05) |
 | `GET /api/monitoring/health` | 200 |
 
-**Limites de requêtes :** depuis l'étape 05, la limite stricte (5 par 15 minutes) ne vise que les
-tentatives de connexion. Les autres limites (10 par seconde, 100 par minute) restent actives.
+**Limites de requêtes :** voir `docs/DROITS.md`. Depuis l'étape 09 : 20 tentatives de connexion par
+15 minutes, 120 écritures et 600 lectures par minute et par adresse IP.
 
 ## Défauts de départ relevés à l'étape 02
 

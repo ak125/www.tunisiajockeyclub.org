@@ -1,0 +1,79 @@
+#!/bin/sh
+# Matrice de recette HTTP (étape 09), sur données fictives uniquement.
+#
+#   RECETTE_URL=http://127.0.0.1:3000 RECETTE_MOT_DE_PASSE=... scripts/recette.sh
+#
+# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé, et
+# RECETTE_MOT_DE_PASSE posé sur les comptes fictifs admin.test et membre.test
+# (scripts/repetition-bascule.sh le fait dans une base jetable).
+# Ne jamais lancer contre la production : les comptes *.test n'y existent pas.
+set -u
+
+URL=${RECETTE_URL:-http://127.0.0.1:3000}
+MDP=${RECETTE_MOT_DE_PASSE:?RECETTE_MOT_DE_PASSE manquant}
+HOTE=$(printf '%s' "$URL" | sed -E 's#^https?://##; s#/.*##')
+COURSE=00000000-0000-4000-8006-000000000001
+CHEVAL=00000000-0000-4000-8005-000000000001
+JOCKEY=00000000-0000-4000-8004-000000000001
+ABSENT=00000000-0000-4000-8006-0000000000ff
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+KO=0
+
+# Le cookie de session est « Secure » en production : on se présente comme
+# derrière le proxy HTTPS.
+req() { curl -s -o "$TMP/corps" -w '%{http_code}' -H 'X-Forwarded-Proto: https' "$@"; }
+controle() { # $1 libellé, $2 attendu, $3 observé
+  if [ "$2" = "$3" ]; then echo "| OK | $1 | $2 | $3 |"; else echo "| KO | $1 | $2 | $3 |"; KO=$((KO + 1)); fi
+}
+contient() { grep -q "$1" "$TMP/corps" && echo oui || echo non; }
+connexion() { # $1 e-mail, $2 jarre
+  req -c "$2" -H 'Content-Type: application/json' -H "Origin: https://$HOTE" \
+    -d "{\"email\":\"$1\",\"password\":\"$MDP\"}" "$URL/api/auth/login"
+}
+
+echo "| État | Contrôle | Attendu | Observé |"
+echo "|---|---|---|---|"
+# Public
+controle "Accueil" 200 "$(req "$URL/")"
+controle "Accueil sans chiffre inventé" non "$(grep -qE '4\.8M|2\.4M|\+15%|Revenus' "$TMP/corps" && echo oui || echo non)"
+controle "Chiffres de l'accueil (API)" 200 "$(req "$URL/api/courses/chiffres")"
+controle "Chiffres : chevaux comptés en base" oui "$(contient '"chevauxActifs":[1-9]')"
+controle "Fiche course (HTML)" 200 "$(req "$URL/races/$COURSE")"
+controle "Fiche course : nom réel affiché" oui "$(contient 'TEST Prix Un')"
+controle "Même course côté API" 200 "$(req "$URL/api/courses/$COURSE")"
+controle "API : même nom" oui "$(contient 'TEST Prix Un')"
+controle "Course absente" 404 "$(req "$URL/races/$ABSENT")"
+controle "Liste des courses" 200 "$(req "$URL/courses")"
+controle "Liste : course réelle affichée" oui "$(contient 'TEST Prix Un')"
+controle "Liste filtrée « terminées »" 200 "$(req "$URL/courses?statut=terminees")"
+controle "Filtre : course à venir exclue" non "$(contient 'TEST Prix Deux')"
+controle "API : date de départ renseignée" non "$(req "$URL/api/courses" >/dev/null; contient '"date":null')"
+controle "Ancienne adresse /courses/:id" 301 "$(req "$URL/courses/$COURSE")"
+controle "Fiche cheval" 200 "$(req "$URL/horse/$CHEVAL")"
+controle "Fiche jockey" 200 "$(req "$URL/jockey/$JOCKEY")"
+controle "Fiche jockey sans e-mail" non "$(contient '@')"
+controle "API profil jockey sans e-mail" non "$(req "$URL/api/profils/jockeys/$JOCKEY" >/dev/null; contient '@')"
+# Zones privées sans session
+controle "Espace membre sans session" 302 "$(req "$URL/dashboard")"
+controle "API session sans cookie" 401 "$(req "$URL/api/auth/moi")"
+controle "API suivi sans session" 401 "$(req "$URL/api/dashboard/data")"
+# Membre
+controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
+controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
+controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
+controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"
+controle "Membre : calcul de rating refusé" 403 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
+controle "Écriture depuis une origine étrangère" 403 "$(req -b "$TMP/membre" -X POST -H 'Origin: https://pirate.example' "$URL/api/auth/logout")"
+controle "Déconnexion" 200 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/auth/logout")"
+controle "Session révoquée réutilisée" 401 "$(req -b "$TMP/membre" "$URL/api/auth/moi")"
+# Administrateur
+controle "Connexion admin" 200 "$(connexion admin.test@example.invalid "$TMP/admin")"
+controle "Admin : tableau de bord" 200 "$(req -b "$TMP/admin" "$URL/admin/dashboard")"
+controle "Admin : calcul de rating" 201 "$(req -b "$TMP/admin" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
+controle "Admin : supervision" 200 "$(req -b "$TMP/admin" "$URL/api/monitoring/alertes")"
+controle "Supervision sans fausse donnée" non "$(contient 'Fallback')"
+
+echo
+if [ "$KO" -eq 0 ]; then echo "Recette : tous les contrôles sont conformes."; else echo "Recette : $KO contrôle(s) non conforme(s)."; fi
+[ "$KO" -eq 0 ]

@@ -4,14 +4,11 @@ import {
   FileText, Bell, User
 } from 'lucide-react';
 import {type LoaderFunctionArgs , Outlet, useLoaderData, useLocation, Link } from "react-router";
-import { enTetesVisiteur, getUserFromSession } from '~/utils/auth.server';
+import { enTetesVisiteur, requireAuth } from '~/utils/auth.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await getUserFromSession(request);
-  
-  if (!user) {
-    throw new Response('Non autorisé', { status: 401 });
-  }
+  // Sans session : renvoi vers la connexion, puis retour ici.
+  const user = await requireAuth(request);
 
   // Récupérer les stats globales depuis le backend
   try {

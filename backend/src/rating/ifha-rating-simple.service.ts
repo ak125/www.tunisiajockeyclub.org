@@ -345,23 +345,30 @@ export class IFHARatingService {
   }
 
   /**
-   * Sauvegarde un rating calculé
+   * Enregistre un rating calculé, en une seule transaction :
+   * l'ancien rating courant est désactivé, le nouveau créé et le cheval mis à
+   * jour, ou rien du tout. La ligne du cheval est verrouillée pendant la
+   * transaction : deux calculs simultanés pour le même cheval passent l'un
+   * après l'autre et il ne reste jamais deux ratings courants.
+   * Une erreur remonte à l'appelant : plus de « succès » annoncé alors que
+   * l'écriture a échoué.
    */
-  private async saveRating(
+  async saveRating(
     horseId: string,
     rating: number,
     confidence: number,
     racesAnalyzed: number,
   ): Promise<void> {
-    try {
-      // Désactiver l'ancien rating
-      await this.prisma.horseRating.updateMany({
+    await this.prisma.$transaction(async (tx) => {
+      const verrou = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM horses WHERE id = ${horseId} FOR UPDATE`;
+      if (verrou.length === 0) throw new Error('Cheval introuvable');
+
+      await tx.horseRating.updateMany({
         where: { horseId, isCurrent: true },
         data: { isCurrent: false },
       });
-
-      // Créer le nouveau rating
-      await this.prisma.horseRating.create({
+      await tx.horseRating.create({
         data: {
           horseId,
           ratingValue: new Decimal(rating),
@@ -372,14 +379,10 @@ export class IFHARatingService {
           notes: `Calculé automatiquement sur ${racesAnalyzed} courses`,
         },
       });
-
-      // Mettre à jour le cheval
-      await this.prisma.horse.update({
+      await tx.horse.update({
         where: { id: horseId },
         data: { currentRating: new Decimal(rating) },
       });
-    } catch (error) {
-      this.logger.error(`❌ Erreur sauvegarde rating ${horseId}:`, error);
-    }
+    });
   }
 }

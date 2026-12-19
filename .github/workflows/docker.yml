@@ -144,6 +144,13 @@ jobs:
           sleep 3
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/races/00000000-0000-4000-8006-000000000001)" = "200"
 
+      - name: Recette et répétition de bascule avec retour arrière (étape 09)
+        run: |
+          set -eu
+          # Données fictives uniquement ; le script refuse une base avec des comptes réels.
+          sh scripts/repetition-bascule.sh | tee repetition.md
+          cat repetition.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Arrêt propre
         run: |
           set -eu

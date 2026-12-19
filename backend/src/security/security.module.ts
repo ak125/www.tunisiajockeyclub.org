@@ -1,4 +1,4 @@
-import { Module, Global } from '@nestjs/common';
+import { Module, Global, type ExecutionContext } from '@nestjs/common';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { SecurityService } from './security.service';
@@ -35,38 +35,53 @@ export function estAppelInterne(req: {
   );
 }
 
+/** Lecture : GET et HEAD (pages, données de navigation, API en lecture). */
+export function estLecture(req: { method?: string }): boolean {
+  return req.method === 'GET' || req.method === 'HEAD';
+}
+
+/**
+ * Limites par adresse IP (vue à travers le reverse proxy, `trust proxy`).
+ * Beaucoup de visiteurs mobiles partagent une même adresse publique (NAT
+ * d'opérateur) : les limites visent l'abus, pas la navigation normale.
+ * Une page rendue côté serveur compte une seule fois (ses appels internes
+ * à l'API sont exemptés) ; les fichiers statiques ne sont pas comptés.
+ * L'ancienne limite de 10 requêtes par seconde bloquait déjà un visiteur
+ * seul qui ouvrait quelques pages rapidement.
+ */
+export const LIMITES = [
+  {
+    name: 'lecture',
+    ttl: 60_000,
+    limit: 600,
+    skipIf: (context: ExecutionContext) =>
+      !estLecture(context.switchToHttp().getRequest()),
+  },
+  {
+    name: 'ecriture',
+    ttl: 60_000,
+    limit: 120,
+    skipIf: (context: ExecutionContext) =>
+      estLecture(context.switchToHttp().getRequest()),
+  },
+  {
+    // Tentatives de connexion : le seul compteur strict, contre la recherche
+    // de mots de passe. 20 et non 5, pour ne pas bloquer tous les visiteurs
+    // derrière une même adresse d'opérateur.
+    name: 'connexion',
+    ttl: 15 * 60_000,
+    limit: process.env.NODE_ENV === 'development' ? 200 : 20,
+    skipIf: (context: ExecutionContext) =>
+      !estTentativeConnexion(context.switchToHttp().getRequest()),
+  },
+];
+
 @Global()
 @Module({
   imports: [
     ThrottlerModule.forRoot({
       skipIf: (context) => estAppelInterne(context.switchToHttp().getRequest()),
-      throttlers: [
-        {
-          name: 'short',
-          ttl: 1000, // 1 second
-          limit: 10, // limit each IP to 10 requests per second
-        },
-        {
-          name: 'medium',
-          ttl: 60 * 1000, // 1 minute
-          limit: 100, // limit each IP to 100 requests per minute
-        },
-        {
-          name: 'long',
-          ttl: 15 * 60 * 1000, // 15 minutes
-          limit: 1000, // limit each IP to 1000 requests per 15 minutes
-        },
-        {
-          name: 'auth',
-          ttl:
-            process.env.NODE_ENV === 'development' ? 60 * 1000 : 15 * 60 * 1000,
-          limit: process.env.NODE_ENV === 'development' ? 50 : 5,
-          // Limite stricte réservée aux tentatives de connexion : sans ce filtre,
-          // elle s'appliquait à toutes les pages (5 pages par 15 minutes).
-          skipIf: (context) =>
-            !estTentativeConnexion(context.switchToHttp().getRequest()),
-        },
-      ],
+      throttlers: LIMITES,
     }),
   ],
   providers: [

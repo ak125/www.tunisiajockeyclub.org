@@ -37,6 +37,21 @@ export interface CourseStats {
   scheduledToday: number;
 }
 
+/**
+ * Chiffres publics de l'accueil, tous calculés depuis la base.
+ * `dotationsAnnee` vaut null si aucune course de l'année n'a de dotation
+ * renseignée : on n'affiche pas 0 DT comme si c'était un fait.
+ */
+export interface ChiffresAccueil {
+  jourTunis: string;
+  coursesDuJour: number;
+  coursesAVenir: number;
+  jockeysActifs: number;
+  chevauxActifs: number;
+  annee: number;
+  dotationsAnnee: number | null;
+}
+
 // Interface pour la réponse paginée
 export interface PaginatedCoursesResponse {
   courses: CourseData[];
