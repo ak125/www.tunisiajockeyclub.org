@@ -89,9 +89,14 @@ jobs:
           for f in convex/_generated/*; do
             if ! diff -q <(git show "HEAD:packages/convex/$f" | tr -d '[:space:]') <(tr -d '[:space:]' < "$f") > /dev/null; then
               ecart=1
-              d=$(cat "$f")
-              d="${d//'%'/'%25'}"; d="${d//$'\n'/'%0A'}"; d="${d//$'\r'/'%0D'}"
-              echo "::error file=packages/$f,title=Généré différent du dépôt::$d"
+              # Une annotation est limitée à 4 096 caractères : fichier en parties.
+              rm -f /tmp/partie_*
+              split -b 3500 -d -a 2 "$f" /tmp/partie_
+              for p in /tmp/partie_*; do
+                d=$(cat "$p"; printf x); d="${d%x}"
+                d="${d//'%'/'%25'}"; d="${d//$'\n'/'%0A'}"; d="${d//$'\r'/'%0D'}"
+                echo "::error file=packages/$f,title=Généré différent du dépôt ${p##*_}::$d"
+              done
             fi
           done
           exit $ecart
