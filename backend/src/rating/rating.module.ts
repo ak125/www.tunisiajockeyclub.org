@@ -12,7 +12,6 @@ import { PerformanceTestService } from './performance-test.service';
 import { RatingService } from './rating-simple.service';
 import { RatingController } from './rating-simple.controller';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseRestService } from '../supabase/supabase-rest.service';
 
 /**
  * Module de rating IFHA simplifié et fonctionnel
@@ -39,7 +38,6 @@ import { SupabaseRestService } from '../supabase/supabase-rest.service';
     // Anciens services (compatibilité)
     RatingService,
     PrismaService,
-    SupabaseRestService,
   ],
   exports: [
     // Nouveaux exports

@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/button';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    // Récupérer les vraies données depuis l'API backend Supabase
+    // Récupérer les vraies données depuis l'API backend
     // Toujours utiliser localhost:3000 pour l'API backend
     const baseUrl = 'http://localhost:3000';
     const horsesApiUrl = `${baseUrl}/api/horses`;
@@ -50,7 +50,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       console.warn('⚠️ Erreur récupération stats:', statsError);
     }
 
-    // Mapper les vraies données Supabase vers le format attendu
+    // Mapper les données de l'API vers le format attendu
     const horses = (horsesData.horses || []).map((horse: any, index: number) => ({
       id: horse.id || index + 1,
       name: horse.name || `Cheval ${index + 1}`,

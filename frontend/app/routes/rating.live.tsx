@@ -263,7 +263,7 @@ export default function RatingLivePage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Source:</span>
-                  <span className="font-medium">Supabase</span>
+                  <span className="font-medium">PostgreSQL</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Dernière sync:</span>

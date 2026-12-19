@@ -65,7 +65,7 @@ function calculateHorseRating(
 }
 
 /**
- * Récupération des données de performance des chevaux depuis Supabase
+ * Récupération des données de performance des chevaux
  */
 export async function getHorsesPerformanceData(): Promise<TopRatedHorse[]> {
   try {

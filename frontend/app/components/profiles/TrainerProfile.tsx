@@ -12,9 +12,8 @@ interface Horse {
 interface TrainerData {
   id: string;
   full_name: string;
-  email: string;
-  phone?: string;
-  address?: string;
+  license_number: string;
+  stable_location?: string | null;
   trained_horses?: Horse[];
 }
 
@@ -55,33 +54,27 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
       </motion.div>
 
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Informations de Contact */}
+        {/* Identité (aucune coordonnée publiée) */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1 }}
           className="bg-white rounded-xl shadow-lg p-6"
         >
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Informations de Contact</h2>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Identité</h2>
           <div className="space-y-4">
             <div className="flex justify-between py-2 border-b">
-              <span className="font-medium text-gray-700">Nom Complet</span>
+              <span className="font-medium text-gray-700">Nom</span>
               <span className="text-gray-900">{trainer.full_name}</span>
             </div>
             <div className="flex justify-between py-2 border-b">
-              <span className="font-medium text-gray-700">Email</span>
-              <span className="text-gray-900">{trainer.email}</span>
+              <span className="font-medium text-gray-700">Licence</span>
+              <span className="text-gray-900">{trainer.license_number}</span>
             </div>
-            {trainer.phone && (
-              <div className="flex justify-between py-2 border-b">
-                <span className="font-medium text-gray-700">Téléphone</span>
-                <span className="text-gray-900">{trainer.phone}</span>
-              </div>
-            )}
-            {trainer.address && (
+            {trainer.stable_location && (
               <div className="flex justify-between py-2">
-                <span className="font-medium text-gray-700">Adresse</span>
-                <span className="text-gray-900">{trainer.address}</span>
+                <span className="font-medium text-gray-700">Écurie</span>
+                <span className="text-gray-900">{trainer.stable_location}</span>
               </div>
             )}
           </div>

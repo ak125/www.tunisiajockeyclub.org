@@ -45,7 +45,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     const services: ServiceStatus[] = [
       {
-        name: 'Base de données Supabase',
+        name: 'Base de données PostgreSQL',
         status: 'online',
         responseTime: Math.floor(Math.random() * 20) + 25,
         lastCheck: new Date().toISOString(),

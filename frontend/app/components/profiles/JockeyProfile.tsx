@@ -20,9 +20,7 @@ interface JockeyInscription {
 interface JockeyData {
   id: string;
   full_name: string;
-  email: string;
-  phone?: string;
-  address?: string;
+  license_number: string;
   jockey_inscriptions?: JockeyInscription[];
 }
 
@@ -65,35 +63,23 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
       </motion.div>
 
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Informations de Contact */}
+        {/* Identité (aucune coordonnée publiée) */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1 }}
           className="bg-white rounded-xl shadow-lg p-6"
         >
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Informations de Contact</h2>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Identité</h2>
           <div className="space-y-4">
             <div className="flex justify-between py-2 border-b">
-              <span className="font-medium text-gray-700">Nom Complet</span>
+              <span className="font-medium text-gray-700">Nom</span>
               <span className="text-gray-900">{jockey.full_name}</span>
             </div>
-            <div className="flex justify-between py-2 border-b">
-              <span className="font-medium text-gray-700">Email</span>
-              <span className="text-gray-900">{jockey.email}</span>
+            <div className="flex justify-between py-2">
+              <span className="font-medium text-gray-700">Licence</span>
+              <span className="text-gray-900">{jockey.license_number}</span>
             </div>
-            {jockey.phone && (
-              <div className="flex justify-between py-2 border-b">
-                <span className="font-medium text-gray-700">Téléphone</span>
-                <span className="text-gray-900">{jockey.phone}</span>
-              </div>
-            )}
-            {jockey.address && (
-              <div className="flex justify-between py-2">
-                <span className="font-medium text-gray-700">Adresse</span>
-                <span className="text-gray-900">{jockey.address}</span>
-              </div>
-            )}
           </div>
         </motion.div>
 
@@ -116,7 +102,7 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
             </div>
             <div className="col-span-2 text-center p-4 bg-yellow-50 rounded-lg">
               <div className="text-3xl font-bold text-yellow-600">{totalPrizes.toLocaleString('fr-FR')} DT</div>
-              <div className="text-yellow-700">Prix Total Gagné</div>
+              <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
         </motion.div>

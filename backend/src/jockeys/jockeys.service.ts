@@ -155,7 +155,7 @@ export class JockeysService {
         meta: {
           timestamp: new Date().toISOString(),
           source: 'database',
-          note: 'Données récupérées depuis la base de données Supabase',
+          note: 'Données récupérées depuis la base de données',
         },
       };
 

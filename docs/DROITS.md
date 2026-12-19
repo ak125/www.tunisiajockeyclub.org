@@ -35,8 +35,8 @@ valeur inconnue devient `member` (le moins privilégié).
 | `GET /api/auth/moi` | connecté |
 | `GET /api/courses`, `/stats`, `/upcoming`, `/recent-results`, `/:id` | public |
 | `GET /api/horses`, `/api/horses/stats` | public |
+| `GET /api/profils/chevaux/:id`, `/jockeys/:id`, `/entraineurs/:id` | public (sans coordonnées) |
 | `GET /api/ratings/ping`, `/horse/:id`, `/statistics`, `/list` | public |
-| `POST /api/ratings/calculate-initial/:id`, `/update-after-race` | admin |
 | `POST /api/rating/ifha/convert`, `GET /list`, `/horse/:id/detail`, `/statistics` | public |
 | `POST /api/rating/ifha/calculate/:id`, `/convert-all/:r`, `/recalculate-all`, `/cache/clear`, `GET /cache/metrics` | admin |
 | `GET /api/dashboard/stats`, `/ratings` | public (chiffres agrégés) |
@@ -97,9 +97,4 @@ npm test --workspace backend   # 28 tests : matrice des droits, session, origine
 
 ## Reste à faire
 
-- Le backend contient encore des services Supabase (`backend/src/supabase`,
-  `courses-direct`, `courses-rest`, `data-source-manager`, repli de
-  `remix.service`) et trois pages publiques (`jockey.$id`, `horse.$id`,
-  `trainer.$id`) qui appellent Supabase directement. Le projet Supabase est
-  supprimé : ces chemins sont morts. Ils sont retirés dans un lot séparé.
 - `/api/api/events` porte un double préfixe hérité.
