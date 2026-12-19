@@ -1,4 +1,5 @@
 import { json } from "@remix-run/node";
+import type { CoursesResponse } from "~/types/api";
 import { useLoaderData, Link } from "@remix-run/react";
 import { 
   Calendar, 
@@ -25,7 +26,7 @@ export async function loader() {
   try {
     // Récupérer les données des courses depuis l'API
     const response = await fetch('http://localhost:3000/api/courses');
-    const data = response.ok ? await response.json() : { courses: [] };
+    const data: CoursesResponse = response.ok ? await response.json() : { courses: [] };
     
     return json({
       courses: data.courses || []
@@ -366,7 +367,7 @@ export default function HomePage() {
                 <div key={race.id} className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow">
                   <div className="flex items-center justify-between mb-4">
                     <h4 className="text-lg font-bold text-gray-900">{race.name}</h4>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getCategoryColor(race.category)}`}>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getCategoryColor(race.category ?? "")}`}>
                       {race.category}
                     </span>
                   </div>
@@ -430,7 +431,7 @@ export default function HomePage() {
                 <div key={race.id} className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow">
                   <div className="flex items-center justify-between mb-4">
                     <h4 className="text-lg font-bold text-gray-900">{race.name}</h4>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getCategoryColor(race.category)}`}>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getCategoryColor(race.category ?? "")}`}>
                       {race.category}
                     </span>
                   </div>

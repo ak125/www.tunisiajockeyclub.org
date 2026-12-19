@@ -2,6 +2,14 @@ import { json, LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData, Link } from "@remix-run/react";
 import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target } from "lucide-react";
 
+interface RaceResultRow {
+  position: number;
+  horseName: string;
+  jockeyName: string;
+  time: string | null;
+  gap: string;
+}
+
 export async function loader({ params }: LoaderFunctionArgs) {
   try {
     const courseId = params.id;
@@ -11,7 +19,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
     const courseData = courseResponse.ok ? await courseResponse.json() : null;
     
     // Pour les courses Ben Guerdane, récupérer aussi les résultats via notre système
-    let results = [];
+    let results: RaceResultRow[] = [];
     if (courseData && courseData.status === 'finished') {
       try {
         // Simuler des résultats basés sur nos données injectées

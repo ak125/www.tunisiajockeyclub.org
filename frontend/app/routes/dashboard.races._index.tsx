@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import type { DashboardCoursesResponse, ApiCourse } from "~/types/api";
 import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
 import { 
   Trophy, Calendar, Users, MapPin, Clock, Plus,
@@ -14,7 +15,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       },
     });
 
-    const coursesData = coursesResponse.ok ? await coursesResponse.json() : { courses: [], stats: {} };
+    const coursesData: DashboardCoursesResponse = coursesResponse.ok ? await coursesResponse.json() : { courses: [], stats: {} };
 
     return json({
       courses: coursesData.courses || [],
@@ -23,7 +24,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Erreur chargement courses:', error);
     return json({
-      courses: [],
+      courses: [] as ApiCourse[],
       courseStats: { total: 0, upcoming: 0, completed: 0 },
     });
   }
@@ -35,7 +36,7 @@ export default function DashboardRaces() {
     permissions: any;
   }>();
 
-  const sampleRaces = courses.length > 0 ? courses : [
+  const sampleRaces: ApiCourse[] = courses.length > 0 ? courses : [
     {
       id: 1,
       name: 'Prix du Président',

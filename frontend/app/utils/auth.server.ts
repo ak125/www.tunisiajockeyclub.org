@@ -10,12 +10,14 @@ const authenticatedUserSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   sessionToken: z.string().optional(),
+  role: z.string().optional(),
 });
 
 export interface User {
   id?: string;
   email: string;
   name?: string;
+  role?: string;
   firstName?: string;
   lastName?: string;
   sessionToken?: string;
@@ -84,6 +86,7 @@ function validateUser(userData: unknown): User | null {
       firstName: validatedUser.firstName || validatedUser.name,
       lastName: validatedUser.lastName,
       sessionToken: validatedUser.sessionToken,
+      role: validatedUser.role,
     };
   } catch (error) {
     console.warn('⚠️ Données utilisateur invalides:', error);
@@ -119,7 +122,7 @@ export async function getUserFromSession(request: Request): Promise<User | null>
  */
 export async function getUserFromContext(context: AppLoadContext): Promise<User | null> {
   try {
-    const sessionUser = context?.session?.get('user');
+    const sessionUser = context?.user;
     if (!sessionUser) {
       return null;
     }
@@ -190,10 +193,16 @@ export async function getOptionalUser(
 /**
  * Exiger une authentification (pour Request)
  */
-export async function requireAuth(request: Request): Promise<User> {
+export async function requireAuth(request: Request, allowedRoles?: string[]): Promise<User> {
   const user = await getUserFromSession(request);
   if (!user) {
     throw redirect('/login');
+  }
+  if (allowedRoles && allowedRoles.length > 0) {
+    const role = user.role?.toLowerCase();
+    if (!role || !allowedRoles.map(r => r.toLowerCase()).includes(role)) {
+      throw new Response('Forbidden', { status: 403 });
+    }
   }
   return user;
 }

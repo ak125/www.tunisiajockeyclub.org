@@ -141,7 +141,7 @@ export class CoursesService {
         maxRunners: race.maxRunners || 0,
         racecourse: race.racecourse,
         participantCount: 0, // For past races, we don't need current participant count
-        winner: race.raceResults.length > 0 ? {
+        winner: race.raceResults[0] ? {
           name: race.raceResults[0].horse.name,
           jockey: race.raceResults[0].jockey
             ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()
@@ -254,7 +254,7 @@ export class CoursesService {
         prizeMoney: race.prizeMoney ? Number(race.prizeMoney) : null,
         racecourse: race.racecourse,
         participantCount: race.raceEntries.length,
-        winner: race.raceResults.length > 0 ? {
+        winner: race.raceResults[0] ? {
           name: race.raceResults[0].horse.name,
           jockey: race.raceResults[0].jockey
             ? `${race.raceResults[0].jockey.user?.firstName || ''} ${race.raceResults[0].jockey.user?.lastName || ''}`.trim()

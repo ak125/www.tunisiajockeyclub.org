@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, type ActionFunctionArgs, json } from '@remix-run/node';
+import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
 import { useLoaderData, useActionData, Form, useNavigation, Link } from '@remix-run/react';
 import { 
   Calculator, RefreshCw, ArrowLeft, CheckCircle, AlertCircle,
@@ -15,8 +16,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const horsesResponse = await fetch('http://localhost:3000/api/horses/list');
     const ratingsResponse = await fetch('http://localhost:3000/api/ratings/list');
     
-    const horses = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
-    const existingRatings = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
+    const horses: RatingCandidatesResponse = horsesResponse.ok ? await horsesResponse.json() : { horses: [] };
+    const existingRatings: RatingCandidatesResponse = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
 
     return json({
       horses: horses.horses || [],
@@ -32,8 +33,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Erreur chargement données calcul masse:', error);
     return json({
-      horses: [],
-      existingRatings: [],
+      horses: [] as RatingCandidate[],
+      existingRatings: [] as RatingCandidate[],
       batchSizes: [],
       calculationMethods: []
     });
@@ -98,7 +99,7 @@ export async function action({ request }: ActionFunctionArgs) {
       }
 
       return json({
-        success: true,
+        success: true as const,
         results,
         errors,
         processed: selectedHorses.length,
@@ -110,7 +111,7 @@ export async function action({ request }: ActionFunctionArgs) {
     } catch (error) {
       console.error('Erreur calcul en masse:', error);
       return json({
-        success: false,
+        success: false as const,
         error: `Erreur générale: ${error instanceof Error ? error.message : 'Unknown'}`,
         results: [],
         errors: []
@@ -118,7 +119,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
   }
 
-  return json({ success: false, error: 'Action non reconnue' });
+  return json({ success: false as const, error: 'Action non reconnue' });
 }
 
 export default function DashboardRatingsBulkCalculate() {
@@ -353,7 +354,7 @@ export default function DashboardRatingsBulkCalculate() {
                       <div className="flex-1">
                         <p className="font-medium text-gray-900">{horse.name}</p>
                         <p className="text-sm text-gray-500">
-                          Dernière course: {new Date(horse.lastRace).toLocaleDateString('fr-FR')}
+                          Dernière course: {horse.lastRace ? new Date(horse.lastRace).toLocaleDateString('fr-FR') : '—'}
                         </p>
                       </div>
                     </label>

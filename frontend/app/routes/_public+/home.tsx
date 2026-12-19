@@ -2,6 +2,17 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "~/components/ui/button";
 import AdvancedDashboard from "~/components/dashboard/AdvancedDashboard";
+
+// Aucune donnée n'est chargée sur cette page : le tableau de bord s'affiche vide
+// plutôt que de planter (il exige ses données). À brancher sur l'API à l'étape 04.
+const EMPTY_DASHBOARD = {
+  overview: { totalHorses: 0, totalUsers: 0, totalRaces: 0, totalInscriptions: 0, totalResults: 0 },
+  recentHorses: [],
+  topJockeys: [],
+  upcomingRaces: [],
+  performanceChart: [],
+  distributionData: [],
+};
 import GlobalSearch from "~/components/search/GlobalSearch";
 import DetailedProfile from "~/components/profile/DetailedProfile";
 
@@ -158,7 +169,7 @@ export default function Home() {
               transition={{ delay: 0.8, duration: 0.8 }}
               className="bg-white rounded-2xl shadow-2xl overflow-hidden"
             >
-              <AdvancedDashboard />
+              <AdvancedDashboard data={EMPTY_DASHBOARD} />
             </motion.div>
           </div>
         </section>

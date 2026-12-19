@@ -1,9 +1,9 @@
 import { json } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
 import { Trophy, TrendingUp, Calendar, Activity, Target } from "lucide-react";
-import { createSecureLoader } from "../utils/auth.server";
+import { createSecureLoader } from "~/shared/middleware/security";
 
-export const loader = createSecureLoader(async ({ context }) => {
+export const loader = createSecureLoader(async (_args, context) => {
   // En production, récupérer les chevaux appartenant à l'utilisateur
   const userHorses = [
     {
@@ -62,7 +62,7 @@ export const loader = createSecureLoader(async ({ context }) => {
     userHorses,
     memberStats
   });
-}, { requireAuth: true, minRole: 'MEMBER' });
+}, { requireAuth: true });
 
 export default function MemberHorses() {
   const { user, userHorses, memberStats } = useLoaderData<typeof loader>();

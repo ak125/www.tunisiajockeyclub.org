@@ -1,4 +1,12 @@
 import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import type { RatingCandidate, RatingCandidatesResponse } from "~/types/api";
+
+interface ScaleRange {
+  min: number;
+  max: number;
+  label: string;
+}
+
 import { useLoaderData, Link } from '@remix-run/react';
 import { 
   ArrowLeftRight, Calculator, Globe, 
@@ -13,23 +21,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
   try {
     // Récupérer les ratings existants pour la conversion
     const ratingsResponse = await fetch('http://localhost:3000/api/rating/ifha/list');
-    const ratings = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
+    const ratings: RatingCandidatesResponse = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
 
-    return json({
-      horses: ratings.horses || [],
-      conversionRates: {
+    const conversionRates: Record<string, ScaleRange> = {
         tunisie: { min: 0, max: 120, label: 'Rating Tunisie' },
         france: { min: 0, max: 130, label: 'Rating France' },
         uk: { min: 0, max: 140, label: 'Rating UK/IRE' },
         uae: { min: 0, max: 125, label: 'Rating UAE' },
         ifha: { min: 0, max: 150, label: 'Standard IFHA' }
-      }
+    };
+    return json({
+      horses: ratings.horses || [],
+      conversionRates,
     });
   } catch (error) {
     console.error('Erreur chargement données conversion:', error);
     return json({
-      horses: [],
-      conversionRates: {}
+      horses: [] as RatingCandidate[],
+      conversionRates: {} as Record<string, ScaleRange>
     });
   }
 }
@@ -51,7 +60,7 @@ export default function DashboardRatingsConvert() {
   const [conversionResult, setConversionResult] = useState<ConversionResult | null>(null);
 
   // Données de démonstration si pas de chevaux
-  const sampleHorses = horses.length > 0 ? horses : [
+  const sampleHorses: { id: string | number; name: string; currentRating: number; lastRace?: string; country?: string }[] = horses.length > 0 ? horses : [
     { id: 1, name: 'Thunder Strike', currentRating: 95, country: 'tunisie' },
     { id: 2, name: 'Desert Rose', currentRating: 88, country: 'tunisie' },
     { id: 3, name: 'Sahara Wind', currentRating: 92, country: 'tunisie' },
@@ -100,8 +109,8 @@ export default function DashboardRatingsConvert() {
     }
   };
 
-  const getScaleColor = (scale) => {
-    const colors = {
+  const getScaleColor = (scale: string) => {
+    const colors: Record<string, string> = {
       tunisie: 'bg-red-100 text-red-800',
       france: 'bg-blue-100 text-blue-800', 
       uk: 'bg-green-100 text-green-800',
@@ -111,8 +120,8 @@ export default function DashboardRatingsConvert() {
     return colors[scale] || 'bg-gray-100 text-gray-800';
   };
 
-  const getScaleFlag = (scale) => {
-    const flags = {
+  const getScaleFlag = (scale: string) => {
+    const flags: Record<string, string> = {
       tunisie: '🇹🇳',
       france: '🇫🇷',
       uk: '🇬🇧',
@@ -263,8 +272,8 @@ export default function DashboardRatingsConvert() {
                     <div className="text-right">
                       <p className="text-sm text-gray-600">Rating converti</p>
                       <p className="text-2xl font-bold text-blue-600">{conversionResult.converted}</p>
-                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getScaleColor(conversionResult.scale)}`}>
-                        {getScaleFlag(conversionResult.scale)} {conversionResult.scale?.toUpperCase()}
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getScaleColor(conversionResult.scale ?? '')}`}>
+                        {getScaleFlag(conversionResult.scale ?? '')} {conversionResult.scale?.toUpperCase()}
                       </span>
                     </div>
                   </div>

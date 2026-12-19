@@ -4,7 +4,23 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus, ExecutiveProgress } from "~/components/ui/executive-components";
 
-export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) => {
+interface ActivityItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  status: 'success' | 'pending' | 'warning' | 'error';
+}
+
+interface UpcomingEvent {
+  id: string;
+  name: string;
+  date: string;
+  location: string;
+  status: 'scheduled' | 'confirmed' | 'pending';
+}
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     // Fetch system status
     const statusResponse = await fetch('http://localhost:3000/api/status');
@@ -55,7 +71,7 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
     }
 
     // Mock recent activity data
-    const recentActivity = [
+    const recentActivity: ActivityItem[] = [
       {
         id: '1',
         type: 'license',
@@ -80,7 +96,7 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
     ];
 
     // Mock upcoming events
-    const upcomingEvents = [
+    const upcomingEvents: UpcomingEvent[] = [
       {
         id: '1',
         name: 'Grand Prix National',
@@ -119,8 +135,8 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
         races: { total: '---', change: '--', description: 'Données indisponibles' },
         jockeys: { total: '---', change: '--', description: 'Données indisponibles' }
       },
-      recentActivity: [],
-      upcomingEvents: []
+      recentActivity: [] as ActivityItem[],
+      upcomingEvents: [] as UpcomingEvent[]
     });
   }
 };

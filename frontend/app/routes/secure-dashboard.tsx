@@ -5,7 +5,15 @@ import { useState, useEffect } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus, ExecutiveProgress } from "../components/ui/executive-components";
 import { requireAuth } from "../utils/auth.server";
 
-export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) => {
+interface ActivityItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  status: 'success' | 'pending' | 'warning' | 'error';
+}
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
   // Requérir une authentification (super_admin ou admin)
   const user = await requireAuth(request, ['super_admin', 'admin']);
   
@@ -59,7 +67,7 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
     }
 
     // Mock recent activity data
-    const recentActivity = [
+    const recentActivity: ActivityItem[] = [
       {
         id: '1',
         type: 'license',
@@ -84,7 +92,7 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
       {
         id: '4',
         type: 'security',
-        description: `Connexion administrateur: ${user.username}`,
+        description: `Connexion administrateur: ${user.name || user.email}`,
         timestamp: new Date().toISOString(),
         status: 'success' as const
       }
@@ -132,7 +140,7 @@ export const loader: LoaderFunction = async ({ request }: LoaderFunctionArgs) =>
         races: { total: '---', change: '--', description: 'Données indisponibles' },
         jockeys: { total: '---', change: '--', description: 'Données indisponibles' }
       },
-      recentActivity: [],
+      recentActivity: [] as ActivityItem[],
       upcomingEvents: []
     });
   }
@@ -185,13 +193,13 @@ export default function SecureExecutiveDashboard() {
 
   // Permission check helper
   const hasPermission = (action: string) => {
-    const permissions = {
+    const permissions: Record<string, string[]> = {
       super_admin: ['read', 'write', 'delete', 'manage_users', 'system_config', 'export_data'],
       admin: ['read', 'write', 'delete', 'export_data'],
       manager: ['read', 'write', 'export_data'],
       viewer: ['read']
     };
-    return permissions[user.role]?.includes(action) || false;
+    return (user.role ? permissions[user.role] : undefined)?.includes(action) || false;
   };
 
   return (
@@ -215,7 +223,7 @@ export default function SecureExecutiveDashboard() {
               
               <div className="flex items-center space-x-2 ml-8">
                 <ExecutiveBadge variant={user.role === 'super_admin' ? 'ministerial' : 'authority'} size="sm">
-                  {user.role.replace('_', ' ').toUpperCase()}
+                  {(user.role ?? '').replace('_', ' ').toUpperCase()}
                 </ExecutiveBadge>
                 <div className={`w-2 h-2 rounded-full ${systemHealth.isHealthy ? 'bg-green-500' : 'bg-red-500'}`}></div>
                 <span className="text-sm text-slate-600">
@@ -271,7 +279,7 @@ export default function SecureExecutiveDashboard() {
             <div>
               <p className="text-green-800 font-semibold">Session Sécurisée Active</p>
               <p className="text-green-600 text-sm">
-                Dernière connexion: {new Date(user.lastLogin || new Date()).toLocaleString('fr-FR')}
+                Dernière connexion: {new Date().toLocaleString('fr-FR')}
               </p>
             </div>
           </div>

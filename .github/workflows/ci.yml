@@ -56,13 +56,22 @@ jobs:
         run: npx prisma migrate deploy && npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
         working-directory: backend
 
-      # Lint et typecheck sont informatifs pour l'instant : au 18/12/2026,
-      # 1009 erreurs ESLint côté backend et 139 erreurs TypeScript côté frontend.
-      # Ils deviendront bloquants à l'étape 03 (TypeScript strict).
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Informatifs pour l'instant (au 18/12/2026) :
+      # - ESLint : 1009 erreurs côté backend ;
+      # - tests Vitest : 120 tests, 23 en échec ;
+      # - typage des tests : 33 erreurs.
+      # Ils deviendront bloquants quand ils seront corrigés.
       - name: Lint
         run: npm run lint
         continue-on-error: true
 
-      - name: Typecheck
-        run: npm run typecheck --if-present
+      - name: Tests
+        run: npm test --workspace frontend
+        continue-on-error: true
+
+      - name: Typecheck des tests
+        run: npm run typecheck:tests --workspace frontend
         continue-on-error: true

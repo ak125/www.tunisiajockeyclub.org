@@ -19,8 +19,8 @@ export async function loader() {
       totalCourses: courses.length,
       finishedCount: finishedCourses.length,
       upcomingCount: upcomingCourses.length,
-      categories: [...new Set(courses.map((race: any) => race.category).filter(Boolean))],
-      racecourses: [...new Set(courses.map((race: any) => race.racecourse?.name).filter(Boolean))],
+      categories: [...new Set<string>(courses.map((race: any) => race.category).filter(Boolean))],
+      racecourses: [...new Set<string>(courses.map((race: any) => race.racecourse?.name).filter(Boolean))],
       totalPrizeMoney: courses.reduce((sum: number, race: any) => sum + (race.prizeMoney || 0), 0)
     };
     

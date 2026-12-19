@@ -1,4 +1,5 @@
 import { type LoaderFunctionArgs, json } from '@remix-run/node';
+import type { RatingsResponse, ApiHorseRating } from "~/types/api";
 import { useLoaderData, useOutletContext, Link } from '@remix-run/react';
 import { 
   TrendingUp, Star, BarChart3, Activity, Calculator,
@@ -15,7 +16,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const ratingsResponse = await fetch('http://localhost:3000/api/rating/ifha/list');
     const statsResponse = await fetch('http://localhost:3000/api/rating/ifha/statistics');
 
-    const ratings = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
+    const ratings: RatingsResponse = ratingsResponse.ok ? await ratingsResponse.json() : { horses: [] };
     const stats = statsResponse.ok ? await statsResponse.json() : {};
 
     return json({
@@ -26,7 +27,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch (error) {
     console.error('Erreur chargement ratings:', error);
     return json({
-      ratings: [],
+      ratings: [] as ApiHorseRating[],
       ratingStats: {},
       recentCalculations: [],
     });
@@ -40,7 +41,7 @@ export default function DashboardRatings() {
   }>();
 
   // Données simulées pour le développement
-  const sampleRatings = ratings.length > 0 ? ratings : [
+  const sampleRatings: ApiHorseRating[] = ratings.length > 0 ? ratings : [
     {
       id: 1,
       horseName: 'Thunder Strike',

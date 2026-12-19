@@ -51,8 +51,8 @@ export async function loader({ request }: { request: Request }) {
     }
     
     // Extraire les catégories et statuts uniques pour les filtres
-    const categories = [...new Set(data.courses?.map((race: any) => race.category).filter(Boolean))];
-    const statuses = [...new Set(data.courses?.map((race: any) => race.status).filter(Boolean))];
+    const categories = [...new Set<string>(data.courses?.map((race: any) => race.category).filter(Boolean))];
+    const statuses = [...new Set<string>(data.courses?.map((race: any) => race.status).filter(Boolean))];
     
     return json({
       courses: filteredRaces,

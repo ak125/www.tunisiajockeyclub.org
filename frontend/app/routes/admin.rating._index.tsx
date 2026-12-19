@@ -2,7 +2,7 @@ import { json, type ActionFunctionArgs } from "@remix-run/node";
 import { useLoaderData, useActionData, useFetcher } from "@remix-run/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
-import { createRatingSecureLoader } from "../utils/auth.server";
+import { createSecureLoader } from "~/shared/middleware/security";
 
 type ActionData = 
   | { success: true; conversion: string; message: string }
@@ -10,7 +10,7 @@ type ActionData =
 
 type FetcherData = ActionData | undefined;
 
-export const loader = createRatingSecureLoader(async ({ context }) => {
+export const loader = createSecureLoader(async (_args, context) => {
   // En production, récupérer les données depuis l'API backend
   const mockHorses = [
     {
@@ -61,7 +61,7 @@ export const loader = createRatingSecureLoader(async ({ context }) => {
     user: context.user,
     horses: mockHorses 
   });
-});
+}, { requireAuth: true, requireRole: ['admin', 'super_admin', 'ADMIN', 'SUPER_ADMIN'] });
 
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();

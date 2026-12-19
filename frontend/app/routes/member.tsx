@@ -11,11 +11,11 @@ import {
   FileText,
   Bell
 } from "lucide-react";
-import { createSecureLoader } from "../utils/auth.server";
+import { createSecureLoader } from "~/shared/middleware/security";
 
-export const loader = createSecureLoader(async ({ context }) => {
+export const loader = createSecureLoader(async (_args, context) => {
   return json({ user: context.user });
-}, { requireAuth: true, minRole: 'MEMBER' });
+}, { requireAuth: true });
 
 export default function MemberLayout() {
   const { user } = useLoaderData<typeof loader>();
