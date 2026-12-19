@@ -28,4 +28,6 @@ export interface UtilisateurSession {
   firstName: string | null;
   lastName: string | null;
   role: Role;
+  /** Mot de passe provisoire : seules les routes du compte restent ouvertes. */
+  doitChangerMotDePasse: boolean;
 }

@@ -17,9 +17,14 @@ export interface User {
   firstName: string | null;
   lastName: string | null;
   role: Role;
+  /** Mot de passe provisoire : à changer avant toute autre page privée. */
+  doitChangerMotDePasse: boolean;
   /** Nom affichable, calculé. */
   name: string;
 }
+
+/** Page de changement de mot de passe (seule page privée d'un compte provisoire). */
+export const PAGE_MOT_DE_PASSE = "/mot-de-passe";
 
 const API_BASE_URL = process.env.API_URL_INTERNE || "http://localhost:3000";
 
@@ -36,6 +41,7 @@ function versUser(brut: unknown): User | null {
     firstName,
     lastName,
     role,
+    doitChangerMotDePasse: u.doitChangerMotDePasse === true,
     name: [firstName, lastName].filter(Boolean).join(" ") || u.email,
   };
 }
@@ -105,6 +111,9 @@ export async function requireAuth(request: Request, allowedRoles?: string[]): Pr
     const suite = new URL(request.url).pathname;
     throw redirect(`/login?redirectTo=${encodeURIComponent(suite)}`);
   }
+  if (user.doitChangerMotDePasse && new URL(request.url).pathname !== PAGE_MOT_DE_PASSE) {
+    throw redirect(PAGE_MOT_DE_PASSE);
+  }
   if (allowedRoles?.length) {
     const autorises = allowedRoles.map((r) => r.toLowerCase());
     // « super_admin » des anciennes pages = administrateur.
@@ -119,6 +128,7 @@ export async function requireAuth(request: Request, allowedRoles?: string[]): Pr
 export async function requireUser(context: { context: AppLoadContext }): Promise<User> {
   const user = await getUserFromContext(context.context);
   if (!user) throw redirect("/login");
+  if (user.doitChangerMotDePasse) throw redirect(PAGE_MOT_DE_PASSE);
   return user;
 }
 
@@ -224,6 +234,41 @@ export async function connecter(
   } catch {
     return { ok: false, raison: "indisponible" };
   }
+}
+
+export type IssueChangement =
+  | { ok: true; headers: Headers }
+  | { ok: false; erreurs: string[] };
+
+/**
+ * Changement de son mot de passe. Le backend ferme les autres sessions du
+ * compte et rouvre celle-ci : son nouveau cookie est recopié vers le
+ * navigateur.
+ */
+export async function changerMotDePasse(
+  request: Request,
+  actuel: string,
+  nouveau: string,
+): Promise<IssueChangement> {
+  try {
+    const reponse = await fetch(`${API_BASE_URL}/api/auth/mot-de-passe`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", ...enTetesVisiteur(request) },
+      body: JSON.stringify({ actuel, nouveau }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (reponse.ok) return { ok: true, headers: cookiesDuBackend(reponse) };
+    if (reponse.status === 401) throw redirect(`/login?redirectTo=${PAGE_MOT_DE_PASSE}`);
+    if (reponse.status === 429) return { ok: false, erreurs: ["Trop de tentatives. Réessayez dans quelques minutes."] };
+    if (reponse.status === 400) {
+      const corps = (await reponse.json().catch(() => ({}))) as { erreurs?: unknown; message?: unknown };
+      const erreurs = Array.isArray(corps.erreurs) ? corps.erreurs.filter((e): e is string => typeof e === "string") : [];
+      return { ok: false, erreurs: erreurs.length ? erreurs : ["Saisie refusée."] };
+    }
+  } catch (e) {
+    if (e instanceof Response) throw e;
+  }
+  return { ok: false, erreurs: ["Service momentanément indisponible. Réessayez plus tard."] };
 }
 
 /** Déconnexion : détruit la session côté backend et efface le cookie. */

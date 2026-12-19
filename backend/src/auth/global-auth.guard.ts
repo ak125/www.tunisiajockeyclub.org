@@ -12,6 +12,14 @@ import { ROLES_KEY, type Role, type UtilisateurSession } from './roles';
 export const IS_PUBLIC_KEY = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
+export const MOT_DE_PASSE_PROVISOIRE_KEY = 'ouvertMotDePasseProvisoire';
+/**
+ * Route ouverte à un compte dont le mot de passe est provisoire (session,
+ * changement de mot de passe). Toutes les autres lui sont fermées.
+ */
+export const OuvertAvecMotDePasseProvisoire = () =>
+  SetMetadata(MOT_DE_PASSE_PROVISOIRE_KEY, true);
+
 /**
  * Garde globale : toute route est privée sauf `@Public()`.
  * `@Roles(...)` restreint en plus au rôle (relu en base à chaque requête).
@@ -41,6 +49,14 @@ export class GlobalAuthGuard implements CanActivate {
     const user = context.switchToHttp().getRequest().user as
       UtilisateurSession | undefined;
     if (!user) throw new UnauthorizedException('Authentification requise');
+    if (
+      user.doitChangerMotDePasse &&
+      !lire<boolean>(MOT_DE_PASSE_PROVISOIRE_KEY, methode)
+    ) {
+      throw new ForbiddenException(
+        'Mot de passe provisoire : changez-le avant de continuer.',
+      );
+    }
     if (roles?.length && !roles.includes(user.role)) {
       throw new ForbiddenException('Droits insuffisants');
     }
