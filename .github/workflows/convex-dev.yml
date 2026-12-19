@@ -50,8 +50,13 @@ jobs:
       - name: Tests du modèle
         run: npm test
 
+      # Typage avant l'envoi, avec le TypeScript du dépôt : npm l'installe à la
+      # racine, où la CLI Convex ne le cherche pas (elle s'arrêtait faute de tsc).
+      - name: Typage du modèle
+        run: npm run typecheck
+
       - name: Pousser schéma et fonctions
-        run: npx convex dev --once --typecheck enable
+        run: npx convex dev --once --typecheck disable
 
       - name: Écart avec les fichiers générés du dépôt
         run: |
