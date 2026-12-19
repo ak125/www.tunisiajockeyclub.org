@@ -1,4 +1,3 @@
-// import { supabase } from './supabase.server'; // Désactivé temporairement
 
 export interface RatingStatistics {
   averageRating: number;

@@ -1,11 +1,42 @@
-import { Controller, Get, Post, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Query,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { MonitoringService } from './monitoring.service';
 import { Public } from '../auth/global-auth.guard';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Public()
 @Controller('monitoring')
 export class MonitoringController {
-  constructor(private readonly monitoringService: MonitoringService) {}
+  constructor(
+    private readonly monitoringService: MonitoringService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /** Vivacité : le processus répond. Utilisé par le HEALTHCHECK Docker. */
+  @Get('live')
+  live() {
+    return { status: 'ok' };
+  }
+
+  /** Disponibilité : la base répond en moins de 2 s. Sinon 503. */
+  @Get('ready')
+  async ready() {
+    const delai = new Promise<never>((_, rejeter) =>
+      setTimeout(() => rejeter(new Error('délai')), 2000).unref(),
+    );
+    try {
+      await Promise.race([this.prisma.$queryRaw`SELECT 1`, delai]);
+      return { status: 'ok', base: 'ok' };
+    } catch {
+      throw new ServiceUnavailableException({ status: 'ko', base: 'ko' });
+    }
+  }
 
   @Get('health')
   async getHealthCheck() {

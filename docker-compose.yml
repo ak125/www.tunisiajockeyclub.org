@@ -1,0 +1,103 @@
+# Pile complète Tunisia Jockey Club (étape 06).
+#
+#   cp .env.docker.example .env.docker   # puis remplir les secrets
+#   docker compose --env-file .env.docker up -d postgres redis
+#   docker compose --env-file .env.docker --profile migration run --rm migration
+#   docker compose --env-file .env.docker up -d app
+#
+# L'application ne modifie jamais le schéma au démarrage : la migration est
+# un service séparé, lancé à la main après une sauvegarde.
+# Seul le port de l'application est publié, et seulement sur 127.0.0.1 :
+# un reverse proxy (HTTPS) se place devant en production.
+
+name: tjc
+
+x-base-env: &base-env
+  DATABASE_URL: postgresql://tjc:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquante}@postgres:5432/tjc
+  DIRECT_URL: postgresql://tjc:${POSTGRES_PASSWORD}@postgres:5432/tjc
+
+services:
+  app:
+    image: ${TJC_IMAGE:-tjc-app:local}
+    build:
+      context: .
+      target: app
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *base-env
+      NODE_ENV: production
+      PORT: "3000"
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquante}@redis:6379/0
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquante}
+      DATABASE_ENCRYPTION_KEY: ${DATABASE_ENCRYPTION_KEY:?DATABASE_ENCRYPTION_KEY manquante}
+      SOURCE_COURSES: ${SOURCE_COURSES:-}
+      CONVEX_URL: ${CONVEX_URL:-}
+    ports:
+      - "127.0.0.1:${TJC_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [interne]
+    stop_grace_period: 20s
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  migration:
+    image: ${TJC_MIGRATION_IMAGE:-tjc-migration:local}
+    build:
+      context: .
+      target: migration
+    profiles: [migration]
+    environment:
+      <<: *base-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [interne]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  postgres:
+    image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tjc
+      POSTGRES_USER: tjc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - tjc_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tjc -d tjc"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [interne]
+
+  # Sessions uniquement (pas de cache métier) : persistance AOF pour que
+  # les visiteurs connectés le restent après un redémarrage.
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-ttl"]
+    volumes:
+      - tjc_redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [interne]
+
+networks:
+  interne:
+
+volumes:
+  tjc_pgdata:
+  tjc_redis:

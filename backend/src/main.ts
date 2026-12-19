@@ -144,6 +144,13 @@ async function bootstrap() {
     const selectedPort = process.env.PORT || 3000;
     console.log(`Démarrage du serveur sur le port ${selectedPort}...`);
 
+    // Arrêt propre sur SIGTERM (docker stop) : Nest ferme ses modules,
+    // puis la connexion Redis des sessions.
+    app.enableShutdownHooks();
+    process.once('SIGTERM', () => {
+      redisClient.quit().catch(() => redisClient.disconnect());
+    });
+
     await app.listen(selectedPort);
     console.log(`Serveur opérationnel sur http://localhost:${selectedPort}`);
   } catch (error) {

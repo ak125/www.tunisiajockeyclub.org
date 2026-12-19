@@ -1,0 +1,22 @@
+# Rien de local ni de secret dans le contexte de build Docker.
+**/node_modules
+**/.turbo
+**/dist
+**/build
+**/.cache
+.git
+.github
+**/.env
+**/.env.*
+!.env.example
+**/*.log
+**/coverage
+**/*.timestamp-*
+cache
+_archive
+_cleanup_backup
+tests
+docs
+*.md
+**/rapport-import*.json
+**/.convex

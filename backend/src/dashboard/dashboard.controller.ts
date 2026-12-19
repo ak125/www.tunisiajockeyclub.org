@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseRestService } from '../supabase/supabase-rest.service';
 import { RatingService } from '../rating/rating-simple.service';
 import { Public } from '../auth/global-auth.guard';
+import { TableauDeBordService } from './tableau-de-bord.service';
 
 @Controller('dashboard')
 @Public()
@@ -13,7 +14,14 @@ export class DashboardController {
     private readonly prisma: PrismaService,
     private readonly supabaseService: SupabaseRestService,
     private readonly ratingService: RatingService,
+    private readonly tableauDeBord: TableauDeBordService,
   ) {}
+
+  /** Résumé du tableau de bord d'administration (PostgreSQL). */
+  @Get('resume-admin')
+  async getResumeAdmin() {
+    return this.tableauDeBord.resume();
+  }
 
   @Get('data')
   async getDashboardData() {

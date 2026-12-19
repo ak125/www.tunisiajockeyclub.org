@@ -39,7 +39,7 @@ Contenu : 14 tables, dont 10 non vides (311 lignes), et les empreintes md5 de ch
 ### Restaurer
 
 ```sh
-POSTGRES_PASSWORD=... docker compose -f docker-compose.db.yml up -d
+docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres
 export PGHOST=127.0.0.1 PGUSER=tjc PGPASSWORD=... 
 cd tjc-backup-20261218
 DB=tjc ./restore.sh

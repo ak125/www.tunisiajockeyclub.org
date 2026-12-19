@@ -16,100 +16,35 @@ import {
   SystemStatus
 } from '../components/design-system/Institutional';
 
-import { 
-  getDashboardStats, 
-  getMonthlyRaceData, 
-  getHorsePerformance, 
-  getRaceTypeDistribution, 
-  getRecentRaces 
-} from '~/services/dashboard.server';
+import { getResumeTableauDeBord } from '~/services/dashboard.server';
 import { getRatingStatistics } from '~/services/rating.server';
 
-// Mock data pour fallback
-const generateMockData = () => {
-  const coursesData = [
-    { mois: 'Jan', courses: 12, participants: 156 },
-    { mois: 'Fév', courses: 15, participants: 198 },
-    { mois: 'Mar', courses: 18, participants: 234 },
-    { mois: 'Avr', courses: 22, participants: 287 },
-    { mois: 'Mai', courses: 19, participants: 245 },
-    { mois: 'Jun', courses: 25, participants: 312 }
-  ];
-
-  const performanceData = [
-    { nom: 'Thunder Storm', victoires: 12, courses: 18 },
-    { nom: 'Desert Wind', victoires: 8, courses: 15 },
-    { nom: 'Golden Arrow', victoires: 10, courses: 16 },
-    { nom: 'Lightning Bolt', victoires: 6, courses: 12 },
-    { nom: 'Arabian Dream', victoires: 9, courses: 14 }
-  ];
-
-  const raceTypeData = [
-    { type: 'Plat', nombre: 45, couleur: '#0F766E' },
-    { type: 'Obstacles', nombre: 28, couleur: '#D21C1C' },
-    { type: 'Trot', nombre: 32, couleur: '#059669' },
-    { type: 'Cross', nombre: 18, couleur: '#D97706' }
-  ];
-
-  return { coursesData, performanceData, raceTypeData };
-};
-
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  try {
-    const [stats, monthlyData, horsePerformance, raceTypes, recentRaces, ratingStats] = await Promise.allSettled([
-      getDashboardStats(),
-      getMonthlyRaceData(),
-      getHorsePerformance(),
-      getRaceTypeDistribution(),
-      getRecentRaces(),
-      getRatingStatistics()
-    ]);
-
-    const mockData = generateMockData();
-
-    return {
-      stats: stats.status === 'fulfilled' ? stats.value : {
-        totalRaces: 124,
-        activeHorses: 89,
-        registeredJockeys: 32,
-        averageRating: 78.5,
-        upcomingEvents: 8,
-        monthlyGrowth: 12.5
-      },
-      monthlyData: monthlyData.status === 'fulfilled' ? monthlyData.value : mockData.coursesData,
-      horsePerformance: horsePerformance.status === 'fulfilled' ? horsePerformance.value : mockData.performanceData,
-      raceTypes: raceTypes.status === 'fulfilled' ? raceTypes.value : mockData.raceTypeData,
-      recentRaces: recentRaces.status === 'fulfilled' ? recentRaces.value : [],
-      ratingStats: ratingStats.status === 'fulfilled' ? ratingStats.value : {
-        totalRatings: 156,
-        averageRating: 78.5,
-        topRating: 95.2
-      },
-      timestamp: new Date().toISOString(),
-    };
-  } catch (error) {
-    const mockData = generateMockData();
-    return {
-      stats: {
-        totalRaces: 124,
-        activeHorses: 89,
-        registeredJockeys: 32,
-        averageRating: 78.5,
-        upcomingEvents: 8,
-        monthlyGrowth: 12.5
-      },
-      monthlyData: mockData.coursesData,
-      horsePerformance: mockData.performanceData,
-      raceTypes: mockData.raceTypeData,
-      recentRaces: [],
-      ratingStats: {
-        totalRatings: 156,
-        averageRating: 78.5,
-        topRating: 95.2
-      },
-      timestamp: new Date().toISOString(),
-    };
+export const loader = async (_args: LoaderFunctionArgs) => {
+  // Les chiffres viennent de l'API (PostgreSQL). Si elle ne répond pas,
+  // on affiche une erreur plutôt que des chiffres inventés.
+  const [resume, ratings] = await Promise.allSettled([
+    getResumeTableauDeBord(),
+    getRatingStatistics(),
+  ]);
+  if (resume.status === 'rejected') {
+    console.error('Tableau de bord indisponible :', resume.reason);
+    throw new Response('Tableau de bord momentanément indisponible', { status: 503 });
   }
+  const r = resume.value;
+  return {
+    stats: {
+      totalRaces: r.stats.totalCourses,
+      activeHorses: r.stats.totalChevaux,
+      registeredJockeys: r.stats.totalJockeys,
+      averageRating: ratings.status === 'fulfilled' && ratings.value.totalRatedHorses > 0 ? ratings.value.averageRating : null,
+      upcomingEvents: r.stats.coursesScheduled,
+    },
+    monthlyData: r.monthlyData,
+    horsePerformance: r.horsePerformance,
+    raceTypes: r.raceTypes,
+    recentRaces: r.recentRaces,
+    timestamp: new Date().toISOString(),
+  };
 };
 
 // Header institutionnel Dashboard
