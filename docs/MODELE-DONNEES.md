@@ -58,6 +58,21 @@ La sauvegarde n'est pas dans le dépôt (données personnelles). Commande :
 
 Un second passage de l'import ne crée aucun document.
 
+## Projet Convex de développement et pilote (étape 04B)
+
+- Le workflow `Convex (développement)` déploie `packages/convex` sur le déploiement
+  de développement du projet, régénère `convex/_generated`, puis charge les
+  données fictives (`demo:remplir`, noms TEST). Il demande le secret GitHub
+  `CONVEX_DEPLOY_KEY` (clé *Development*, sans accès à la production). Il se
+  lance sur `main`, sur la branche du pilote, ou à la main.
+- La page `/races/:id` lit la course dans Convex si `SOURCE_COURSES=convex` et
+  `CONVEX_URL` sont définis côté serveur. Sinon, si la course n'existe pas dans
+  Convex ou si Convex ne répond pas, elle garde la source actuelle. Retour
+  arrière : retirer `SOURCE_COURSES`.
+- Vérifié le 18/12/2026 avec un faux serveur Convex local : la page affiche la
+  course, le classement et l'allocation venant de Convex ; une course inconnue
+  et un Convex arrêté retombent sur l'ancienne source (réponse 200).
+
 ## Ce qui reste
 
 - `convex/_generated` a été écrit à la main au format de `npx convex codegen`,

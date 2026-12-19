@@ -10,6 +10,7 @@
 
 import type * as chevaux from "../chevaux.js";
 import type * as courses from "../courses.js";
+import type * as demo from "../demo.js";
 import type * as importation from "../importation.js";
 import type * as lib_acces from "../lib/acces.js";
 import type * as lib_formats from "../lib/formats.js";
@@ -25,6 +26,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   chevaux: typeof chevaux;
   courses: typeof courses;
+  demo: typeof demo;
   importation: typeof importation;
   "lib/acces": typeof lib_acces;
   "lib/formats": typeof lib_formats;

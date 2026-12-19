@@ -1,0 +1,62 @@
+import { internalMutation } from "./_generated/server";
+import { normaliserNom } from "./lib/formats";
+
+/**
+ * Données fictives de démonstration pour le déploiement de développement.
+ * Tous les noms commencent par TEST. Rejouable : ne fait rien si les données
+ * existent déjà. Lancement : `npx convex run demo:remplir`.
+ */
+export const remplir = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const deja = await ctx.db.query("hippodromes").withIndex("par_code", (q) => q.eq("code", "TST")).unique();
+    if (deja) return { cree: false, courseIds: [] };
+
+    const hippodromeId = await ctx.db.insert("hippodromes", {
+      nom: "TEST Hippodrome", code: "TST", ville: "TEST Ville", pistes: ["plat"],
+    });
+    const reunionId = await ctx.db.insert("reunions", {
+      hippodromeId, date: "2026-12-20", etatTerrain: "bon", statut: "courue",
+    });
+    const jockeys = [];
+    for (const nom of ["Jockey Un", "Jockey Deux", "Jockey Trois", "Jockey Quatre"]) {
+      const personneId = await ctx.db.insert("personnes", { type: "personne", prenom: "TEST", nom, nomAffiche: `TEST ${nom}` });
+      await ctx.db.insert("licences", { personneId, type: "jockey", numero: `TEST-J-${jockeys.length + 1}`, statut: "active" });
+      jockeys.push(personneId);
+    }
+    const chevaux = [];
+    for (const nom of ["TEST Étoile", "TEST Vent", "TEST Sirocco", "TEST Oasis"]) {
+      chevaux.push(await ctx.db.insert("chevaux", {
+        nom, nomNormalise: normaliserNom(nom), immatriculation: `TEST-${chevaux.length + 1}`, statut: "actif",
+      }));
+    }
+
+    const officielle = await ctx.db.insert("courses", {
+      reunionId, numero: 1, nom: "TEST Prix de démonstration", heureDepart: "14:35", distanceM: 1600,
+      piste: "plat", categorie: "Pur Sang Arabe", allocationMillimes: 12_000_000, partantsMax: 12,
+      statut: "officielle", officialiseeLe: Date.parse("2026-12-20T14:45:00+01:00"),
+    });
+    const arrivee = [
+      { place: 1, tempsMs: 98_420, ecart: undefined },
+      { place: 2, tempsMs: undefined, ecart: "courte tête" },
+      { place: 2, tempsMs: undefined, ecart: "ex æquo" },
+      { place: undefined, tempsMs: undefined, ecart: undefined },
+    ];
+    for (const [i, a] of arrivee.entries()) {
+      await ctx.db.insert("partants", {
+        courseId: officielle, chevalId: chevaux[i]!, jockeyId: jockeys[i], dossard: i + 1, poidsG: 57_500,
+        statut: a.place ? "couru" : "non_partant",
+        placeArrivee: a.place, placeOfficielle: a.place, exAequo: a.place === 2,
+        tempsMs: a.tempsMs, ecartTexte: a.ecart,
+      });
+    }
+    const programmee = await ctx.db.insert("courses", {
+      reunionId, numero: 2, nom: "TEST Prix à venir", heureDepart: "15:10", distanceM: 2000,
+      piste: "plat", allocationMillimes: 8_500_000, partantsMax: 10, statut: "programmee",
+    });
+    for (const [i, chevalId] of chevaux.slice(0, 3).entries()) {
+      await ctx.db.insert("partants", { courseId: programmee, chevalId, jockeyId: jockeys[i], dossard: i + 1, statut: "declare" });
+    }
+    return { cree: true, courseIds: [officielle, programmee] };
+  },
+});

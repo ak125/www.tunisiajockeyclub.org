@@ -65,6 +65,60 @@ export const detail = query({
   },
 });
 
+/**
+ * Fiche publique d'une course pour la page /races/:id. Accepte l'identifiant
+ * Convex ou l'ancien UUID, pour que les liens existants restent valides.
+ * Ne renvoie que des données publiques (pas de profils ni de licences).
+ */
+export const fichePublique = query({
+  args: { ref: v.string() },
+  handler: async (ctx, { ref }) => {
+    const idConvex = ctx.db.normalizeId("courses", ref);
+    const course =
+      (idConvex ? await ctx.db.get(idConvex) : null) ??
+      (await ctx.db
+        .query("courses")
+        .withIndex("par_ancienId", (q) => q.eq("ancienId", ref))
+        .unique());
+    if (course === null) return null;
+    const reunion = await ctx.db.get(course.reunionId);
+    const hippodrome = reunion ? await ctx.db.get(reunion.hippodromeId) : null;
+    const partants = await ctx.db
+      .query("partants")
+      .withIndex("par_course_cheval", (q) => q.eq("courseId", course._id))
+      .take(MAX_PARTANTS);
+    const lignes = await Promise.all(
+      partants.map(async (p) => ({
+        dossard: p.dossard ?? null,
+        statut: p.statut,
+        placeOfficielle: p.placeOfficielle ?? null,
+        exAequo: p.exAequo ?? false,
+        tempsMs: p.tempsMs ?? null,
+        ecartTexte: p.ecartTexte ?? null,
+        ecartCentiemesLongueur: p.ecartCentiemesLongueur ?? null,
+        chevalNom: (await ctx.db.get(p.chevalId))?.nom ?? null,
+        jockeyNom: p.jockeyId ? ((await ctx.db.get(p.jockeyId))?.nomAffiche ?? null) : null,
+      })),
+    );
+    return {
+      id: course._id,
+      numero: course.numero,
+      nom: course.nom,
+      statut: course.statut,
+      date: reunion?.date ?? null,
+      heureDepart: course.heureDepart ?? null,
+      distanceM: course.distanceM,
+      type: course.type ?? null,
+      categorie: course.categorie ?? null,
+      conditions: course.conditions ?? null,
+      allocationMillimes: course.allocationMillimes ?? null,
+      partantsMax: course.partantsMax ?? null,
+      hippodrome: hippodrome ? { nom: hippodrome.nom, ville: hippodrome.ville ?? null } : null,
+      partants: lignes,
+    };
+  },
+});
+
 /** Classés d'abord par place officielle, puis par dossard. */
 function ordreAffichage(a: Doc<"partants">, b: Doc<"partants">): number {
   const pa = a.placeOfficielle ?? Number.MAX_SAFE_INTEGER;
