@@ -1,78 +1,53 @@
-import {LoaderFunctionArgs } from "react-router";
-import { useLoaderData, Link } from "react-router";
-import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target } from "lucide-react";
-import { convexActifPourCourses, lireFicheCourse, versPageCourse } from "~/server/courses-convex.server";
+import { data, type LoaderFunctionArgs, useLoaderData, useRevalidator, Link } from "react-router";
+import { Calendar, Clock, MapPin, Users, Trophy, Medal, Target, AlertTriangle } from "lucide-react";
+import { lireFichePourPage } from "~/server/courses/fiche-course.server";
 
-interface RaceResultRow {
-  position: number;
-  horseName: string;
-  jockeyName: string;
-  time: string | null;
-  gap: string;
-}
-
-export async function loader({ params }: LoaderFunctionArgs) {
-  // Pilote Convex (étape 04B) : actif seulement si SOURCE_COURSES=convex.
-  if (convexActifPourCourses() && params.id) {
-    try {
-      const fiche = await lireFicheCourse(params.id);
-      if (fiche) return versPageCourse(fiche);
-    } catch (error) {
-      console.error("Pilote Convex indisponible, retour à la source actuelle :", error);
-    }
-  }
-  try {
-    const courseId = params.id;
-    
-    // Récupérer les détails de la course
-    const courseResponse = await fetch(`http://localhost:3000/api/courses/${courseId}`);
-    const courseData = courseResponse.ok ? await courseResponse.json() : null;
-    
-    // Pour les courses Ben Guerdane, récupérer aussi les résultats via notre système
-    let results: RaceResultRow[] = [];
-    if (courseData && courseData.status === 'finished') {
-      try {
-        // Simuler des résultats basés sur nos données injectées
-        if (courseId === '5cad9ca2-a417-4b5d-8500-d4636e0f8e55' || courseId === 'bg-001') {
-          // Course JEKITIS
-          results = [
-            { position: 1, horseName: "RITEL", jockeyName: "Non spécifié", time: "1'37''", gap: "Gagnant" },
-            { position: 2, horseName: "RAGHEB", jockeyName: "Non spécifié", time: null, gap: "3L" },
-            { position: 3, horseName: "REMETH NAGHAM", jockeyName: "Non spécifié", time: null, gap: "5L" },
-            { position: 4, horseName: "REMETT CHARGUI", jockeyName: "Non spécifié", time: null, gap: "Loin" },
-            { position: 5, horseName: "RIGEB", jockeyName: "M. Jallagi", time: null, gap: "6L" },
-            { position: 6, horseName: "RIJOU", jockeyName: "Non spécifié", time: null, gap: "1L" }
-          ];
-        } else if (courseId === '7e55a3a9-90c2-41c3-b411-4494b9b519af' || courseId === 'bg-002') {
-          // Course CHOUCHA
-          results = [
-            { position: 1, horseName: "Rahib Albadeia", jockeyName: "S. Khaouar", time: "2'10''", gap: "Gagnant" },
-            { position: 2, horseName: "Razane", jockeyName: "Seif Daas", time: null, gap: "Loin" },
-            { position: 3, horseName: "Rafaan", jockeyName: "MOU. Mechi", time: null, gap: "4L" },
-            { position: 4, horseName: "Ragouj", jockeyName: "W.B. Kraiem", time: null, gap: "Loin" },
-            { position: 5, horseName: "Ramaz Al Hosn", jockeyName: "M.A. Bouchnib", time: null, gap: "6L" },
-            { position: 6, horseName: "Rabeb El Ezz", jockeyName: "M. Am Allagui", time: null, gap: "Loin" }
-          ];
-        }
-      } catch (error) {
-        console.error('Erreur lors du chargement des résultats:', error);
-      }
-    }
-    
-    return {
-      course: courseData,
-      results: results
-    };
-  } catch (error) {
-    console.error('Erreur lors du chargement des détails de la course:', error);
-    throw new Response("Course non trouvée", { status: 404 });
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const issue = await lireFichePourPage(params.id ?? "", undefined, request.signal);
+  switch (issue.etat) {
+    case "ok":
+      return { etat: "ok" as const, course: issue.fiche.course, results: issue.fiche.results };
+    case "introuvable":
+      return data({ etat: "introuvable" as const }, { status: 404 });
+    case "indisponible":
+      return data({ etat: "indisponible" as const }, { status: 503, headers: { "Retry-After": "30" } });
   }
 }
 
 export default function CourseDetail() {
-  const { course, results } = useLoaderData<typeof loader>();
+  const page = useLoaderData<typeof loader>();
+  const revalidator = useRevalidator();
 
-  if (!course) {
+  if (page.etat === "indisponible") {
+    const enCours = revalidator.state === "loading";
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="text-center max-w-md" role="alert">
+          <AlertTriangle className="h-16 w-16 text-amber-400 mx-auto mb-4" aria-hidden="true" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Course momentanément indisponible</h2>
+          <p className="text-gray-600 mb-6">
+            Les informations de cette course ne peuvent pas être chargées pour le moment. Aucun résultat n'est affiché
+            plutôt que des données incertaines.
+          </p>
+          <button
+            type="button"
+            onClick={() => revalidator.revalidate()}
+            disabled={enCours}
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-60"
+          >
+            {enCours ? "Chargement…" : "Réessayer"}
+          </button>
+          <div className="mt-4">
+            <Link to="/courses" className="text-blue-600 hover:underline">
+              Retour aux courses
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (page.etat === "introuvable") {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -85,6 +60,9 @@ export default function CourseDetail() {
       </div>
     );
   }
+
+  const { course, results } = page;
+  const resultatsAttendus = course.status === "finished" && results.length === 0;
 
   const getCategoryColor = (category: string) => {
     switch (category) {
@@ -168,11 +146,11 @@ export default function CourseDetail() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-gray-600">
                 <span className="flex items-center">
                   <Calendar className="h-5 w-5 mr-2" />
-                  {new Date(course.date).toLocaleDateString('fr-FR')}
+                  {course.date ? new Date(course.date).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' }) : 'Date à confirmer'}
                 </span>
                 <span className="flex items-center">
                   <Clock className="h-5 w-5 mr-2" />
-                  {new Date(course.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  {course.date ? new Date(course.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Tunis' }) : '—'}
                 </span>
                 <span className="flex items-center">
                   <MapPin className="h-5 w-5 mr-2" />
@@ -345,6 +323,14 @@ export default function CourseDetail() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {resultatsAttendus && (
+          <div className="bg-white rounded-xl shadow-lg p-8 text-center mb-8">
+            <Clock className="h-16 w-16 text-gray-300 mx-auto mb-4" aria-hidden="true" />
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Résultats pas encore publiés</h3>
+            <p className="text-gray-600">La course est terminée ; les résultats officiels seront affichés dès leur publication.</p>
           </div>
         )}
 

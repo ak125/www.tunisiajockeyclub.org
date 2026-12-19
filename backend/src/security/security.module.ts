@@ -7,6 +7,16 @@ import { SecurityController } from './security.controller';
 import { EncryptionService } from './encryption.service';
 import { AuditService } from './audit.service';
 
+const ROUTES_CONNEXION =
+  /\/(auth|login|signin|register|inscription|connexion)(\/|$|\?)/i;
+
+export function estTentativeConnexion(req: {
+  method?: string;
+  url?: string;
+}): boolean {
+  return req.method === 'POST' && ROUTES_CONNEXION.test(req.url ?? '');
+}
+
 @Global()
 @Module({
   imports: [
@@ -31,6 +41,10 @@ import { AuditService } from './audit.service';
         ttl:
           process.env.NODE_ENV === 'development' ? 60 * 1000 : 15 * 60 * 1000,
         limit: process.env.NODE_ENV === 'development' ? 50 : 5,
+        // Limite stricte réservée aux tentatives de connexion : sans ce filtre,
+        // elle s'appliquait à toutes les pages (5 pages par 15 minutes).
+        skipIf: (context) =>
+          !estTentativeConnexion(context.switchToHttp().getRequest()),
       },
     ]),
   ],
