@@ -334,7 +334,7 @@ export default function InstitutionalDashboard() {
   const { stats, monthlyData, horsePerformance, raceTypes } = useLoaderData<typeof loader>();
 
   return (
-    <main className="animate-fade-in-up" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="animate-fade-in-up" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <DashboardHeader />
       <KPISection stats={stats} />
       <AnalyticsSection 
@@ -358,6 +358,6 @@ export default function InstitutionalDashboard() {
           </div>
         </Container>
       </div>
-    </main>
+    </div>
   );
 }

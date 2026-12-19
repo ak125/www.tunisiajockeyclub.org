@@ -72,8 +72,10 @@
 }
 
 @layer base {
+  /* Couleur de bordure par défaut seulement. L'ancien « @apply border »
+     ajoutait une bordure de 1 px à chaque élément de chaque page. */
   * {
-    @apply border;
+    @apply border-border;
   }
   
   body {

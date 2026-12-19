@@ -39,7 +39,8 @@ export class CoursesService {
     const upcomingRaces = await this.prisma.race.findMany({
       where: {
         raceDate: {
-          gte: new Date(), // Courses à venir
+          // Dès aujourd'hui (jour de Tunis) : race_date n'a pas d'heure.
+          gte: new Date(`${jourTunis(new Date())}T00:00:00.000Z`),
         },
         status: {
           in: ['scheduled', 'confirmed'],
@@ -105,6 +106,7 @@ export class CoursesService {
             location: true,
           },
         },
+        raceEntries: { select: { id: true } },
         raceResults: {
           where: {
             position: 1, // Seulement le gagnant
@@ -135,7 +137,7 @@ export class CoursesService {
       maxParticipants: race.maxRunners || 0,
       maxRunners: race.maxRunners || 0,
       racecourse: race.racecourse,
-      participantCount: 0, // For past races, we don't need current participant count
+      participantCount: race.raceEntries.length,
       winner: race.raceResults[0]
         ? {
             name: race.raceResults[0].horse.name,

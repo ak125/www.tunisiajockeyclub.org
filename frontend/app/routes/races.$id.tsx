@@ -95,27 +95,6 @@ export default function CourseDetail() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-4">
-              <Link to="/" className="flex items-center space-x-2">
-                <span className="text-2xl">🏇</span>
-                <div>
-                  <h1 className="text-xl font-bold text-gray-900">Tunisia Jockey Club</h1>
-                  <p className="text-sm text-gray-600">Détails de la course</p>
-                </div>
-              </Link>
-            </div>
-            <nav className="hidden md:flex space-x-4">
-              <Link to="/" className="text-gray-700 hover:text-blue-600 font-medium">Accueil</Link>
-              <Link to="/courses" className="text-blue-600 font-medium">Courses</Link>
-              <Link to="/dashboard" className="text-gray-700 hover:text-blue-600 font-medium">Dashboard</Link>
-            </nav>
-          </div>
-        </div>
-      </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Breadcrumb */}
@@ -243,10 +222,10 @@ export default function CourseDetail() {
             {results.length >= 3 && (
               <div className="mb-8">
                 <h3 className="text-xl font-bold text-gray-900 mb-4 text-center">🥇 Podium</h3>
-                <div className="flex justify-center items-end space-x-4 mb-8">
+                <div className="flex justify-center items-end space-x-2 sm:space-x-4 mb-8">
                   {/* 2e place */}
                   <div className="text-center">
-                    <div className="bg-gray-100 h-24 w-32 rounded-t-lg flex items-end justify-center pb-2">
+                    <div className="bg-gray-100 h-24 w-24 sm:w-32 rounded-t-lg flex items-end justify-center pb-2">
                       <Medal className="h-8 w-8 text-gray-400" />
                     </div>
                     <div className="bg-gray-200 p-3 rounded-b-lg">
@@ -258,7 +237,7 @@ export default function CourseDetail() {
                   
                   {/* 1ère place */}
                   <div className="text-center">
-                    <div className="bg-yellow-100 h-32 w-36 rounded-t-lg flex items-end justify-center pb-2">
+                    <div className="bg-yellow-100 h-32 w-28 sm:w-36 rounded-t-lg flex items-end justify-center pb-2">
                       <Medal className="h-10 w-10 text-yellow-500" />
                     </div>
                     <div className="bg-yellow-200 p-4 rounded-b-lg">
@@ -270,7 +249,7 @@ export default function CourseDetail() {
                   
                   {/* 3e place */}
                   <div className="text-center">
-                    <div className="bg-orange-100 h-20 w-32 rounded-t-lg flex items-end justify-center pb-2">
+                    <div className="bg-orange-100 h-20 w-24 sm:w-32 rounded-t-lg flex items-end justify-center pb-2">
                       <Medal className="h-8 w-8 text-yellow-600" />
                     </div>
                     <div className="bg-orange-200 p-3 rounded-b-lg">

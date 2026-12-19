@@ -47,7 +47,7 @@ function MentionsHeader() {
 
 export default function MentionsLegalesPage() {
   return (
-    <main style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <MentionsHeader />
       
       {/* Hero Section */}
@@ -293,6 +293,6 @@ export default function MentionsLegalesPage() {
       </Section>
       
       <Footer />
-    </main>
+    </div>
   );
 }

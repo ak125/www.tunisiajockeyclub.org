@@ -118,9 +118,9 @@ export default function AdminLayout() {
 
       {/* Main Content */}
       <div className="ml-64 flex-1">
-        <main>
+        <div>
           <Outlet />
-        </main>
+        </div>
       </div>
     </div>
   );

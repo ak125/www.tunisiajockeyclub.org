@@ -47,7 +47,7 @@ function CharteHeader() {
 
 export default function ChartePage() {
   return (
-    <main style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <CharteHeader />
       
       {/* Hero Section */}
@@ -237,6 +237,6 @@ export default function ChartePage() {
       </Section>
       
       <Footer />
-    </main>
+    </div>
   );
 }

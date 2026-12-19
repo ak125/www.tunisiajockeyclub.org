@@ -1,8 +1,7 @@
 import { type RemixService } from "@fafa/backend";
 import { Toaster } from "react-hot-toast";
 import {type LinksFunction, type LoaderFunctionArgs, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
-import { Footer } from "./components/Footer";
-import { MainLayout } from "./components/layout/MainLayout";
+import { CoqueSite } from "./components/layout/CoqueSite";
 import { ErrorBoundary as AppErrorBoundary } from "./shared/components/ErrorBoundary";
 import { QueryProvider } from "./shared/providers/QueryProvider";
 import "./global.css";
@@ -36,7 +35,7 @@ declare module "react-router" {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="fr" className="h-full">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,14 +43,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="h-full bg-gray-50">
-        <MainLayout>
+        <CoqueSite>
           <AppErrorBoundary>
             <QueryProvider>
               {children}
             </QueryProvider>
           </AppErrorBoundary>
-        </MainLayout>
-        <Footer />
+        </CoqueSite>
         
         {/* Toast notifications */}
         <Toaster

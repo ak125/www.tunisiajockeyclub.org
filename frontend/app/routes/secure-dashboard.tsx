@@ -286,7 +286,7 @@ export default function SecureExecutiveDashboard() {
       </div>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 pb-8">
+      <div className="max-w-7xl mx-auto px-6 pb-8">
         {/* Rest of the dashboard content - same as before but with security features */}
         {/* Filters and Search */}
         <div className="mb-8">
@@ -506,7 +506,7 @@ export default function SecureExecutiveDashboard() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

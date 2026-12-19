@@ -37,6 +37,8 @@ echo "|---|---|---|---|"
 # Public
 controle "Accueil" 200 "$(req "$URL/")"
 controle "Accueil sans chiffre inventé" non "$(grep -qE '4\.8M|2\.4M|\+15%|Revenus' "$TMP/corps" && echo oui || echo non)"
+controle "Accueil sans paris ni pronostics" non "$(grep -qiE 'pronostic|paris intelligents' "$TMP/corps" && echo oui || echo non)"
+controle "Accueil : dernier résultat réel" oui "$(contient 'TEST Prix Un')"
 controle "Chiffres de l'accueil (API)" 200 "$(req "$URL/api/courses/chiffres")"
 controle "Chiffres : chevaux comptés en base" oui "$(contient '"chevauxActifs":[1-9]')"
 controle "Fiche course (HTML)" 200 "$(req "$URL/races/$COURSE")"

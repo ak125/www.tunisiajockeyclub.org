@@ -1,5 +1,6 @@
-import { AlertTriangle, Calendar, MapPin, Trophy, Users } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { data, Link, type LoaderFunctionArgs, type MetaFunction, useLoaderData, useRevalidator } from "react-router";
+import { CarteCourse } from "~/components/courses/CarteCourse";
 import { lireListeCourses } from "~/server/courses/liste-courses.server";
 import { type FiltreStatut, STATUTS } from "~/shared/courses/statuts";
 
@@ -16,20 +17,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return liste;
 }
 
-const LIBELLES_STATUT: Record<string, string> = {
-  scheduled: "À venir",
-  completed: "Terminée",
-  finished: "Terminée",
-  cancelled: "Annulée",
-};
-
-// Heure de Tunis, quel que soit le fuseau du serveur ou du visiteur.
-const FORMAT_DEPART = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "full",
-  timeStyle: "short",
-  timeZone: "Africa/Tunis",
-});
-
 function lienPage(page: number, filtre: FiltreStatut | null): string {
   const p = new URLSearchParams();
   if (filtre) p.set("statut", filtre);
@@ -43,7 +30,7 @@ export default function Courses() {
   const revalidator = useRevalidator();
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50">
       <div className="max-w-5xl mx-auto px-4 py-6 sm:py-10">
         <nav className="mb-4 text-sm" aria-label="Fil d'Ariane">
           <Link to="/" className="text-blue-700 hover:underline">
@@ -99,49 +86,7 @@ export default function Courses() {
               <ul className="space-y-3">
                 {liste.courses.map((c) => (
                   <li key={c.id}>
-                    <Link
-                      to={`/races/${c.id}`}
-                      className="block bg-white rounded-xl border p-4 hover:border-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h2 className="text-lg font-semibold text-gray-900">
-                          {c.numero !== null ? `${c.numero}. ` : ""}
-                          {c.nom}
-                        </h2>
-                        <span className="text-xs font-medium px-2 py-1 rounded-full bg-gray-100 text-gray-800">
-                          {LIBELLES_STATUT[c.statut] ?? c.statut}
-                        </span>
-                      </div>
-                      <dl className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <dt className="sr-only">Départ</dt>
-                          <dd>{c.depart ? FORMAT_DEPART.format(new Date(c.depart)) : "Date non communiquée"}</dd>
-                        </div>
-                        {c.hippodrome ? (
-                          <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <dt className="sr-only">Hippodrome</dt>
-                            <dd>{c.hippodrome}</dd>
-                          </div>
-                        ) : null}
-                        <div className="flex items-center gap-2">
-                          <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <dt className="sr-only">Partants</dt>
-                          <dd>
-                            {c.partants} partant{c.partants > 1 ? "s" : ""}
-                            {c.distanceMetres ? ` · ${c.distanceMetres} m` : ""}
-                          </dd>
-                        </div>
-                        {c.gagnant ? (
-                          <div className="flex items-center gap-2">
-                            <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <dt className="sr-only">Gagnant</dt>
-                            <dd>{c.gagnant}</dd>
-                          </div>
-                        ) : null}
-                      </dl>
-                    </Link>
+                    <CarteCourse course={c} />
                   </li>
                 ))}
               </ul>
@@ -171,6 +116,6 @@ export default function Courses() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
