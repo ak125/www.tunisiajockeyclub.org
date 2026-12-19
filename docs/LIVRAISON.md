@@ -20,7 +20,7 @@ pour basculer.
 
 Outils :
 
-- `scripts/recette.sh` : 72 contrôles HTTP sur les données fictives
+- `scripts/recette.sh` : 75 contrôles HTTP sur les données fictives
   `backend/prisma/fixtures/demo.sql`. Refuse de tourner sans les comptes
   `*.test`, donc inutilisable contre la production.
 - `scripts/repetition-bascule.sh` : sauvegarde, bascule d'image, correction
@@ -66,12 +66,12 @@ travail ; « CI » = CI « Docker » de la PR.
 
 | Étape | Résultat | Durée |
 |---|---|---|
-| Recette sur la version en place | 72/72 | |
+| Recette sur la version en place | 75/75 | |
 | Sauvegarde D0 | Réussie, vérifiable par `sauvegarde verifier` | 1 s |
-| Bascule d'image | Prête en 2 s, recette 72/72 | 2 s d'indisponibilité |
+| Bascule d'image | Prête en 2 s, recette 75/75 | 2 s d'indisponibilité |
 | Correction fictive après bascule | 1 arrivée modifiée, 1 ligne d'historique ajoutée | |
 | Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 18 tables identiques à la base courante, ancienne base conservée sous un autre nom | 16 s d’écritures suspendues |
-| Après retour | Recette 72/72, correction retrouvée 2/2 | |
+| Après retour | Recette 75/75, correction retrouvée 2/2 | |
 
 Limite : les images « précédente » et « candidate » sont la même image. Il
 n'existe pas encore de version en production à laquelle revenir ; la
