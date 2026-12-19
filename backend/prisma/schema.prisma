@@ -24,11 +24,17 @@ model User {
   country       String?   @default("Tunisia")
   dateOfBirth   DateTime? @map("date_of_birth") @db.Date
   licenseNumber String?   @unique @map("license_number")
+  /// Mot de passe provisoire (créé ou réinitialisé par un administrateur) : à changer à la connexion.
+  mustChangePassword Boolean @default(false) @map("must_change_password")
+  /// Dernier changement de mot de passe : les sessions ouvertes avant sont fermées.
+  passwordChangedAt DateTime? @map("password_changed_at")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
 
   sessions Session[]
   revisionsArrivee RaceResultRevision[]
+  evenementsCompte AccountEvent[] @relation("CompteConcerne")
+  actionsComptes   AccountEvent[] @relation("AuteurAction")
   owner    Owner?
   trainer  Trainer?
   jockey   Jockey?
@@ -409,4 +415,20 @@ model RaceResultRevision {
 
   @@index([raceId], map: "idx_race_result_revisions_race")
   @@map("race_result_revisions")
+}
+
+/// Historique des actions sur les comptes (création, rôle, activation, réinitialisation, changement de mot de passe).
+model AccountEvent {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  actorId   String?  @map("actor_id")
+  action    String
+  details   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User  @relation("CompteConcerne", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("AuteurAction", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("account_events")
 }

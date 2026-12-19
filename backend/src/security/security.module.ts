@@ -7,7 +7,7 @@ import { EncryptionService } from './encryption.service';
 import { AuditService } from './audit.service';
 
 const ROUTES_CONNEXION =
-  /\/(login|signin|register|inscription|connexion)(\/|$|\?)/i;
+  /\/(login|signin|register|inscription|connexion|mot-de-passe)(\/|$|\?)/i;
 
 export function estTentativeConnexion(req: {
   method?: string;

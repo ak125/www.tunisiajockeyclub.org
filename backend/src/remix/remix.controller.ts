@@ -3,6 +3,7 @@ import { createRequestHandler } from '@react-router/express';
 import { NextFunction, Request, Response } from 'express';
 import { RemixService } from './remix.service';
 import { Public } from '../auth/global-auth.guard';
+import { laisserLeCookieDeLaPage } from './session-posee';
 
 @Controller()
 export class RemixController {
@@ -26,6 +27,7 @@ export class RemixController {
       // Import dynamique pour éviter que le contrôleur ne se charge pas si le frontend a un problème
       const { getServerBuild } = await import('@fafa/frontend');
       const build = await getServerBuild();
+      laisserLeCookieDeLaPage(request, response);
 
       return createRequestHandler({
         build,

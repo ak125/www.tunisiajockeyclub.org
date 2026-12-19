@@ -1,4 +1,5 @@
 import { ReferentielsModule } from './referentiels/referentiels.module';
+import { ComptesModule } from './comptes/comptes.module';
 import { AdminCoursesModule } from './admin-courses/admin-courses.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -40,6 +41,7 @@ import { ProfilsModule } from './profils/profils.module';
     ProfilsModule,
     AdminCoursesModule,
     ReferentielsModule,
+    ComptesModule,
   ],
   controllers: [HorsesController],
   providers: [PrismaService],

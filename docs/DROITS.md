@@ -43,6 +43,8 @@ valeur inconnue devient `member` (le moins privilégié).
 | `GET /api/dashboard/stats` | public (chiffres agrégés) |
 | `GET /api/dashboard/ratings` | operator, admin |
 | `/api/admin/courses/*` (liste, fiche, création, partants, arrivée et corrections) | operator, admin |
+| `/api/admin/comptes/*` (liste, fiche, création, rôle, activation, réinitialisation du mot de passe) | admin |
+| `POST /api/auth/mot-de-passe` (son propre mot de passe) | tout compte connecté, y compris avec un mot de passe provisoire |
 | `/api/admin/referentiels/:type` (chevaux, jockeys, entraîneurs, propriétaires, hippodromes : liste, fiche, création, modification) | operator, admin |
 | `GET /api/dashboard/data` | operator, admin (contient des e-mails) |
 | `GET /api/dashboard/resume-admin` | admin |
@@ -104,3 +106,7 @@ npm test --workspace backend   # 28 tests : matrice des droits, session, origine
 ## Reste à faire
 
 - `/api/api/events` porte un double préfixe hérité.
+
+Mot de passe provisoire (compte créé ou réinitialisé par un administrateur) :
+toute route privée répond 403 et toute page privée renvoie vers
+`/mot-de-passe`, jusqu'au changement. Voir `docs/COMPTES.md`.
