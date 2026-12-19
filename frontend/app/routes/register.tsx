@@ -111,7 +111,7 @@ export default function RegisterPage() {
             </p>
             <div className="space-y-3">
               <Link 
-                to="/auth/signin"
+                to="/login"
                 className="block w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors"
               >
                 Se connecter maintenant
@@ -369,7 +369,7 @@ export default function RegisterPage() {
         <div className="text-center space-y-2">
           <div className="text-sm text-gray-500">
             Déjà un compte ?{" "}
-            <Link to="/auth/signin" className="text-blue-600 hover:text-blue-700 font-medium">
+            <Link to="/login" className="text-blue-600 hover:text-blue-700 font-medium">
               Se connecter
             </Link>
           </div>

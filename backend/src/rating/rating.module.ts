@@ -11,7 +11,6 @@ import { PerformanceTestService } from './performance-test.service';
 // Modules anciens (compatibilité temporaire)
 import { RatingService } from './rating-simple.service';
 import { RatingController } from './rating-simple.controller';
-import { SimpleTestController } from './simple-test.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseRestService } from '../supabase/supabase-rest.service';
 
@@ -28,7 +27,6 @@ import { SupabaseRestService } from '../supabase/supabase-rest.service';
     IFHARatingSimpleController,
     // Anciens contrôleurs (compatibilité)
     RatingController,
-    SimpleTestController,
   ],
   providers: [
     // Service IFHA simplifié (fonctionne)

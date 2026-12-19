@@ -3,6 +3,7 @@ import { useLoaderData, useRevalidator } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { ExecutiveBadge, ExecutiveButton, ExecutiveStatus, ExecutiveProgress } from "~/components/ui/executive-components";
+import { enTetesVisiteur, requireAuth } from "~/utils/auth.server";
 
 interface ActivityItem {
   id: string;
@@ -21,6 +22,7 @@ interface UpcomingEvent {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  await requireAuth(request, ['operator', 'admin']);
   try {
     // Fetch system status
     const statusResponse = await fetch('http://localhost:3000/api/status');
@@ -36,7 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }
 
     // Fetch dashboard metrics
-    const dashboardResponse = await fetch('http://localhost:3000/api/dashboard/data');
+    const dashboardResponse = await fetch('http://localhost:3000/api/dashboard/data', { headers: enTetesVisiteur(request) });
     let metrics = {
       horses: { total: '45', change: '+5.2%', description: 'Chevaux enregistrés' },
       users: { total: '10', change: '+12.1%', description: 'Utilisateurs actifs' },

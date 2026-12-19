@@ -6,6 +6,7 @@ import {
   CreateNotificationDto,
   CreateNotificationSchema,
 } from './dto/create-notification.dto';
+import { Roles } from '../auth/roles';
 
 @Public()
 @Controller('api/events')
@@ -31,11 +32,12 @@ export class EventsController {
     };
   }
 
+  @Roles('admin')
   @Post('notification')
   createNotification(@Body() createNotificationDto: CreateNotificationDto) {
     // Validation avec Zod
     const validatedData = CreateNotificationSchema.parse(createNotificationDto);
-    
+
     const notification = this.eventsService.createNotification(validatedData);
 
     // Diffuser via WebSocket
@@ -44,27 +46,6 @@ export class EventsController {
     return {
       success: true,
       data: notification,
-    };
-  }
-
-  @Post('test-broadcast')
-  testBroadcast() {
-    const testNotification = this.eventsService.createNotification({
-      type: 'SYSTEM_ALERT',
-      message: 'Test de diffusion WebSocket',
-      data: {
-        test: true,
-        timestamp: new Date().toISOString(),
-      },
-    });
-
-    // Diffuser via WebSocket
-    this.eventsGateway.server.emit('notification', testNotification);
-
-    return {
-      success: true,
-      message: 'Test de diffusion envoyé',
-      data: testNotification,
     };
   }
 }

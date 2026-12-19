@@ -40,7 +40,7 @@ DATABASE_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
 DIRECT_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
 REDIS_URL=redis://:<REDIS_PASSWORD>@127.0.0.1:6379/0
 SESSION_SECRET=<32 caractères aléatoires>
-DATABASE_ENCRYPTION_KEY=<32 caractères aléatoires>
+DATABASE_ENCRYPTION_KEY=<64 caractères hexadécimaux : openssl rand -hex 32>
 ```
 
 ## 3. Schéma et données

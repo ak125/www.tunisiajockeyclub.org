@@ -4,12 +4,13 @@ import { SupabaseRestService } from '../supabase/supabase-rest.service';
 import { RatingService } from '../rating/rating-simple.service';
 import { Public } from '../auth/global-auth.guard';
 import { TableauDeBordService } from './tableau-de-bord.service';
+import { Roles } from '../auth/roles';
 
 @Controller('dashboard')
 @Public()
 export class DashboardController {
   private readonly logger = new Logger(DashboardController.name);
-  
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabaseService: SupabaseRestService,
@@ -18,11 +19,13 @@ export class DashboardController {
   ) {}
 
   /** Résumé du tableau de bord d'administration (PostgreSQL). */
+  @Roles('admin')
   @Get('resume-admin')
   async getResumeAdmin() {
     return this.tableauDeBord.resume();
   }
 
+  @Roles('operator', 'admin')
   @Get('data')
   async getDashboardData() {
     const startTime = Date.now();
@@ -80,7 +83,7 @@ export class DashboardController {
           try {
             const ratingStats = await this.ratingService.getRatingStatistics();
             const topRatedHorses = await this.getTopRatedHorses();
-            
+
             (finalData as any).ratingData = {
               statistics: ratingStats,
               topHorses: topRatedHorses,
@@ -465,15 +468,15 @@ export class DashboardController {
 
       // Statistiques générales des ratings
       const ratingStats = await this.ratingService.getRatingStatistics();
-      
+
       // Top chevaux par rating
       const topRatedHorses = await this.getTopRatedHorses();
-      
+
       // Distribution des ratings
       const ratingDistribution = await this.getRatingDistribution();
-      
+
       const duration = Date.now() - startTime;
-      
+
       const ratingData = {
         statistics: ratingStats,
         topHorses: topRatedHorses,
@@ -495,7 +498,10 @@ export class DashboardController {
 
       return ratingData;
     } catch (error) {
-      console.error('❌ Erreur lors de la récupération des données de rating:', error);
+      console.error(
+        '❌ Erreur lors de la récupération des données de rating:',
+        error,
+      );
       return {
         statistics: null,
         topHorses: [],
@@ -519,11 +525,14 @@ export class DashboardController {
       const ratingStats = await this.ratingService.getRatingStatistics();
       return ratingStats.topRated || [];
     } catch (error) {
-      this.logger.error('Erreur lors de la récupération des top chevaux:', error);
+      this.logger.error(
+        'Erreur lors de la récupération des top chevaux:',
+        error,
+      );
       return [
         { id: '1', name: 'OUARABI AL WALJD', rating: 92, victories: 10 },
         { id: '2', name: 'OUALID AL KARAWI', rating: 88, victories: 16 },
-        { id: '3', name: 'OUARDI EL ARAB', rating: 85, victories: 9 }
+        { id: '3', name: 'OUARDI EL ARAB', rating: 85, victories: 9 },
       ];
     }
   }
@@ -553,11 +562,41 @@ export class DashboardController {
       // Créer des intervalles de rating
       const ranges = [
         { label: '0-1000', min: 0, max: 1000, count: 0, color: '#ef4444' },
-        { label: '1000-1200', min: 1000, max: 1200, count: 0, color: '#f97316' },
-        { label: '1200-1400', min: 1200, max: 1400, count: 0, color: '#eab308' },
-        { label: '1400-1600', min: 1400, max: 1600, count: 0, color: '#22c55e' },
-        { label: '1600-1800', min: 1600, max: 1800, count: 0, color: '#3b82f6' },
-        { label: '1800+', min: 1800, max: Infinity, count: 0, color: '#8b5cf6' },
+        {
+          label: '1000-1200',
+          min: 1000,
+          max: 1200,
+          count: 0,
+          color: '#f97316',
+        },
+        {
+          label: '1200-1400',
+          min: 1200,
+          max: 1400,
+          count: 0,
+          color: '#eab308',
+        },
+        {
+          label: '1400-1600',
+          min: 1400,
+          max: 1600,
+          count: 0,
+          color: '#22c55e',
+        },
+        {
+          label: '1600-1800',
+          min: 1600,
+          max: 1800,
+          count: 0,
+          color: '#3b82f6',
+        },
+        {
+          label: '1800+',
+          min: 1800,
+          max: Infinity,
+          count: 0,
+          color: '#8b5cf6',
+        },
       ];
 
       ratings.forEach((rating) => {
@@ -569,7 +608,10 @@ export class DashboardController {
 
       return ranges.filter((range) => range.count > 0);
     } catch (error) {
-      console.error('Erreur lors du calcul de la distribution des ratings:', error);
+      console.error(
+        'Erreur lors du calcul de la distribution des ratings:',
+        error,
+      );
       return [];
     }
   }
@@ -579,17 +621,20 @@ export class DashboardController {
    */
   private calculateAge(dateOfBirth: Date | null): number | null {
     if (!dateOfBirth) return null;
-    
+
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
-    
+
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
-    
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
       age--;
     }
-    
+
     return Math.max(1, age);
   }
 }

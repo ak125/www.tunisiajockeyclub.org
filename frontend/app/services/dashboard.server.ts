@@ -1,3 +1,5 @@
+import { enTetesVisiteur } from "~/utils/auth.server";
+
 
 export interface DashboardStats {
   totalCourses: number;
@@ -52,10 +54,12 @@ export interface ResumeTableauDeBord {
  * n'existe plus. En cas d'échec, l'erreur remonte : pas de chiffres inventés ici.
  */
 export async function getResumeTableauDeBord(
+  request: Request,
   apiUrl = process.env.API_URL_INTERNE || "http://localhost:3000",
 ): Promise<ResumeTableauDeBord> {
+  // Réservé aux administrateurs : on agit avec la session du visiteur.
   const reponse = await fetch(`${apiUrl}/api/dashboard/resume-admin`, {
-    headers: { accept: "application/json" },
+    headers: { accept: "application/json", ...enTetesVisiteur(request) },
     signal: AbortSignal.timeout(5000),
   });
   if (!reponse.ok) throw new Error(`Résumé du tableau de bord : HTTP ${reponse.status}`);

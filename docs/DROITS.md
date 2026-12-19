@@ -1,0 +1,105 @@
+# Droits et environnements (étape 07)
+
+## Principe
+
+- Toute route de l'API demande une session, sauf celles marquées `@Public()`.
+- Les rôles sont vérifiés côté serveur, à chaque requête, par `GlobalAuthGuard`
+  (`backend/src/auth/global-auth.guard.ts`). Le frontend vérifie aussi
+  (`requireAuth` dans `frontend/app/utils/auth.server.ts`), mais ce n'est
+  qu'un confort : le serveur reste la seule autorité.
+- La session ne contient que l'identifiant de l'utilisateur. Le rôle et le
+  statut actif sont relus en base à chaque requête : un changement de rôle ou
+  une désactivation s'applique immédiatement, sans reconnexion.
+- Ordre de priorité des décorateurs : `@Roles` de méthode, `@Public` de
+  méthode, `@Roles` de classe, `@Public` de classe. Sans décorateur : connexion
+  obligatoire, tout rôle accepté.
+- Réponses : 401 sans session, 403 avec un rôle insuffisant.
+
+## Rôles
+
+| Rôle | Qui | Peut |
+|---|---|---|
+| visiteur | sans compte | lire les pages et API publiques (courses, chevaux, ratings publiés) |
+| `member` | compte standard (membre, jockey, entraîneur, propriétaire) | son espace (`/dashboard`), sa session |
+| `operator` | personnel du club | tableaux de bord de suivi (`/api/dashboard/data`, `/executive-dashboard`, `/mobile-dashboard`) |
+| `admin` | administrateurs | tout, dont calculs de rating, cache, supervision, `/admin` |
+
+Les anciennes valeurs sont normalisées : `super_admin` devient `admin`, toute
+valeur inconnue devient `member` (le moins privilégié).
+
+## Inventaire des routes API
+
+| Route | Accès |
+|---|---|
+| `POST /api/auth/login`, `POST /api/auth/logout` | public |
+| `GET /api/auth/moi` | connecté |
+| `GET /api/courses`, `/stats`, `/upcoming`, `/recent-results`, `/:id` | public |
+| `GET /api/horses`, `/api/horses/stats` | public |
+| `GET /api/ratings/ping`, `/horse/:id`, `/statistics`, `/list` | public |
+| `POST /api/ratings/calculate-initial/:id`, `/update-after-race` | admin |
+| `POST /api/rating/ifha/convert`, `GET /list`, `/horse/:id/detail`, `/statistics` | public |
+| `POST /api/rating/ifha/calculate/:id`, `/convert-all/:r`, `/recalculate-all`, `/cache/clear`, `GET /cache/metrics` | admin |
+| `GET /api/dashboard/stats`, `/ratings` | public (chiffres agrégés) |
+| `GET /api/dashboard/data` | operator, admin (contient des e-mails) |
+| `GET /api/dashboard/resume-admin` | admin |
+| `GET /api/health` | public ; `/api/health/detailed` : admin |
+| `GET /api/monitoring/live`, `/ready` | public (sondes Docker) ; le reste : admin |
+| `/api/cache/*` | admin |
+| `GET /api/api/events/notifications`, `/stats` | public ; `POST notification` : admin |
+| `/api/security/*` | connecté |
+
+Retirés à cette étape : les routes de démonstration et de test
+(`/api/test*`, `courses-test`, `ben-guerdane`, `events-demo`, `test/load`,
+`test/performance`, `test-broadcast`…), l'ancien `/auth/login` à jetons et
+les connexions simulées du frontend.
+
+## Protections transverses
+
+- Cookie `tjc.sid` : `HttpOnly`, `SameSite=Strict`, `Secure` en production.
+- Écritures (POST, PUT, PATCH, DELETE) refusées en 403 si l'en-tête `Origin`
+  ne correspond pas à l'hôte ni à `ORIGINES_AUTORISEES`, ou si le navigateur
+  signale une requête intersite (`Sec-Fetch-Site: cross-site`).
+- Limite stricte de 5 tentatives par 15 minutes, uniquement sur les POST de
+  connexion ; limites générales larges pour le reste. Les appels internes du
+  rendu serveur (boucle locale, sans `X-Forwarded-For`) ne sont pas comptés.
+- Mots de passe : bcrypt ; un e-mail inconnu prend le même temps qu'un
+  mauvais mot de passe.
+- `DATABASE_ENCRYPTION_KEY` doit faire 64 caractères hexadécimaux ; il n'y a
+  plus de clé par défaut.
+
+## Environnements
+
+Seuls les noms de variables figurent ici, jamais de valeurs.
+
+| Variable | Développement | CI | Production |
+|---|---|---|---|
+| `DATABASE_URL`, `DIRECT_URL` | base locale `tjc_dev` | base jetable du job | base de production, jamais ailleurs |
+| `REDIS_URL` | Redis local | non utilisé | Redis de la pile Docker |
+| `SESSION_SECRET` | valeur locale | non utilisé | secret propre, ≥ 32 caractères |
+| `DATABASE_ENCRYPTION_KEY` | valeur locale | non utilisé | clé propre, 64 hex |
+| `ORIGINES_AUTORISEES` | vide | vide | `https://` + domaine `.com` |
+| `SOURCE_COURSES`, `CONVEX_URL` | optionnels | non utilisés | selon le pilote Convex |
+| `CONVEX_DEPLOY_KEY` | — | secret GitHub (dev Convex) | jamais dans le dépôt |
+
+Règles :
+- Un fichier `.env*` réel n'est jamais commité ; seuls les `*.example` le sont.
+- Les tests (Jest, Vitest, workflows) n'utilisent que des bases jetables et
+  des identités fictives (`*@example.invalid`). Aucun job ne reçoit
+  d'identifiants de production.
+- Chaque environnement a ses propres secrets : ne jamais réutiliser une
+  valeur de développement en production.
+
+## Vérifier
+
+```
+npm test --workspace backend   # 28 tests : matrice des droits, session, origine, limites
+```
+
+## Reste à faire
+
+- Le backend contient encore des services Supabase (`backend/src/supabase`,
+  `courses-direct`, `courses-rest`, `data-source-manager`, repli de
+  `remix.service`) et trois pages publiques (`jockey.$id`, `horse.$id`,
+  `trainer.$id`) qui appellent Supabase directement. Le projet Supabase est
+  supprimé : ces chemins sont morts. Ils sont retirés dans un lot séparé.
+- `/api/api/events` porte un double préfixe hérité.
