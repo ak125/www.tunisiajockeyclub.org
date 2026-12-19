@@ -1,9 +1,6 @@
 import { type RemixService } from "@fafa/backend";
-import { Toaster } from "react-hot-toast";
 import {type LinksFunction, type LoaderFunctionArgs, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from "react-router";
 import { CoqueSite } from "./components/layout/CoqueSite";
-import { ErrorBoundary as AppErrorBoundary } from "./shared/components/ErrorBoundary";
-import { QueryProvider } from "./shared/providers/QueryProvider";
 import "./global.css";
 import "./styles/design-system.css";
 import { getOptionalUser } from "./utils/auth.server";
@@ -43,49 +40,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="h-full bg-gray-50">
-        <CoqueSite>
-          <AppErrorBoundary>
-            <QueryProvider>
-              {children}
-            </QueryProvider>
-          </AppErrorBoundary>
-        </CoqueSite>
-        
-        {/* Toast notifications */}
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: '#fff',
-              color: '#333',
-              padding: '16px',
-              borderRadius: '12px',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-              border: '1px solid #e5e7eb',
-              fontSize: '14px',
-            },
-            success: {
-              iconTheme: {
-                primary: '#22c55e',
-                secondary: '#fff',
-              },
-              style: {
-                border: '1px solid #22c55e',
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: '#ef4444',
-                secondary: '#fff',
-              },
-              style: {
-                border: '1px solid #ef4444',
-              },
-            },
-          }}
-        />
-        
+        <CoqueSite>{children}</CoqueSite>
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { User, Trophy, Calendar } from 'lucide-react';
 
 interface HorseData {
@@ -38,9 +37,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
   return (
     <div className="max-w-6xl mx-auto">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="bg-white rounded-xl shadow-lg p-8 mb-6"
       >
         <div className="flex items-start justify-between">
@@ -62,14 +59,11 @@ export function HorseProfile({ horse }: HorseProfileProps) {
             <div className="text-gray-600">Courses</div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Informations Généales */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Informations Générales</h2>
@@ -95,13 +89,10 @@ export function HorseProfile({ horse }: HorseProfileProps) {
               <span className="text-gray-900">{new Date(horse.birth_date).toLocaleDateString('fr-FR')}</span>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Pedigree */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Pedigree</h2>
@@ -115,13 +106,10 @@ export function HorseProfile({ horse }: HorseProfileProps) {
               <p className="text-pink-800">{horse.mother}</p>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Connections */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Équipe</h2>
@@ -149,13 +137,10 @@ export function HorseProfile({ horse }: HorseProfileProps) {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {/* Statistiques */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.4 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Statistiques</h2>
@@ -169,15 +154,12 @@ export function HorseProfile({ horse }: HorseProfileProps) {
               <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Historique des Courses */}
       {horse.inscriptions && horse.inscriptions.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6 mt-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Historique des Courses</h2>
@@ -202,7 +184,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       )}
     </div>
   );

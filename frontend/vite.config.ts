@@ -4,13 +4,15 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 
 const MODE = process.env.NODE_ENV;
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
 	resolve: {
 		preserveSymlinks: true,
 	},
 	build: {
 		cssMinify: MODE === 'production',
-		sourcemap: true,
+		// Cartes de source pour le serveur seulement (piles d'erreur lisibles dans
+		// les journaux) ; côté navigateur, elles publieraient le code source.
+		sourcemap: isSsrBuild === true,
 		commonjsOptions: {
 			include: [/frontend/, /backend/, /node_modules/],
 		},
@@ -22,4 +24,4 @@ export default defineConfig({
 		tsconfigPaths({}),
 		reactRouter(),
 	],
-});
+}));

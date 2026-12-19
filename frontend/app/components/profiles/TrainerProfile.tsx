@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { User, Trophy, Star } from 'lucide-react';
 
 interface Horse {
@@ -26,9 +25,7 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
   return (
     <div className="max-w-6xl mx-auto">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="bg-white rounded-xl shadow-lg p-8 mb-6"
       >
         <div className="flex items-start justify-between">
@@ -50,14 +47,11 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
             <div className="text-gray-600">Chevaux Entraînés</div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Identité (aucune coordonnée publiée) */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Identité</h2>
@@ -77,13 +71,10 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {/* Statistiques */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Statistiques</h2>
@@ -111,15 +102,12 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
               <div className="text-yellow-700">Couleurs</div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Chevaux Entraînés */}
       {trainer.trained_horses && trainer.trained_horses.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6 mt-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Écurie</h2>
@@ -141,15 +129,12 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* Répartition par Sexe */}
       {trainer.trained_horses && trainer.trained_horses.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+        <div
           className="bg-white rounded-xl shadow-lg p-6 mt-6"
         >
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Répartition de l'Écurie</h2>
@@ -186,7 +171,7 @@ export function TrainerProfile({ trainer }: TrainerProfileProps) {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
     </div>
   );
