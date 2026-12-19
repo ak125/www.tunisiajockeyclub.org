@@ -77,9 +77,9 @@ export default function MemberLayout() {
         </aside>
 
         {/* Contenu principal */}
-        <main className="flex-1">
+        <div className="flex-1">
           <Outlet />
-        </main>
+        </div>
       </div>
     </div>
   );

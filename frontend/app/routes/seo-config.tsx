@@ -179,7 +179,7 @@ export const structuredData = {
 // Composant principal pour les tests SEO
 export default function SEOTestPage() {
   return (
-    <main style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <Header>
         <div className="flex items-center">
           <Logo size="default" className="mr-3" />
@@ -273,6 +273,6 @@ export default function SEOTestPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-    </main>
+    </div>
   );
 }

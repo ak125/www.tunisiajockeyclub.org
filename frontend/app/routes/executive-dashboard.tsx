@@ -238,7 +238,7 @@ export default function ExecutiveDashboard() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Filters and Search */}
         <div className="mb-8">
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/60">
@@ -447,7 +447,7 @@ export default function ExecutiveDashboard() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

@@ -20,7 +20,7 @@ pour basculer.
 
 Outils :
 
-- `scripts/recette.sh` : 35 contrôles HTTP sur les données fictives
+- `scripts/recette.sh` : 38 contrôles HTTP sur les données fictives
   `backend/prisma/fixtures/demo.sql`. Refuse de tourner sans les comptes
   `*.test`, donc inutilisable contre la production.
 - `scripts/repetition-bascule.sh` : sauvegarde, bascule d'image, correction
@@ -59,19 +59,19 @@ travail ; « CI » = CI « Docker » de la PR.
 | Espace membre | Vérifié | Connexion, déconnexion, session révoquée refusée en 401, écriture depuis une origine étrangère refusée (recette) | Expiration de session et deux comptes simultanés non joués |
 | Exports et statistiques | Hors périmètre | | Aucun export public dans ce lot |
 | Panne de service | Vérifié | Base coupée : 503 et « momentanément indisponible », retour à 200 (CI) ; Redis coupé (local, étape 08) | Réponse lente non simulée |
-| Navigation et référencement | À vérifier | 87 routes et 74 adresses inchangées à l'étape 03B ; anciennes adresses `/courses/*` redirigées | **Affichage mobile inutilisable** (barre latérale et en-tête globaux, 830 px de large pour 390 px d'écran) ; **erreurs d'hydratation React** sur chaque page (horloge du bandeau) ; clavier non testé |
+| Navigation et référencement | Vérifié en partie | Nouvelle coque (PR #15) : 7 pages publiques à 390 px et 1440 px sans débordement et sans erreur dans le navigateur (local) ; anciennes adresses `/courses/*` redirigées | Clavier et lecteur d'écran non testés. **Une trentaine de pages encore accessibles par leur adresse affichent des données inventées** (chevaux, jockeys, propriétaires, statistiques) : retirées du menu, pas encore du site |
 | Exploitation | Vérifié | Répétition complète (ci-dessous), local et CI | Hôte cible pas encore choisi |
 
 ## 3. Répétition chronométrée (local, pile isolée, données fictives)
 
 | Étape | Résultat | Durée |
 |---|---|---|
-| Recette sur la version en place | 35/35 | |
+| Recette sur la version en place | 38/38 | |
 | Sauvegarde D0 | Réussie, vérifiable par `sauvegarde verifier` | 1 s |
-| Bascule d'image | Prête en 2 s, recette 35/35 | 2 s d'indisponibilité |
+| Bascule d'image | Prête en 2 s, recette 38/38 | 2 s d'indisponibilité |
 | Correction fictive après bascule | 1 arrivée modifiée, 1 ligne d'historique ajoutée | |
 | Retour arrière | Écritures suspendues, D0 restaurée dans une base neuve, 2 lignes rapprochées, 16 tables identiques à la base courante, ancienne base conservée sous un autre nom | 13 s d'écritures suspendues |
-| Après retour | Recette 35/35, correction retrouvée 2/2 | |
+| Après retour | Recette 38/38, correction retrouvée 2/2 | |
 
 Limite : les images « précédente » et « candidate » sont la même image. Il
 n'existe pas encore de version en production à laquelle revenir ; la
@@ -83,14 +83,14 @@ compatibilité entre deux versions différentes.
 | Périmètre | Décision | Raison |
 |---|---|---|
 | Code, image et procédures | **Prêt pour une préproduction** | Recette et répétition vertes, CI bloquante |
-| Site public | **Bascule refusée** | Affichage mobile inutilisable et erreurs d'hydratation sur chaque page ; pas encore d'hôte ni de domaine `.com` |
+| Site public | **Bascule refusée** | Pages à données inventées encore accessibles par leur adresse ; pas encore d'hôte ni de domaine `.com` |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
 | Données Convex | **Pas commencé en ligne** | Secret `CONVEX_DEPLOY_KEY` absent ; PostgreSQL reste l'autorité |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
 Préalables à une bascule du site public :
 
-1. Corriger la coque du site (en-tête, barre latérale, horloge) : prochain lot.
+1. Retirer ou rebrancher sur la base les pages à données inventées : prochain lot (la coque et l'accueil sont corrigés par la PR #15).
 2. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
 3. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
 4. Validation par le club des règles de rating et de résultats, ou masquage des ratings.

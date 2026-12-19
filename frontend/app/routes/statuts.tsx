@@ -64,7 +64,7 @@ function StatutsHero() {
 
 export default function StatutsPage() {
   return (
-    <main style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <StatutsHeader />
       <StatutsHero />
       
@@ -245,6 +245,6 @@ export default function StatutsPage() {
       </Section>
       
       <Footer />
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lireListeCourses, lireParametres, versLigne } from "./liste-courses.server";
+import { lireAccueil, lireListeCourses, lireParametres, versChiffres, versLigne } from "./liste-courses.server";
 
 const ligne = {
   id: "00000000-0000-4000-8006-000000000001",
@@ -61,5 +61,59 @@ describe("liste des courses", () => {
   it("date invalide affichée comme absente, pas comme une date fausse", () => {
     expect(versLigne({ ...ligne, date: null })?.depart).toBeNull();
     expect(versLigne({ ...ligne, date: "Invalid Date" })?.depart).toBeNull();
+  });
+});
+
+describe("accueil", () => {
+  const chiffres = {
+    jourTunis: "2026-12-19",
+    coursesDuJour: 0,
+    coursesAVenir: 1,
+    jockeysActifs: 3,
+    chevauxActifs: 3,
+    annee: 2026,
+    dotationsAnnee: null,
+  };
+  function routeur(reponses: Record<string, unknown>) {
+    return (async (url: URL) => {
+      const r = reponses[url.pathname];
+      if (r === undefined) throw new TypeError("fetch failed");
+      return new Response(JSON.stringify(r), { status: 200 });
+    }) as unknown as typeof fetch;
+  }
+
+  it("courses et chiffres réels", async () => {
+    const r = await lireAccueil({
+      fetch: routeur({
+        "/api/courses/upcoming": [],
+        "/api/courses/recent-results": [ligne],
+        "/api/courses/chiffres": chiffres,
+      }),
+    });
+    expect(r).toMatchObject({ etat: "ok", aVenir: [], chiffres: { chevauxActifs: 3, dotationsAnnee: null } });
+  });
+
+  it("chiffres absents ou douteux : pas de chiffres, les courses restent", async () => {
+    const r = await lireAccueil({
+      fetch: routeur({
+        "/api/courses/upcoming": [],
+        "/api/courses/recent-results": [ligne],
+        "/api/courses/chiffres": { ...chiffres, chevauxActifs: -1 },
+      }),
+    });
+    expect(r).toMatchObject({ etat: "ok", chiffres: null });
+  });
+
+  it("courses illisibles : indisponible", async () => {
+    const r = await lireAccueil({
+      fetch: routeur({ "/api/courses/upcoming": [], "/api/courses/chiffres": chiffres }),
+    });
+    expect(r).toEqual({ etat: "indisponible" });
+  });
+
+  it("valide la forme des chiffres", () => {
+    expect(versChiffres(chiffres)).not.toBeNull();
+    expect(versChiffres({ ...chiffres, jourTunis: "demain" })).toBeNull();
+    expect(versChiffres({ ...chiffres, dotationsAnnee: "4.8M" })).toBeNull();
   });
 });
