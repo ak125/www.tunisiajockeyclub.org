@@ -26,7 +26,7 @@ Statuts :
 | Espace membre | Vérifié |
 | Exports et statistiques | Statistiques vérifiées ; exports : hors périmètre (aucun export) |
 | Panne de service | Vérifié |
-| Navigation et référencement | Vérifié ; navigation au clavier : à vérifier |
+| Navigation et référencement | Vérifié |
 | Exploitation | Vérifié |
 
 ## Détail
@@ -39,7 +39,7 @@ Statuts :
 | Journée sans course | `liste-courses.server.test.ts` : « liste vide : réponse normale, pas une panne » |
 | Filtre et lien partagé | Recette : « Liste filtrée « terminées » », « Filtre : course à venir exclue » (filtre porté par l'URL `?statut=`) ; `liste-courses.server.test.ts` : « paramètres invalides ramenés à des valeurs sûres » |
 | Ordre et date | `date-course.spec.ts` (date et heure de Tunis, passage de minuit) ; recette « API : date de départ renseignée » |
-| Ouverture mobile | Vérification navigateur à 390 px à chaque lot (pages publiques sans débordement ni erreur) ; pas encore en CI |
+| Ouverture mobile | `e2e/pages-publiques.spec.ts` (workflow Docker) : 8 pages publiques à 390 et 1280 px, sans débordement, sans erreur JavaScript, sans violation axe grave ou critique |
 | Calendrier par réunion | Évolution proposée : le site liste des courses, il n'a pas de page de réunion |
 
 ### Course
@@ -120,7 +120,7 @@ Statuts :
 | Erreurs | Recette : « Page 404 en français », « Course absente » |
 | Zones privées protégées | Recette : contrôles « … sans session » ; « robots.txt : espace admin fermé », « Plan du site : aucun espace privé » |
 | Titres et plan du site | Recette : « Fiche course : titre propre », « Plan du site : course réelle » ; `meta.test.ts` |
-| Navigation au clavier | **À vérifier** : pas encore de test automatique |
+| Navigation au clavier | `e2e/pages-publiques.spec.ts` : premier arrêt de tabulation, menu mobile ouvert et suivi à la touche Entrée, tableau du classement atteignable et défilable au clavier |
 
 ### Exploitation
 
@@ -133,7 +133,5 @@ Statuts :
 ## Écarts restants
 
 1. Ratings : conversion IFHA et règles d'arrondi, à valider par le club.
-2. Navigation au clavier et affichage mobile : vérifiés à la main à chaque
-   lot, pas encore en CI.
-3. Évolutions proposées, à décider : calendrier par réunion, fiche publique
+2. Évolutions proposées, à décider : calendrier par réunion, fiche publique
    de propriétaire.
