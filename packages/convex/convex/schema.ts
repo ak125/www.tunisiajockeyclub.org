@@ -243,14 +243,42 @@ export default defineSchema({
     .index("par_nom_pays", ["nomCheval", "pays"])
     .index("par_pays", ["pays"]),
 
+  /**
+   * Utilisateurs de Convex Auth. Les identifiants de connexion et les mots de
+   * passe hachés vivent dans les composants `authUsername` et `authPassword`.
+   */
+  users: defineTable({
+    nomAffiche: v.string(),
+  }),
+
+  /** Rôle et état du compte, un profil par utilisateur. */
   profils: defineTable({
-    tokenIdentifier: v.string(),
-    email: v.optional(v.string()),
-    nomAffiche: v.optional(v.string()),
+    userId: v.id("users"),
+    nomAffiche: v.string(),
     role,
+    actif: v.boolean(),
+    /** Mot de passe donné par un administrateur : à changer avant tout autre accès. */
+    motDePasseProvisoire: v.boolean(),
+    derniereConnexion: v.optional(v.number()),
     personneId: v.optional(v.id("personnes")),
     ancienId,
   })
-    .index("par_token", ["tokenIdentifier"])
+    .index("par_user", ["userId"])
+    .index("par_role_actif", ["role", "actif"])
     .index("par_personne", ["personneId"]),
+
+  /** Journal des comptes : qui a fait quoi, quand. Jamais de mot de passe. */
+  journalComptes: defineTable({
+    profilId: v.id("profils"),
+    auteurProfilId: v.optional(v.id("profils")),
+    evenement: v.union(
+      v.literal("creation"),
+      v.literal("role"),
+      v.literal("activation"),
+      v.literal("desactivation"),
+      v.literal("reinitialisation"),
+      v.literal("changement_mot_de_passe"),
+    ),
+    detail: v.optional(v.string()),
+  }).index("par_profil", ["profilId"]),
 });

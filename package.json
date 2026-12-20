@@ -43,5 +43,10 @@
     "prisma": "6.1.0",
     "tailwindcss": "^3.4.15",
     "vite": "^5.4.11"
+  },
+  "overrides": {
+    "vite-plugin-wasm-module": {
+      "vite": "$vite"
+    }
   }
 }
