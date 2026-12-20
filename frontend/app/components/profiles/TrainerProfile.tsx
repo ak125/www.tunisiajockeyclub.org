@@ -7,7 +7,7 @@ interface Horse {
   color: string;
 }
 
-interface TrainerData {
+export interface TrainerData {
   id: string;
   full_name: string;
   license_number: string;

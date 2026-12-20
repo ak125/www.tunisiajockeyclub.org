@@ -1,6 +1,6 @@
 import { User, Trophy, Calendar } from 'lucide-react';
 
-interface HorseData {
+export interface HorseData {
   id: string;
   name: string;
   birth_date: string;
