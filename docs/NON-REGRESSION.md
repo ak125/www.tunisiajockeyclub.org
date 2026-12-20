@@ -108,7 +108,7 @@ Statuts :
 | Scénario | Preuve |
 |---|---|
 | Base indisponible puis rétablie | Workflow Docker : « Base indisponible puis rétablie » ; `supervision.spec.ts` : « base injoignable : reconnue (503) » |
-| Panne et absence distinguées | `fiche-course.server.test.ts` : absence (404 sans nouvel essai), panne (503 après reprises), délai dépassé, récupération, réponse incohérente ; `liste-courses.server.test.ts` ; `api.server.test.ts` |
+| Panne et absence distinguées | `fiche-course.server.test.ts` et `profils.server.test.ts` : absence (404 sans nouvel essai), panne (503 après reprises), délai dépassé, récupération, réponse incohérente ; `liste-courses.server.test.ts` ; `api.server.test.ts` ; recette « Fiche cheval absente » |
 | Aucun exemple présenté comme réel | Recette : « Supervision sans fausse donnée », « Accueil sans chiffre inventé » ; `supervision.spec.ts` : « sans fausses valeurs métier » |
 | Plan du site en panne | `plan-du-site.server.test.ts` : 503 avec `Retry-After`, jamais de plan partiel |
 
