@@ -10,6 +10,7 @@ import { writeFileSync } from "node:fs";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { NON_REPRISES, lireSauvegarde, preparerLots } from "./lire-sauvegarde.mjs";
+import { decouper } from "./transfert.mjs";
 
 const [dossier, sortie = "rapport-import.json"] = process.argv.slice(2);
 const { CONVEX_URL, CONVEX_ADMIN_KEY } = process.env;
@@ -20,7 +21,6 @@ if (!dossier || !CONVEX_URL || !CONVEX_ADMIN_KEY) {
 
 const client = new ConvexHttpClient(CONVEX_URL);
 client.setAdminAuth(CONVEX_ADMIN_KEY);
-const TAILLE_LOT = 100;
 
 const tables = lireSauvegarde(dossier);
 const rapport = { date: new Date().toISOString(), etapes: [], nonReprises: {} };
@@ -28,8 +28,9 @@ for (const t of NON_REPRISES) if (tables[t]) rapport.nonReprises[t] = tables[t].
 
 for (const [etape, lignes] of preparerLots(tables)) {
   const bilan = { etape, lues: lignes.length, crees: 0, misAJour: 0, rejets: [] };
-  for (let i = 0; i < lignes.length; i += TAILLE_LOT) {
-    const r = await client.mutation(makeFunctionReference(`importation:${etape}`), { lignes: lignes.slice(i, i + TAILLE_LOT) });
+  // Une arrivée n'est jamais coupée entre deux lots (contrôle du classement par course).
+  for (const lot of decouper(etape, lignes)) {
+    const r = await client.mutation(makeFunctionReference(`importation:${etape}`), { lignes: lot });
     bilan.crees += r.crees;
     bilan.misAJour += r.misAJour;
     bilan.rejets.push(...r.rejets);

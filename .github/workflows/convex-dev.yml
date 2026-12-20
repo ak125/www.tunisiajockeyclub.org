@@ -6,10 +6,16 @@ name: Convex (développement)
 #
 # Secret requis : CONVEX_DEPLOY_KEY = clé de déploiement *Development* du
 # projet (Convex > Settings > Deploy Keys). Elle ne permet pas d'écrire en prod.
+#
+# Une PR qui touche le modèle est déployée et répétée sur ce même déploiement
+# de développement avant sa fusion (données TEST uniquement) ; la fusion dans
+# main redéploie ensuite la version de main. Un seul déploiement à la fois.
 on:
   workflow_dispatch: {}
   push:
-    branches: [main, claude/etape-04b-pilote-convex]
+    branches: [main]
+    paths: ["packages/convex/**", ".github/workflows/convex-dev.yml"]
+  pull_request:
     paths: ["packages/convex/**", ".github/workflows/convex-dev.yml"]
 
 permissions:
@@ -70,3 +76,10 @@ jobs:
         run: >-
           npx convex run courses:reunionsEntre
           '{"debut":"2026-12-01","fin":"2026-12-31","paginationOpts":{"numItems":5,"cursor":null}}'
+
+      # Étape 04D : interruption, reprise, rejeu et rapprochement, sur une
+      # ancienne base FICTIVE. Échoue au moindre écart.
+      - name: Répétition du transfert (données fictives)
+        run: |
+          node scripts/repetition-transfert.mjs compte-rendu.md
+          cat compte-rendu.md >> "$GITHUB_STEP_SUMMARY"

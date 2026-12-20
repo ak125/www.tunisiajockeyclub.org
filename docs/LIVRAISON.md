@@ -84,9 +84,9 @@ compatibilité entre deux versions différentes.
 |---|---|---|
 | Code, image et procédures | **Prêt pour une préproduction** | Recette et répétition vertes, CI bloquante |
 | Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
-| Espace membre et administration | **Prêt sous conditions** | Réduit à « Mon espace » et à une page d'administration lues en base (PR #17) ; pas encore d'outil de saisie des courses ni de gestion des comptes |
+| Espace membre et administration | **Prêt sous conditions** | « Mon espace », saisie des courses et des arrivées, chevaux, personnes et hippodromes, gestion des comptes (PR #17 à #20) ; reste la validation des ratings |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
-| Données Convex | **Pas commencé en ligne** | Secret `CONVEX_DEPLOY_KEY` absent ; PostgreSQL reste l'autorité |
+| Données Convex | **Développement en service, migration complète engagée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; cible Convex First sans PostgreSQL ni Redis, étapes M1 à M6 (`docs/MODELE-DONNEES.md`) |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
 Préalables à une bascule du site public :
