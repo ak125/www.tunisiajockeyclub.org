@@ -19,10 +19,26 @@ Fait :
 - Prisma figé en 6.1.0 : les versions 6.13 et suivantes ajoutent des failles
   (effect 3, deepmerge-ts). Le passage à Prisma 7 sera un lot à part.
 
-## Restant, lots séparés
+## NestJS 12 (Express 5)
+
+- `@nestjs/*` 10 → 12, Express 4 → 5, `body-parser` remplacé par les
+  analyseurs d'Express. `@nestjs/cli` et `@nestjs/schematics` retirés : la
+  compilation passe par `tsc`.
+- Le préfixe `/api` n'est plus un préfixe global avec exclusions (Express 5
+  rend l'exclusion attrape-tout de l'ancienne configuration valable pour
+  toutes les routes) : il est posé par module avec `RouterModule`
+  (`app.module.ts`, liste `MODULES_API`). Un nouveau module d'API doit être
+  ajouté à cette liste.
+- Route attrape-tout des pages : `{*chemin}` (syntaxe Express 5).
+- NestJS 12 est publié en ESM : Jest ne le charge plus. Les tests du backend
+  passent à Vitest (avec SWC pour les métadonnées des décorateurs), comme le
+  frontend et Convex. `npm test` et `npm run test:base` ne changent pas.
+
+Failles du code livré après ce lot : 2 (vite et esbuild, serveur de
+développement). Tout compris : voir `npm audit`.
+
+## Restant, lot séparé
 
 | Paquet | Pourquoi ce n'est pas dans ce lot |
 |---|---|
-| `@nestjs/*` 10, et par eux express 4, body-parser, multer, qs, path-to-regexp, file-type | Montée de version majeure de NestJS (Express 5) : changement de comportement du routage, à prouver seul |
 | `vite` 5 et `esbuild` | Failles du serveur de développement, absent en production. Passage à Vite 6+ avec React Router 8 et React 19 |
-| `picomatch` 4.0.1 | Tiré par `@nestjs/cli` (outillage), suit la montée de NestJS |

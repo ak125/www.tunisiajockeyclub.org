@@ -12,7 +12,7 @@ export class RemixController {
   constructor(private remixService: RemixService) {}
 
   @Public()
-  @All('*')
+  @All('{*chemin}')
   async handler(
     @Req() request: Request,
     @Res() response: Response,

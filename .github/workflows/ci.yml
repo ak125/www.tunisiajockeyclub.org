@@ -60,10 +60,10 @@ jobs:
         run: npm run typecheck
 
       - name: Tests des droits (backend)
-        run: npm test --workspace backend -- --ci
+        run: npm test --workspace backend
 
       - name: Tests sur base réelle (saisie des courses et des fiches)
-        run: npm run test:base --workspace backend -- --ci
+        run: npm run test:base --workspace backend
 
       - name: Tests du modèle Convex
         run: npm test --workspace @fafa/convex

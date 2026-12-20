@@ -2,10 +2,10 @@ import { PlanDuSiteController, PLAFOND } from './plan-du-site.controller';
 
 describe('PlanDuSiteController', () => {
   const prisma = {
-    race: { findMany: jest.fn() },
-    horse: { findMany: jest.fn() },
-    jockey: { findMany: jest.fn() },
-    trainer: { findMany: jest.fn() },
+    race: { findMany: vi.fn() },
+    horse: { findMany: vi.fn() },
+    jockey: { findMany: vi.fn() },
+    trainer: { findMany: vi.fn() },
   };
   const controleur = new PlanDuSiteController(prisma as never);
 
@@ -29,8 +29,11 @@ describe('PlanDuSiteController', () => {
 
   it('exclut les courses annulées et plafonne chaque liste', async () => {
     await controleur.plan();
-    const requete = prisma.race.findMany.mock.calls[0][0];
-    expect(requete.where).toEqual({
+    type Requete = { where?: unknown; take: number; select: object };
+    const premiereRequete = (m: {
+      findMany: { mock: { calls: unknown[][] } };
+    }) => m.findMany.mock.calls[0]?.[0] as Requete;
+    expect(premiereRequete(prisma.race).where).toEqual({
       status: { notIn: ['cancelled', 'canceled'] },
     });
     for (const m of [
@@ -39,10 +42,8 @@ describe('PlanDuSiteController', () => {
       prisma.jockey,
       prisma.trainer,
     ]) {
-      expect(m.findMany.mock.calls[0][0].take).toBe(PLAFOND);
-      expect(Object.keys(m.findMany.mock.calls[0][0].select)).not.toContain(
-        'email',
-      );
+      expect(premiereRequete(m).take).toBe(PLAFOND);
+      expect(Object.keys(premiereRequete(m).select)).not.toContain('email');
     }
   });
 });
