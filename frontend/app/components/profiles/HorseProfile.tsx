@@ -1,6 +1,6 @@
 import { User, Trophy, Calendar } from 'lucide-react';
 
-interface HorseData {
+export interface HorseData {
   id: string;
   name: string;
   birth_date: string;
@@ -55,7 +55,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
             </div>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-green-600">{raceCount}</div>
+            <div className="text-2xl font-bold text-green-700">{raceCount}</div>
             <div className="text-gray-600">Courses</div>
           </div>
         </div>
@@ -121,7 +121,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
                   <p className="text-gray-600">{horse.owner.full_name}</p>
                 </div>
                 <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <User className="w-5 h-5 text-green-600" />
+                  <User className="w-5 h-5 text-green-700" />
                 </div>
               </div>
             )}
@@ -146,11 +146,11 @@ export function HorseProfile({ horse }: HorseProfileProps) {
           <h2 className="text-2xl font-semibold text-gray-900 mb-4">Statistiques</h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-3xl font-bold text-green-600">{raceCount}</div>
+              <div className="text-3xl font-bold text-green-700">{raceCount}</div>
               <div className="text-green-700">Courses</div>
             </div>
             <div className="text-center p-4 bg-yellow-50 rounded-lg">
-              <div className="text-3xl font-bold text-yellow-600">{totalPrizes.toLocaleString('fr-FR')} DT</div>
+              <div className="text-3xl font-bold text-amber-700">{totalPrizes.toLocaleString('fr-FR')} DT</div>
               <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export function HorseProfile({ horse }: HorseProfileProps) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-semibold text-green-600">{inscription.race?.prize?.toLocaleString('fr-FR')} DT</div>
+                  <div className="font-semibold text-green-700">{inscription.race?.prize?.toLocaleString('fr-FR')} DT</div>
                   <div className="text-gray-500">Prix</div>
                 </div>
               </div>

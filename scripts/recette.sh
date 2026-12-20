@@ -45,6 +45,11 @@ controle "Fiche course (HTML)" 200 "$(req "$URL/races/$COURSE")"
 controle "Fiche course : nom réel affiché" oui "$(contient 'TEST Prix Un')"
 controle "Même course côté API" 200 "$(req "$URL/api/courses/$COURSE")"
 controle "API : même nom" oui "$(contient 'TEST Prix Un')"
+# Mêmes chevaux en HTML et dans l'API (partants et arrivée).
+CHEVAUX_API=$(grep -o '"horse":{"id":"[^"]*","name":"[^"]*"' "$TMP/corps" | sed 's/.*"name":"//; s/"$//' | sort -u)
+req "$URL/races/$COURSE" >/dev/null
+MANQUANTS=$(printf '%s\n' "$CHEVAUX_API" | while IFS= read -r nom; do [ -n "$nom" ] && ! grep -qF "$nom" "$TMP/corps" && echo "$nom"; done | grep -c .)
+controle "Fiche course : chevaux de l'API tous affichés ($(printf '%s\n' "$CHEVAUX_API" | grep -c .))" 0 "$MANQUANTS"
 controle "Course absente" 404 "$(req "$URL/races/$ABSENT")"
 controle "Liste des courses" 200 "$(req "$URL/courses")"
 controle "Liste : course réelle affichée" oui "$(contient 'TEST Prix Un')"
@@ -64,6 +69,9 @@ controle "Page de démonstration retirée (/profile)" 404 "$(req "$URL/profile")
 controle "Page 404 en français" oui "$(contient 'Page introuvable')"
 controle "Mentions légales sans identifiant inventé" non "$(req "$URL/mentions-legales" >/dev/null; contient '1888')"
 controle "Fiche cheval" 200 "$(req "$URL/horse/$CHEVAL")"
+controle "Fiche cheval : titre propre" oui "$(contient '<title>TEST Alpha | Tunisia Jockey Club</title>')"
+controle "Fiche cheval absente" 404 "$(req "$URL/horse/$ABSENT")"
+controle "Fiche cheval absente : message clair" oui "$(contient 'Cheval introuvable')"
 controle "Fiche jockey" 200 "$(req "$URL/jockey/$JOCKEY")"
 controle "Fiche jockey sans e-mail" non "$(contient '@')"
 controle "API profil jockey sans e-mail" non "$(req "$URL/api/profils/jockeys/$JOCKEY" >/dev/null; contient '@')"
@@ -83,6 +91,8 @@ controle "API des fiches sans session" 401 "$(req "$URL/api/admin/referentiels/c
 # Membre
 controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
 controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
+controle "Membre : son propre compte" oui "$(req -b "$TMP/membre" "$URL/api/auth/moi" >/dev/null; contient 'membre.test@example.invalid')"
+controle "Membre : aucune donnée d'un autre compte" non "$(contient 'admin.test@example.invalid')"
 controle "Membre : ratings refusés" 403 "$(req -b "$TMP/membre" "$URL/api/ratings/list")"
 controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
 controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"

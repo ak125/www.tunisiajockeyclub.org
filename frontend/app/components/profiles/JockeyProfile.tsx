@@ -15,7 +15,7 @@ interface JockeyInscription {
   };
 }
 
-interface JockeyData {
+export interface JockeyData {
   id: string;
   full_name: string;
   license_number: string;
@@ -87,11 +87,11 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
               <div className="text-blue-700">Courses</div>
             </div>
             <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-3xl font-bold text-green-600">{uniqueHorses}</div>
+              <div className="text-3xl font-bold text-green-700">{uniqueHorses}</div>
               <div className="text-green-700">Chevaux Montés</div>
             </div>
             <div className="col-span-2 text-center p-4 bg-yellow-50 rounded-lg">
-              <div className="text-3xl font-bold text-yellow-600">{totalPrizes.toLocaleString('fr-FR')} DT</div>
+              <div className="text-3xl font-bold text-amber-700">{totalPrizes.toLocaleString('fr-FR')} DT</div>
               <div className="text-yellow-700">Dotations des courses disputées</div>
             </div>
           </div>
@@ -119,7 +119,7 @@ export function JockeyProfile({ jockey }: JockeyProfileProps) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-semibold text-green-600">{inscription.race?.prize?.toLocaleString('fr-FR')} DT</div>
+                  <div className="font-semibold text-green-700">{inscription.race?.prize?.toLocaleString('fr-FR')} DT</div>
                   <div className="text-gray-500">Prix</div>
                 </div>
               </div>

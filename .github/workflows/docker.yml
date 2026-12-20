@@ -100,6 +100,22 @@ jobs:
           # Route d'administration : refusée sans session (étape 07).
           verifier /api/dashboard/resume-admin 401
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Parcours navigateur (accessibilité, clavier, mobile)
+        run: |
+          set -eu
+          npm ci --no-audit --no-fund
+          cd frontend
+          npx playwright install --with-deps chromium
+          # Pages publiques sur les données fictives : axe (aucune violation
+          # grave ou critique), aucun débordement à 390 et 1280 px, aucune
+          # erreur JavaScript, menu mobile et tableau utilisables au clavier.
+          E2E_URL=http://127.0.0.1:3000 npm run e2e
+
       - name: Sauvegarde, vérification de restauration et supervision
         run: |
           set -eu

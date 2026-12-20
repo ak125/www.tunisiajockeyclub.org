@@ -14,9 +14,13 @@ Premier parcours converti : **la fiche d'une course** (`/races/:id`).
 
 ## Où
 
-- `frontend/app/server/courses/fiche-course.server.ts` : erreurs nommées
-  (`SaisieInvalide`, `CourseIntrouvable`, `AccesRefuse`, `DelaiDepasse`,
-  `SourceIndisponible`, `ReponseIncoherente`), délai, reprises, pilote Convex.
+- `frontend/app/server/lecture/lecture-api.server.ts` : politique commune à
+  toutes les lectures publiques. Erreurs nommées (`SaisieInvalide`,
+  `Introuvable`, `AccesRefuse`, `DelaiDepasse`, `SourceIndisponible`,
+  `ReponseIncoherente`), délai, reprises, et `issuePourPage` qui ramène
+  chaque lecture à trois issues (ok, introuvable, indisponible).
+- `frontend/app/server/courses/fiche-course.server.ts` : conversion de la
+  fiche course et pilote Convex, sur cette politique.
 - `frontend/app/server/courses/fiche-course.server.test.ts` : succès, absence,
   identifiant invalide, panne, délai annulé, récupération, réponse incohérente,
   pilote Convex.
@@ -26,6 +30,18 @@ Premier parcours converti : **la fiche d'une course** (`/races/:id`).
 - `backend/src/security/security.module.ts` : le limiteur « auth »
   (5 par 15 min) ne compte plus que les POST de connexion. Les autres limites
   (10/s, 100/min, 1000/15 min) s'appliquent toujours à tout.
+
+## Extension aux fiches publiques
+
+Les fiches cheval, jockey et entraîneur (`/horse/:id`, `/jockey/:id`,
+`/trainer/:id`) suivent la même politique (`server/profils/profils.server.ts`
+et ses tests) : réponse de l'API vérifiée, 404 « introuvable » avec un message
+propre, 503 « momentanément indisponible » avec « Réessayer » (composants
+communs `components/etat/EtatsLecture.tsx`). Avant, une panne levait une
+erreur générique, et une réponse mal formée pouvait faire planter la page.
+
+Vérifié dans la pile Docker : base arrêtée, les trois fiches et la fiche
+course répondent 503 avec le message ; base rétablie, 200.
 
 ## Règles pour la suite
 

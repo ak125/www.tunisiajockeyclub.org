@@ -142,9 +142,6 @@ module.exports = {
             fontFamily: {
                 'sans': ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
                 'mono': ['SF Mono', 'Monaco', 'Cascadia Code', 'monospace'],
-                // Conservation existante
-                'serif': ['Playfair Display', 'serif'],
-                'display': ['Cinzel', 'serif']
             },
 
             fontSize: {
