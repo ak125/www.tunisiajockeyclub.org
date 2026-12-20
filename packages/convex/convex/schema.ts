@@ -184,6 +184,7 @@ export default defineSchema({
   decisionsResultat: defineTable({
     courseId: v.id("courses"),
     type: v.union(
+      v.literal("arrivee"),
       v.literal("officialisation"),
       v.literal("reclamation"),
       v.literal("correction"),

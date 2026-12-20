@@ -126,7 +126,7 @@ describe("arrivée", () => {
       ],
     });
     const decisions = await t.run((c) => c.db.query("decisionsResultat").collect());
-    expect(decisions.map((d) => d.type)).toEqual(["officialisation", "correction"]);
+    expect(decisions.map((d) => d.type)).toEqual(["arrivee", "officialisation", "correction"]);
     const premier = await t.run((c) => c.db.get(partants[0]!));
     expect(premier?.placeOfficielle).toBeUndefined();
   });
