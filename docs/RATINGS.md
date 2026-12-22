@@ -1,81 +1,104 @@
-# Ratings
+# Valeur handicap (ratings)
 
-Décisions de Fafa du 22/12/2026 :
+Décisions de Fafa (22/12/2026) :
 
-1. Le rating d'un cheval est **calculé par une formule**, pas saisi.
-2. La formule est **celle de l'ancien site** (`ifha-rating-simple.service.ts`),
-   reprise à l'identique dans `packages/convex/convex/lib/calculRating.ts`.
-3. Le rating est **publié aussitôt** après l'officialisation, sans relecture.
+1. la valeur d'un cheval est **calculée**, pas saisie ;
+2. elle est **publiée dès l'officialisation**, sans relecture ;
+3. la formule de l'ancien site, d'abord reprise, est **remplacée** par une
+   méthode appuyée sur une source officielle (voir « Pourquoi pas l'ancienne
+   formule »).
 
-## Quand
+## Source
 
-Dans la même transaction Convex que `courses.officialiser` ou
-`courses.corrigerResultat` : tout est écrit, ou rien. Chaque cheval classé
-(statut « couru » avec une place officielle) reçoit un rating ; un non-partant,
-un non classé ou un disqualifié n'en reçoit pas.
+France Galop, *Guide des handicaps 2026*, p. 5 et 6 :
+<https://www.france-galop.com/sites/default/files/2026-03/france_galop_guide-des-handicaps_2026_hd.pdf>
 
-Une correction remplace le rating calculé pour cette course. Si le cheval a
-déjà un rating plus récent (correction d'une ancienne course), le nouveau
-calcul est gardé dans l'historique mais ne remplace pas le rating courant.
+- la valeur s'exprime **en kilos** ;
+- chaque performance reçoit une **valeur course** qui tient compte des
+  **poids portés** et des **écarts à l'arrivée** ;
+- une longueur vaut 1 kg à 2 000 m en bon terrain, puis le barème suit la
+  distance (ci-dessous) ;
+- un cheval est généralement qualifié après **3 performances** (même règle
+  à la BHA britannique : <https://www.britishhorseracing.com/regulation/guide-to-handicapping/>).
 
-## Formule (ancien site)
+| Plat | kg par longueur | Obstacle | kg par longueur |
+|---|---|---|---|
+| 1 000 à 1 200 m | 2 | jusqu'à 3 800 m | 0,5 (1 kg pour 2 L) |
+| 1 300 à 1 550 m | 1,5 | 3 900 à 4 400 m | 1 kg pour 3,5 L |
+| 1 600 à 2 000 m | 1 | 4 500 m et plus | 1 kg pour 5 L |
+| 2 100 à 2 400 m | 1 kg pour 1,5 L | | |
+| 2 500 à 3 000 m | 1 kg pour 2 L | | |
+| 3 100 m et plus | 1 kg pour 2,5 L | | |
 
-Sur les 5 dernières courses officielles où le cheval est classé :
+Les distances entre deux tranches (1 250 m par exemple) prennent la tranche
+la plus proche ; en dessous de 1 000 m, 2 kg.
 
-| Élément | Règle |
-|---|---|
-| Points par place | 1er 100, 2e 85, 3e 75, 4e 65, 5e 60, ensuite 60 − 2 × (place − 5), au moins 30 |
-| Écart au gagnant | − 2 points par longueur, au plus − 20 |
-| Poids des courses | 1 pour la plus récente, − 0,1 par course, au moins 0,5 (moyenne pondérée) |
-| Poids porté | − 2 points par kilo au-dessus de 55 kg (moyenne ; poids inconnu = 55 kg) |
-| Terrain | + 2 si plus de 2 états de terrain différents |
-| Classe | + 5 si une course « group », sinon + 3 si une course « listed » |
-| Conversions | France et Émirats × 0,9 ; Royaume-Uni × 1,98 ; IFHA × 0,85 |
-| Arrondi | au dixième |
-| Confiance | 50 + 6 par course (au plus + 30), − 15 si le rating dépasse 100 ou passe sous 30, entre 20 et 95 |
+## Calcul (`packages/convex/convex/lib/calculRating.ts`)
 
-Tous ces nombres sont dans `BAREME_ANCIEN_SITE`. Ils n'ont jamais été validés
-par le club : la fiche publique le dit. Pour les corriger, on change ce barème
-et sa version (`VERSION_ANCIEN_SITE`), enregistrée avec chaque rating.
+À l'officialisation ou à la correction d'une course, dans la même
+transaction Convex :
 
-## Ce qui est enregistré
+1. **Écarts.** L'écart saisi en toutes lettres est l'écart au cheval classé
+   juste avant (usage français). Il est lu en longueurs à la saisie
+   (`lib/ecarts.ts`) : nez 0,05 ; courte tête 0,1 ; tête 0,2 ; courte
+   encolure 0,25 ; encolure 0,3 ; « 1 L ½ » 1,5… Un texte illisible est
+   refusé. « Loin » ou « distancé » est accepté sans mesure.
+2. **Performance brute** de chaque cheval classé = poids porté − écart
+   cumulé au gagnant × kg par longueur. Porter plus lourd à écart égal
+   donne donc une valeur plus haute.
+3. **Niveau de la course** (choix de ce module, le guide ne le précise pas) :
+   la médiane, sur les chevaux qui avaient déjà une valeur publiée, de
+   (valeur avant la course − performance brute). Sans aucun cheval de
+   référence, le niveau est 0 : le gagnant reçoit le poids qu'il a porté.
+4. **Valeur course** = performance brute + niveau, au demi-kilo. Elle est
+   enregistrée sur le partant et affichée sur la fiche du cheval.
+5. **Valeur du cheval** (choix de ce module) : rien avant 3 valeurs course,
+   puis la moyenne des 2 meilleures des 3 dernières, au demi-kilo.
 
-Chaque rating garde la formule utilisée, la course qui l'a déclenché, les
-courses retenues, la confiance, les ajustements et les conversions. L'historique
-complet (`ratings.historique`) est réservé aux opérateurs et administrateurs ;
-le public ne voit que le rating courant sur la fiche du cheval.
+Pas de valeur course pour un non-partant, un non classé, un disqualifié, un
+cheval sans poids connu, ni pour les chevaux classés après un écart non
+mesuré : on ne devine pas.
 
-L'API NestJS des ratings (`/api/rating/*`, `/api/ratings/*`) est retirée.
+Une correction recalcule la course. Un cheval qui n'a plus 3 valeurs course
+perd la valeur issue de cette course. Si le cheval a déjà une valeur plus
+récente (correction d'une ancienne course), le nouveau calcul est gardé dans
+l'historique mais ne la remplace pas.
 
-## Vérification de la reprise
+Tous les nombres sont dans `BAREME` ; chaque valeur enregistre la version du
+barème (`kg-france-galop-2026-v1`) et les valeurs course qui la fondent.
 
-Le 22/12/2026, les fonctions de calcul de l'ancien service (extraites telles
-quelles de l'historique Git) et `calculerRating` ont été comparées sur
-100 000 cas tirés au hasard (1 à 5 courses, places 1 à 20, écarts, poids,
-terrains et catégories variés) : **0 écart** sur le rating, la confiance et
-les quatre conversions. Le même banc, avec une seule règle modifiée, trouve
-des écarts dans 89 % des cas : il détecte bien une différence.
+## Ce qui reste à valider par le club
 
-Différences voulues avec l'ancien site :
+- le barème lui-même (adopter celui de France Galop, ou fournir le sien) ;
+- les petits écarts (nez, tête, encolure), repris de l'usage britannique et
+  français ;
+- le niveau d'une course sans cheval de référence (poids porté du gagnant) ;
+- la valeur du cheval (moyenne des 2 meilleures des 3 dernières) : à
+  France Galop, une commission de 3 ou 5 handicapeurs décide ;
+- le terrain : le barème vaut en bon terrain ; aucune correction n'est faite ;
+- les remises de poids des apprentis : France Galop ne les compte pas ; le
+  site ne les enregistre pas encore.
 
-- seules les courses **officielles** où le cheval est **classé** comptent.
-  L'ancien service prenait les 5 derniers résultats, même provisoires, et un
-  résultat sans place y valait 85 points ;
-- le rating est enregistré arrondi au dixième, la valeur que l'ancien site
-  affichait (il gardait en base la valeur non arrondie).
+## Pourquoi pas l'ancienne formule
 
-## Limites de la formule (sur le fond)
+L'ancienne formule (`ifha-rating-simple.service.ts`) a d'abord été reprise et
+vérifiée : 0 écart sur 100 000 cas tirés au hasard. Mais sur le fond elle
+était fausse : points par place sans lien avec les adversaires, poids porté
+compté à l'envers (− 2 points par kilo), distance ignorée, bonus de terrain
+sans fondement, conversions IFHA (× 0,85), France (× 0,9) et Royaume-Uni
+(× 1,98) sans aucune source. Les conversions sont retirées : aucune table
+officielle n'a été trouvée pour les justifier.
 
-Reprise fidèle ne veut pas dire juste. À faire valider ou remplacer par le club :
+## Données de l'ancien site
 
-- **pas une échelle de handicap** : les points dépendent de la place, pas de
-  la valeur des adversaires ; gagner 5 petites courses donne 100 ;
-- **poids porté à l'envers** : porter plus lourd fait baisser le rating, alors
-  qu'en handicap un cheval qui gagne chargé est jugé meilleur ;
-- **distance ignorée** : une longueur vaut 2 points quelle que soit la
-  distance ;
-- **bonus de terrain** sans fondement de handicap (+ 2 pour la diversité) ;
-- **conversions arbitraires** : × 0,85 pour l'IFHA et × 0,9 pour la France
-  ne viennent d'aucune table officielle ; le × 1,98 du Royaume-Uni (0,9 × 2,2,
-  comme une conversion de kilos en livres) donne des valeurs hors de l'échelle
-  britannique.
+`lengths_behind` n'est pas repris à l'import : on ne sait pas s'il mesure
+l'écart au gagnant ou au cheval précédent, et la sauvegarde contient des
+valeurs incohérentes (un 6e à 1 L derrière un 5e à 6 L). Les anciennes
+courses importées n'ont donc pas de valeur course.
+
+## Accès
+
+L'historique complet (`ratings.historique`, avec les calculs non publiés)
+est réservé aux opérateurs et administrateurs. Le public voit la valeur
+publiée et les valeurs course sur la fiche du cheval. L'API NestJS des
+ratings est retirée.

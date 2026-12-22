@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { exigerRole } from "./lib/acces";
 import { calculerApresCourse } from "./ratings";
+import { lireEcart } from "./lib/ecarts";
 import { verifierDate, verifierEntier, verifierHeure } from "./lib/formats";
 import { piste, statutPartant } from "./schema";
 
@@ -256,6 +257,21 @@ const ligneArrivee = v.object({
 });
 
 /**
+ * Écart au cheval classé juste avant, en centièmes de longueur, lu dans le
+ * texte saisi (« 1 L ½ », « courte tête »). Un texte illisible est refusé :
+ * il servirait au calcul des valeurs. « Loin » est accepté, sans mesure.
+ */
+function ecartMesure(l: { ecartTexte?: string; ecartCentiemesLongueur?: number }): number | undefined {
+  if (l.ecartTexte === undefined || l.ecartTexte.trim() === "") {
+    if (l.ecartCentiemesLongueur !== undefined) verifierEntier(l.ecartCentiemesLongueur, "ecartCentiemesLongueur");
+    return l.ecartCentiemesLongueur;
+  }
+  const lu = lireEcart(l.ecartTexte);
+  if (lu === "illisible") throw new ConvexError({ code: "ECART_ILLISIBLE", texte: l.ecartTexte });
+  return lu === "non_mesure" ? undefined : lu.centiemes;
+}
+
+/**
  * Enregistre l'arrivée d'une course, tous partants à la fois. Les places
  * doivent former un classement cohérent : 1, 2, 3… avec ex æquo possibles
  * (1, 1, 3). Un non-partant n'a pas de place. Rien n'est écrit si une règle
@@ -284,7 +300,7 @@ export const enregistrerArrivee = mutation({
         placeOfficielle: l.statut === "couru" ? l.placeArrivee : undefined,
         tempsMs: l.tempsMs,
         ecartTexte: l.ecartTexte,
-        ecartCentiemesLongueur: l.ecartCentiemesLongueur,
+        ecartCentiemesLongueur: ecartMesure(l),
         motif: l.motif,
       });
     }
@@ -376,6 +392,9 @@ export const corrigerResultat = mutation({
         placeArrivee: l.placeArrivee,
         exAequo: l.placeArrivee !== undefined && (places.get(l.placeArrivee) ?? 0) > 1,
         placeOfficielle: l.statut === "couru" ? l.placeArrivee : undefined,
+        tempsMs: l.tempsMs,
+        ecartTexte: l.ecartTexte,
+        ecartCentiemesLongueur: ecartMesure(l),
         motif: l.motif,
       });
     }

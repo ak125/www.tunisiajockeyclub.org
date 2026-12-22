@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { exigerRole } from "./lib/acces";
-import { calculerRating, VERSION_ANCIEN_SITE, type Performance } from "./lib/calculRating";
+import { valeurCheval, valeursCourse, VERSION_BAREME } from "./lib/calculRating";
 import { verifierDate, verifierEntier } from "./lib/formats";
 
 /** Participations lues par cheval pour retrouver ses 5 dernières courses officielles. */
@@ -97,48 +97,45 @@ export const historique = query({
   },
 });
 
-/** Dernières courses officielles où le cheval a été classé, de la plus récente à la plus ancienne. */
-async function performancesOfficielles(ctx: MutationCtx, chevalId: Id<"chevaux">) {
+/** Valeur publiée (approuvée) du cheval à la veille d'une date, en centièmes de kilo. */
+async function valeurAvant(ctx: MutationCtx, chevalId: Id<"chevaux">, date: string): Promise<number | null> {
+  const anciens = await ctx.db
+    .query("ratings")
+    .withIndex("par_cheval_dateEffet", (q) => q.eq("chevalId", chevalId).lt("dateEffet", date))
+    .order("desc")
+    .take(20);
+  // « remplacé » : publié puis remplacé ; « calculé » ou « enregistré » : jamais publié.
+  return anciens.find((r) => r.approuveLe !== undefined)?.valeurCentiemes ?? null;
+}
+
+/** Valeurs course du cheval, de la plus récente à la plus ancienne. */
+async function valeursDuCheval(ctx: MutationCtx, chevalId: Id<"chevaux">) {
   const participations = await ctx.db
     .query("partants")
     .withIndex("par_cheval", (q) => q.eq("chevalId", chevalId))
     .order("desc")
     .take(PARTICIPATIONS_LUES);
-  const reunions = new Map<Id<"reunions">, Doc<"reunions"> | null>();
-  const lignes: { date: string; numero: number; perf: Performance; courseId: Id<"courses"> }[] = [];
+  const lignes: { date: string; numero: number; courseId: Id<"courses">; valeur: number }[] = [];
   for (const p of participations) {
-    if (p.statut !== "couru" || p.placeOfficielle === undefined) continue;
+    if (p.valeurCourseCentiemes === undefined) continue;
     const course = await ctx.db.get(p.courseId);
     if (course === null || course.statut !== "officielle") continue;
-    if (!reunions.has(course.reunionId)) reunions.set(course.reunionId, await ctx.db.get(course.reunionId));
-    const reunion = reunions.get(course.reunionId) ?? null;
-    lignes.push({
-      date: course.date ?? reunion?.date ?? "",
-      numero: course.numero,
-      courseId: course._id,
-      perf: {
-        place: p.placeOfficielle,
-        ecartCentiemesLongueur: p.ecartCentiemesLongueur ?? null,
-        poidsG: p.poidsG ?? null,
-        etatTerrain: reunion?.etatTerrain ?? null,
-        categorie: course.categorie ?? null,
-      },
-    });
+    lignes.push({ date: course.date ?? "", numero: course.numero, courseId: course._id, valeur: p.valeurCourseCentiemes });
   }
-  lignes.sort((a, b) => b.date.localeCompare(a.date) || b.numero - a.numero);
-  return lignes;
+  return lignes.sort((a, b) => b.date.localeCompare(a.date) || b.numero - a.numero);
 }
 
 /**
- * Après l'officialisation ou la correction d'une course, calcule le rating de
- * chaque cheval classé avec la formule de l'ancien site et le publie aussitôt
- * (décision de Fafa du 22/12/2026 : pas de relecture). La personne qui
- * officialise est notée comme approbatrice. Un calcul précédent pour la même
- * course est remplacé ; un cheval déclassé par une correction est recalculé
- * sur ses autres courses, ou perd son rating s'il n'en a pas d'autre.
- * Exception : si le cheval a déjà un rating plus récent
- * (correction d'une ancienne course), le nouveau calcul reste « calculé » et
- * ne remplace pas le rating courant.
+ * Après l'officialisation ou la correction d'une course :
+ * 1. calcule la valeur course de chaque cheval classé (docs/RATINGS.md) et
+ *    l'enregistre sur son partant ;
+ * 2. recalcule la valeur de chaque cheval concerné et la publie aussitôt
+ *    (décision de Fafa du 22/12/2026 : pas de relecture). La personne qui
+ *    officialise est notée comme approbatrice.
+ * Une correction remplace les calculs de la course ; un cheval qui n'a plus
+ * assez de valeurs course perd la valeur issue de cette course. Si le cheval
+ * a déjà une valeur plus récente (correction d'une ancienne course), le
+ * nouveau calcul reste « calculé » et ne la remplace pas.
  * Appelé dans la même transaction que l'officialisation : tout ou rien.
  */
 export async function calculerApresCourse(
@@ -152,7 +149,24 @@ export async function calculerApresCourse(
     .take(40);
   const dateEffet = course.date ?? (await ctx.db.get(course.reunionId))?.date;
   if (dateEffet === undefined) return 0;
-  let calcules = 0;
+
+  const lignes = [];
+  for (const p of partants) {
+    lignes.push({
+      cle: p._id,
+      place: p.statut === "couru" ? (p.placeOfficielle ?? null) : null,
+      ecartCentiemes: p.ecartCentiemesLongueur ?? null,
+      poidsG: p.poidsG ?? null,
+      valeurAvantCentiemes: await valeurAvant(ctx, p.chevalId, dateEffet),
+    });
+  }
+  const valeurs = valeursCourse(lignes, course.distanceM, course.piste ?? "plat");
+  for (const p of partants) {
+    const valeur = valeurs.get(p._id);
+    if (valeur !== p.valeurCourseCentiemes) await ctx.db.patch(p._id, { valeurCourseCentiemes: valeur });
+  }
+
+  let publies = 0;
   for (const p of partants) {
     const cheval = await ctx.db.get(p.chevalId);
     if (cheval === null) continue;
@@ -162,18 +176,14 @@ export async function calculerApresCourse(
         .withIndex("par_cheval_dateEffet", (q) => q.eq("chevalId", p.chevalId).eq("dateEffet", dateEffet))
         .take(20)
     ).filter((r) => r.statut !== "remplace" && r.entrees?.courseId === course._id);
-    const classe = p.statut === "couru" && p.placeOfficielle !== undefined;
-    // Ni classé ni rating issu de cette course : rien à faire.
-    if (!classe && anciens.length === 0) continue;
-    // Les anciens calculs de cette course sont retirés ; le rating courant
-    // l'est plus bas, par rendreCourant ou faute de nouveau calcul.
+    // Ni valeur course ni valeur issue de cette course : rien à faire.
+    if (!valeurs.has(p._id) && anciens.length === 0) continue;
     for (const r of anciens) {
       if (r._id !== cheval.ratingCourantId) await ctx.db.patch(r._id, { statut: "remplace" });
     }
-    const lignes = await performancesOfficielles(ctx, p.chevalId);
-    const resultat = calculerRating(lignes.map((l) => l.perf));
-    if (resultat === null) {
-      // Déclassé (correction) sans autre course classée : plus de rating.
+    const historique = await valeursDuCheval(ctx, p.chevalId);
+    const valeur = valeurCheval(historique.map((h) => h.valeur));
+    if (valeur === null) {
       if (anciens.some((r) => r._id === cheval.ratingCourantId)) {
         await ctx.db.patch(cheval.ratingCourantId!, { statut: "remplace" });
         await ctx.db.patch(cheval._id, { ratingCourantId: undefined });
@@ -182,22 +192,21 @@ export async function calculerApresCourse(
     }
     const ratingId = await ctx.db.insert("ratings", {
       chevalId: p.chevalId,
-      valeurCentiemes: resultat.valeurCentiemes,
+      valeurCentiemes: valeur,
       dateEffet,
       statut: "calcule",
       auteurProfilId,
       entrees: {
-        formule: VERSION_ANCIEN_SITE,
+        bareme: VERSION_BAREME,
         courseId: course._id,
-        coursesRetenues: lignes.slice(0, resultat.coursesAnalysees).map((l) => l.courseId),
-        confiance: resultat.confiance,
-        ajustementsCentiemes: resultat.ajustementsCentiemes,
-        conversionsCentiemes: resultat.conversionsCentiemes,
+        valeursCourse: historique.slice(0, 3).map((h) => ({ courseId: h.courseId, valeurCentiemes: h.valeur })),
       },
     });
     const rating = (await ctx.db.get(ratingId))!;
-    if ((await precedentPlusRecent(ctx, rating)) === null) await rendreCourant(ctx, rating, auteurProfilId);
-    calcules += 1;
+    if ((await precedentPlusRecent(ctx, rating)) === null) {
+      await rendreCourant(ctx, rating, auteurProfilId);
+      publies += 1;
+    }
   }
-  return calcules;
+  return publies;
 }

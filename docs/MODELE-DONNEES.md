@@ -18,7 +18,7 @@ référence : rien dans l'application ne lit encore Convex.
 | `convex/lib/formats.ts` | Dates `AAAA-MM-JJ`, heures `HH:MM`, entiers (grammes, mètres, millimes, ms) |
 | `convex/courses.ts` | Réunions, courses, partants, arrivée, officialisation, correction tracée |
 | `convex/chevaux.ts` | Recherche sans accents, fiche, création |
-| `convex/ratings.ts`, `convex/lib/calculRating.ts` | Calcul à l'officialisation (formule de l'ancien site), publication, approbation atomique, historique réservé |
+| `convex/ratings.ts`, `convex/lib/calculRating.ts` | Calcul à l'officialisation (barème France Galop), publication, approbation atomique, historique réservé |
 | `convex/importation.ts` | Import rejouable de l'ancienne base, par lots |
 | `scripts/importer-sauvegarde.mjs` | Lance l'import vers un déploiement et écrit un rapport |
 
@@ -117,7 +117,7 @@ PostgreSQL ni Redis. Tous les domaines passent dans Convex, dans cet ordre
 | M1 | Comptes, sessions, droits | Convex Auth (mot de passe), profils et rôles, journal des comptes, limite des tentatives. **Fait côté Convex** (`docs/COMPTES.md`) ; l'interface bascule avec M2 |
 | M2 | Outils d'administration | Saisie des courses, partants et arrivées avec historique ; fiches chevaux, personnes et hippodromes ; gestion des comptes |
 | M3 | Pages publiques | Accueil, courses, fiches, plan du site |
-| M4 | Ratings | Formule de l'ancien site calculée à l'officialisation et publiée aussitôt (`docs/RATINGS.md`) ; API NestJS retirée |
+| M4 | Ratings | Valeur handicap en kilos (barème France Galop) calculée à l'officialisation et publiée aussitôt (`docs/RATINGS.md`) ; API NestJS retirée |
 | M5 | Retrait | NestJS, Prisma, PostgreSQL et Redis retirés ; CI et recette sur Convex |
 | M6 | Mise en ligne | Export planifié et restauration testée, déploiement de production, import unique des données réelles |
 

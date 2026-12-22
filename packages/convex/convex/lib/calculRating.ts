@@ -1,120 +1,123 @@
 /**
- * Calcul du rating d'un cheval, repris à l'identique de l'ancien site
- * (backend/src/rating/ifha-rating-simple.service.ts), sur décision de Fafa
- * du 22/12/2026. Ses règles n'ont jamais été validées par le club : tous les
- * nombres sont réunis dans BAREME_ANCIEN_SITE, pour être corrigés en un
- * seul endroit quand le club fournira les siens.
+ * Valeur handicap d'un cheval, en kilos, selon la méthode décrite par France
+ * Galop dans son Guide des handicaps 2026 : chaque performance reçoit une
+ * « valeur course » qui tient compte du poids porté et des écarts à
+ * l'arrivée, convertis en kilos selon la distance. Remplace la formule de
+ * l'ancien site (décision de Fafa du 22/12/2026), dont les points par place
+ * et les conversions n'avaient aucune source.
+ *
+ * Source du barème : France Galop, Guide des handicaps 2026, p. 6
+ * https://www.france-galop.com/sites/default/files/2026-03/france_galop_guide-des-handicaps_2026_hd.pdf
+ *
+ * Le guide ne fixe ni le choix du niveau de la course, ni le passage des
+ * valeurs course à la valeur du cheval : ces deux règles sont des choix de
+ * ce module, réunis dans BAREME et décrits dans docs/RATINGS.md, à faire
+ * valider par le club.
  */
 
-export const VERSION_ANCIEN_SITE = "ancien-site-v1";
+export const VERSION_BAREME = "kg-france-galop-2026-v1";
 
-export const BAREME_ANCIEN_SITE = {
-  /** Courses officielles prises en compte, les plus récentes. */
-  coursesRetenues: 5,
-  /** Points selon la place : 1re, 2e, 3e. */
-  pointsPodium: [100, 85, 75],
-  /** 4e et 5e : 65 − 5 × (place − 4). */
-  points4e: 65,
-  pasApres4e: 5,
-  /** Au-delà : 60 − 2 × (place − 5), au moins 30. */
-  points6eBase: 60,
-  pasApres5e: 2,
-  pointsMinimum: 30,
-  /** Retrait par longueur d'écart au gagnant, plafonné. */
-  retraitParLongueur: 2,
-  retraitMaximum: 20,
-  /** Poids des courses : 1 pour la plus récente, −0,1 par course, au moins 0,5. */
-  poidsPlusRecente: 1,
-  pasPoids: 0.1,
-  poidsMinimum: 0.5,
-  /** Rating sans aucune course comptée (jamais atteint : il en faut une). */
-  ratingParDefaut: 50,
-  /** Poids porté de référence, et points retirés par kilo au-dessus. */
-  poidsReferenceKg: 55,
-  pointsParKg: 2,
-  /** Bonus si plus de 2 états de terrain différents. */
-  bonusTerrains: 2,
-  seuilTerrains: 2,
-  /** Bonus de classe (catégorie contenant « group » ou « listed »). */
-  bonusGroupe: 5,
-  bonusListed: 3,
-  /** Conversions : facteurs multiplicatifs, arrondis au dixième. */
-  conversions: { france: 0.9, royaumeUni: 0.9 * 2.2, emirats: 0.9, ifha: 0.85 },
-  /** Confiance : 50 + 6 par course (au plus +30), −15 si rating > 100 ou < 30, entre 20 et 95. */
-  confiance: { base: 50, parCourse: 6, maxCourses: 30, extremes: 15, haut: 100, bas: 30, min: 20, max: 95 },
+/** Kilos par longueur, jusqu'à une distance (incluse). */
+type Tranche = readonly [jusquAM: number, kgParLongueur: number];
+
+export const BAREME = {
+  plat: [
+    [1250, 2], // 1 000 à 1 200 m : 2 kg par longueur
+    [1575, 1.5], // 1 300 à 1 550 m : 1,5 kg
+    [2050, 1], // 1 600 à 2 000 m : 1 kg (référence : 2 000 m, bon terrain)
+    [2450, 1 / 1.5], // 2 100 à 2 400 m : 1 kg pour 1,5 longueur
+    [3050, 1 / 2], // 2 500 à 3 000 m : 1 kg pour 2 longueurs
+    [Infinity, 1 / 2.5], // 3 100 m et plus : 1 kg pour 2,5 longueurs
+  ] as readonly Tranche[],
+  obstacle: [
+    [3850, 1 / 2], // jusqu'à 3 800 m : 1 kg pour 2 longueurs
+    [4450, 1 / 3.5], // 3 900 à 4 400 m : 1 kg pour 3,5 longueurs
+    [Infinity, 1 / 5], // 4 500 m et plus : 1 kg pour 5 longueurs
+  ] as readonly Tranche[],
+  /** Valeurs arrondies au demi-kilo, comme les valeurs publiées par France Galop. */
+  pasCentiemes: 50,
+  /** France Galop et la BHA : un cheval est généralement qualifié après 3 performances. */
+  performancesMinimum: 3,
+  /** Choix : la valeur du cheval est la moyenne des 2 meilleures de ses 3 dernières valeurs course. */
+  dernieresRetenues: 3,
+  meilleuresRetenues: 2,
 } as const;
 
-export type Bareme = typeof BAREME_ANCIEN_SITE;
+export type Piste = "plat" | "obstacle";
 
-/** Une course officielle courue par le cheval (plus récente en premier). */
-export interface Performance {
-  place: number;
-  /** Écart au gagnant, en centièmes de longueur ; null si inconnu. */
-  ecartCentiemesLongueur: number | null;
-  /** Poids porté en grammes ; null ou 0 : 55 kg retenus, comme l'ancien site. */
+export function kgParLongueur(distanceM: number, piste: Piste): number {
+  const tranches = BAREME[piste];
+  for (const [jusquA, kg] of tranches) if (distanceM <= jusquA) return kg;
+  return tranches[tranches.length - 1]![1];
+}
+
+/** Arrondi au demi-kilo, sans jamais rendre −0. */
+const auPas = (centiemes: number) => Math.round(centiemes / BAREME.pasCentiemes) * BAREME.pasCentiemes + 0;
+
+/** Une ligne de l'arrivée officielle d'une course. */
+export interface LigneArrivee<K> {
+  cle: K;
+  /** Place officielle ; null si non classé (aucune valeur course). */
+  place: number | null;
+  /** Écart au cheval classé juste avant, en centièmes de longueur ; null si non mesuré. */
+  ecartCentiemes: number | null;
   poidsG: number | null;
-  etatTerrain: string | null;
-  categorie: string | null;
+  /** Valeur publiée du cheval avant la course, en centièmes de kilo ; null s'il n'en a pas. */
+  valeurAvantCentiemes: number | null;
 }
 
-/** Arrondi au dixième, comme l'ancien site ; renvoyé en centièmes entiers. */
-const auDixiemeEnCentiemes = (x: number) => Math.round(x * 10) * 10 + 0; // + 0 : jamais de −0
-
-function pointsPlace(place: number, b: Bareme): number {
-  if (place >= 1 && place <= 3) return b.pointsPodium[place - 1]!;
-  if (place <= 5) return b.points4e - (place - 4) * b.pasApres4e;
-  return Math.max(b.pointsMinimum, b.points6eBase - (place - 5) * b.pasApres5e);
+/**
+ * Valeurs course (centièmes de kilo) des chevaux classés.
+ *
+ * 1. Performance brute = poids porté − écart cumulé au gagnant × kg par longueur.
+ * 2. Niveau de la course : la médiane, sur les chevaux qui avaient déjà une
+ *    valeur, de (valeur avant la course − performance brute). Sans aucun
+ *    cheval de référence, le niveau est 0 : le gagnant reçoit le poids qu'il a
+ *    porté.
+ * 3. Valeur course = performance brute + niveau, au demi-kilo.
+ *
+ * Un cheval sans poids connu n'a pas de valeur course. Après un écart non
+ * mesuré (« loin »), plus aucun cheval n'en a : on ne devine pas.
+ */
+export function valeursCourse<K>(lignes: LigneArrivee<K>[], distanceM: number, piste: Piste): Map<K, number> {
+  const kgL = kgParLongueur(distanceM, piste);
+  const classes = lignes.filter((l) => l.place !== null).sort((a, b) => a.place! - b.place!);
+  const brutes: { ligne: LigneArrivee<K>; brute: number }[] = [];
+  let cumul: number | null = 0;
+  let placePrecedente: number | null = null;
+  for (const l of classes) {
+    // Un ex æquo est à la même distance que le cheval qui partage sa place.
+    if (placePrecedente !== null && l.place !== placePrecedente) {
+      cumul = cumul === null || l.ecartCentiemes === null ? null : cumul + l.ecartCentiemes;
+    }
+    placePrecedente = l.place;
+    if (cumul === null || l.poidsG === null || l.poidsG <= 0) continue;
+    // Poids en grammes → centièmes de kilo ; écart en centièmes de longueur × kg par longueur.
+    brutes.push({ ligne: l, brute: l.poidsG / 10 - cumul * kgL });
+  }
+  const ecartsReference = brutes
+    .filter((b) => b.ligne.valeurAvantCentiemes !== null)
+    .map((b) => b.ligne.valeurAvantCentiemes! - b.brute)
+    .sort((a, b) => a - b);
+  const niveau = ecartsReference.length === 0 ? 0 : mediane(ecartsReference);
+  return new Map(brutes.map((b) => [b.ligne.cle, auPas(b.brute + niveau)]));
 }
 
-export function calculerRating(performances: Performance[], b: Bareme = BAREME_ANCIEN_SITE) {
-  const retenues = performances.slice(0, b.coursesRetenues);
-  if (retenues.length === 0) return null;
+function mediane(triees: number[]): number {
+  const m = Math.floor(triees.length / 2);
+  return triees.length % 2 === 1 ? triees[m]! : (triees[m - 1]! + triees[m]!) / 2;
+}
 
-  let total = 0;
-  let poids = 0;
-  retenues.forEach((p, i) => {
-    const poidsCourse = Math.max(b.poidsMinimum, b.poidsPlusRecente - i * b.pasPoids);
-    let points = pointsPlace(p.place, b);
-    const longueurs = (p.ecartCentiemesLongueur ?? 0) / 100;
-    if (longueurs > 0) points -= Math.min(b.retraitMaximum, longueurs * b.retraitParLongueur);
-    total += points * poidsCourse;
-    poids += poidsCourse;
-  });
-  const base = poids > 0 ? total / poids : b.ratingParDefaut;
-
-  const kgMoyen = retenues.reduce((s, p) => s + (p.poidsG ? p.poidsG / 1000 : b.poidsReferenceKg), 0) / retenues.length;
-  const terrains = new Set(retenues.map((p) => p.etatTerrain).filter(Boolean));
-  const categories = retenues.map((p) => (p.categorie ?? "").toLowerCase());
-  const ajustements = {
-    poids: -(kgMoyen - b.poidsReferenceKg) * b.pointsParKg,
-    terrain: terrains.size > b.seuilTerrains ? b.bonusTerrains : 0,
-    classe: categories.some((c) => c.includes("group"))
-      ? b.bonusGroupe
-      : categories.some((c) => c.includes("listed"))
-        ? b.bonusListed
-        : 0,
-  };
-  const rating = base + ajustements.poids + ajustements.terrain + ajustements.classe;
-
-  const c = b.confiance;
-  let confiance = c.base + Math.min(c.maxCourses, retenues.length * c.parCourse);
-  if (rating > c.haut || rating < c.bas) confiance -= c.extremes;
-  confiance = Math.min(c.max, Math.max(c.min, Math.round(confiance)));
-
-  return {
-    valeurCentiemes: auDixiemeEnCentiemes(rating),
-    confiance,
-    coursesAnalysees: retenues.length,
-    ajustementsCentiemes: {
-      poids: auDixiemeEnCentiemes(ajustements.poids),
-      terrain: auDixiemeEnCentiemes(ajustements.terrain),
-      classe: auDixiemeEnCentiemes(ajustements.classe),
-    },
-    conversionsCentiemes: {
-      france: auDixiemeEnCentiemes(rating * b.conversions.france),
-      royaumeUni: auDixiemeEnCentiemes(rating * b.conversions.royaumeUni),
-      emirats: auDixiemeEnCentiemes(rating * b.conversions.emirats),
-      ifha: auDixiemeEnCentiemes(rating * b.conversions.ifha),
-    },
-  };
+/**
+ * Valeur du cheval à partir de ses valeurs course, de la plus récente à la
+ * plus ancienne : null avant 3 performances, sinon la moyenne des 2
+ * meilleures des 3 dernières, au demi-kilo.
+ */
+export function valeurCheval(valeursCourse: number[]): number | null {
+  if (valeursCourse.length < BAREME.performancesMinimum) return null;
+  const meilleures = valeursCourse
+    .slice(0, BAREME.dernieresRetenues)
+    .sort((a, b) => b - a)
+    .slice(0, BAREME.meilleuresRetenues);
+  return auPas(meilleures.reduce((s, x) => s + x, 0) / meilleures.length);
 }

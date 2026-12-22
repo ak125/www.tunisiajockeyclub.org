@@ -80,84 +80,115 @@ describe("ratings", () => {
   });
 });
 
-describe("rating calculé à l'officialisation (formule de l'ancien site)", () => {
-  async function courseOfficialisee() {
+type Arrivee = { cheval: number; place?: number; ecart?: string; poidsKg: number; statut?: "couru" | "non_classe" | "disqualifie" }[];
+
+/** Une course de 1 600 m (1 kg par longueur) courue et officialisée, avec ses partants. */
+async function course(ctx: Awaited<ReturnType<typeof reunionFictive>>, date: string, arrivee: Arrivee) {
+  const { op, hippodromeId, chevaux } = ctx;
+  const reunionId = await op.mutation(api.courses.creerReunion, { hippodromeId, date });
+  const courseId = await op.mutation(api.courses.creerCourse, { reunionId, numero: 1, nom: `TEST ${date}`, distanceM: 1600 });
+  const lignes = [];
+  for (const a of arrivee) {
+    const partantId = await op.mutation(api.courses.ajouterPartant, { courseId, chevalId: chevaux[a.cheval]!, poidsG: a.poidsKg * 1000 });
+    lignes.push({ partantId, statut: a.statut ?? ("couru" as const), placeArrivee: a.place, ecartTexte: a.ecart });
+  }
+  await op.mutation(api.courses.enregistrerArrivee, { courseId, lignes });
+  await op.mutation(api.courses.officialiser, { courseId });
+  return { courseId, lignes };
+}
+
+const ARRIVEE: Arrivee = [
+  { cheval: 0, place: 1, poidsKg: 58 },
+  { cheval: 1, place: 2, ecart: "2 L", poidsKg: 56 },
+  { cheval: 2, statut: "non_classe", poidsKg: 55 },
+];
+
+describe("valeur handicap calculée à l'officialisation (barème France Galop)", () => {
+  async function troisCourses() {
     const ctx = await reunionFictive(3);
-    const { op, courseId, partants } = ctx;
-    await op.mutation(api.courses.enregistrerArrivee, {
-      courseId,
-      lignes: [
-        { partantId: partants[0]!, statut: "couru", placeArrivee: 1 },
-        { partantId: partants[1]!, statut: "couru", placeArrivee: 2 },
-        { partantId: partants[2]!, statut: "non_classe" },
-      ],
-    });
-    await op.mutation(api.courses.officialiser, { courseId });
-    return ctx;
+    await course(ctx, "2026-12-01", ARRIVEE);
+    await course(ctx, "2026-12-08", ARRIVEE);
+    return { ...ctx, derniere: await course(ctx, "2026-12-15", ARRIVEE) };
   }
 
-  test("publié aussitôt pour chaque cheval classé, rien pour le non classé", async () => {
-    const { t, op, chevaux } = await courseOfficialisee();
-    // 57,5 kg portés : 100 − 2 × 2,5 = 95,0 ; 85 − 5 = 80,0.
-    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
-    const f2 = await t.query(api.chevaux.fiche, { chevalId: chevaux[1]! });
-    const f3 = await t.query(api.chevaux.fiche, { chevalId: chevaux[2]! });
-    expect(f1?.rating?.valeurCentiemes).toBe(9500);
-    expect(f1?.rating?.statut).toBe("approuve");
-    expect(f1?.rating?.dateEffet).toBe("2026-12-20");
-    expect(f2?.rating?.valeurCentiemes).toBe(8000);
-    expect(f3?.rating).toBeNull();
-    const h = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
-    expect(h[0]?.entrees).toMatchObject({ formule: "ancien-site-v1", confiance: 56 });
+  test("rien avant 3 courses, puis publiée aussitôt ; rien pour le non classé", async () => {
+    const ctx = await reunionFictive(3);
+    await course(ctx, "2026-12-01", ARRIVEE);
+    await course(ctx, "2026-12-08", ARRIVEE);
+    expect((await ctx.t.query(api.chevaux.fiche, { chevalId: ctx.chevaux[0]! }))?.rating).toBeNull();
+    await course(ctx, "2026-12-15", ARRIVEE);
+    const [a, b, c] = await Promise.all(ctx.chevaux.map((chevalId) => ctx.t.query(api.chevaux.fiche, { chevalId })));
+    // Sans cheval de référence : gagnant 58 kg ; 2e à 2 L à 1 600 m : 56 − 2 = 54 kg.
+    expect(a?.rating).toMatchObject({ valeurCentiemes: 5800, statut: "approuve", dateEffet: "2026-12-15" });
+    expect(b?.rating?.valeurCentiemes).toBe(5400);
+    expect(c?.rating).toBeNull();
+    const h = await ctx.op.query(api.ratings.historique, { chevalId: ctx.chevaux[0]! });
+    expect(h[0]?.entrees).toMatchObject({ bareme: "kg-france-galop-2026-v1" });
   });
 
-  test("une correction remplace le rating de la course, un seul reste courant", async () => {
-    const { t, op, en, courseId, partants, chevaux } = await courseOfficialisee();
-    await en("administrateur").mutation(api.courses.corrigerResultat, {
+  test("le niveau d'une course vient des chevaux déjà classés", async () => {
+    const ctx = await troisCourses();
+    // Le 3e cheval, sans valeur, bat le cheval 0 (58 kg) d'une longueur à poids égal.
+    await course(ctx, "2026-12-22", [
+      { cheval: 2, place: 1, poidsKg: 58 },
+      { cheval: 0, place: 2, ecart: "1 L", poidsKg: 58 },
+      { cheval: 1, place: 3, ecart: "1 L", poidsKg: 56 },
+    ]);
+    const partants = await ctx.t.run((c) => c.db.query("partants").collect());
+    const derniere = partants.filter((p) => p.ecartTexte === "1 L" || p.poidsG === 58_000).slice(-3);
+    // Bruts : c 58, a 57, b 54 ; références a (58 − 57 = 1) et b (54 − 54 = 0) → niveau 0,5.
+    expect(derniere.map((p) => p.valeurCourseCentiemes)).toEqual([5850, 5750, 5450]);
+  });
+
+  test("une correction recalcule la course, un seul rating reste courant", async () => {
+    const ctx = await troisCourses();
+    const { courseId, lignes } = ctx.derniere;
+    await ctx.en("administrateur").mutation(api.courses.corrigerResultat, {
       courseId,
       motif: "TEST réclamation",
       lignes: [
-        { partantId: partants[0]!, statut: "couru", placeArrivee: 2 },
-        { partantId: partants[1]!, statut: "couru", placeArrivee: 1 },
-        { partantId: partants[2]!, statut: "non_classe" },
+        { ...lignes[0]!, placeArrivee: 2, ecartTexte: "2 L" },
+        { ...lignes[1]!, placeArrivee: 1, ecartTexte: undefined },
+        lignes[2]!,
       ],
     });
-    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
-    expect(f1?.rating?.valeurCentiemes).toBe(8000);
-    const h = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
-    expect(h.map((r) => r.statut).sort()).toEqual(["approuve", "remplace"]);
+    // Cheval 0 : 58, 58, 56 → (58 + 58) / 2 = 58 ; cheval 1 : 54, 54, 56 → 55.
+    const a = await ctx.t.query(api.chevaux.fiche, { chevalId: ctx.chevaux[0]! });
+    const b = await ctx.t.query(api.chevaux.fiche, { chevalId: ctx.chevaux[1]! });
+    expect(a?.rating?.valeurCentiemes).toBe(5800);
+    expect(b?.rating?.valeurCentiemes).toBe(5500);
+    const h = await ctx.op.query(api.ratings.historique, { chevalId: ctx.chevaux[1]! });
+    expect(h.filter((r) => r.statut === "approuve")).toHaveLength(1);
+  });
+
+  test("un cheval disqualifié qui n'a plus 3 valeurs course perd sa valeur", async () => {
+    const ctx = await troisCourses();
+    const { courseId, lignes } = ctx.derniere;
+    await ctx.en("administrateur").mutation(api.courses.corrigerResultat, {
+      courseId,
+      motif: "TEST disqualification",
+      lignes: [{ ...lignes[0]!, statut: "disqualifie", motif: "gêne" }, { ...lignes[1]!, placeArrivee: 1, ecartTexte: undefined }, lignes[2]!],
+    });
+    expect((await ctx.t.query(api.chevaux.fiche, { chevalId: ctx.chevaux[0]! }))?.rating).toBeNull();
+    const h = await ctx.op.query(api.ratings.historique, { chevalId: ctx.chevaux[0]! });
+    expect(h.map((r) => r.statut)).toEqual(["remplace"]);
+  });
+
+  test("un écart illisible est refusé à la saisie", async () => {
+    const ctx = await reunionFictive(2);
+    await expect(
+      ctx.op.mutation(api.courses.enregistrerArrivee, {
+        courseId: ctx.courseId,
+        lignes: [
+          { partantId: ctx.partants[0]!, statut: "couru", placeArrivee: 1 },
+          { partantId: ctx.partants[1]!, statut: "couru", placeArrivee: 2, ecartTexte: "un peu" },
+        ],
+      }),
+    ).rejects.toThrow(/ECART_ILLISIBLE/);
   });
 
   test("l'historique (avec les calculs non publiés) n'est pas public", async () => {
-    const { t, chevaux } = await courseOfficialisee();
-    await expect(t.query(api.ratings.historique, { chevalId: chevaux[0]! })).rejects.toThrow();
-  });
-});
-
-describe("correction qui déclasse un cheval", () => {
-  test("sans autre course classée, le cheval perd le rating de cette course", async () => {
-    const { t, op, en, courseId, partants, chevaux } = await reunionFictive(2);
-    await op.mutation(api.courses.enregistrerArrivee, {
-      courseId,
-      lignes: [
-        { partantId: partants[0]!, statut: "couru", placeArrivee: 1 },
-        { partantId: partants[1]!, statut: "couru", placeArrivee: 2 },
-      ],
-    });
-    await op.mutation(api.courses.officialiser, { courseId });
-    await en("administrateur").mutation(api.courses.corrigerResultat, {
-      courseId,
-      motif: "TEST disqualification",
-      lignes: [
-        { partantId: partants[0]!, statut: "disqualifie", placeArrivee: 1, motif: "gêne" },
-        { partantId: partants[1]!, statut: "couru", placeArrivee: 1 },
-      ],
-    });
-    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
-    const f2 = await t.query(api.chevaux.fiche, { chevalId: chevaux[1]! });
-    expect(f1?.rating).toBeNull();
-    expect(f2?.rating?.valeurCentiemes).toBe(9500);
-    const h1 = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
-    expect(h1.map((r) => r.statut)).toEqual(["remplace"]);
+    const ctx = await troisCourses();
+    await expect(ctx.t.query(api.ratings.historique, { chevalId: ctx.chevaux[0]! })).rejects.toThrow();
   });
 });

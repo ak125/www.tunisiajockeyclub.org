@@ -126,15 +126,13 @@ test("démonstration : anciennes adresses stables pour la recette", async () => 
   expect((await t.query(api.publiques.licencie, { ref: ancien(3), role: "entraineur" }))?.chevaux).toHaveLength(4);
 });
 
-describe("rating public sur la fiche cheval", () => {
-  test("les données de démonstration ont un rating calculé et publié", async () => {
+describe("valeur handicap sur la fiche cheval", () => {
+  test("une seule course de démonstration : pas encore de valeur, mais une valeur course", async () => {
     const t = base();
     await t.mutation(internal.demo.remplir, {});
     const f = await t.query(api.publiques.cheval, { ref: "00000000-0000-4000-8005-000000000001" });
-    // Victoire à 57,5 kg : 100 − 2 × 2,5 = 95,0.
-    expect(f?.rating).toMatchObject({ valeurCentiemes: 9500, dateEffet: "2026-12-20" });
-    expect(f?.rating?.conversionsCentiemes).toMatchObject({ ifha: 8080, france: 8550 });
-    const nonPartant = await t.query(api.publiques.cheval, { ref: "00000000-0000-4000-8005-000000000004" });
-    expect(nonPartant?.rating).toBeNull();
+    expect(f?.rating).toBeNull();
+    // Gagnant à 57,5 kg sans cheval de référence.
+    expect(f?.courses.find((c) => c.statutCourse === "officielle")?.valeurCourse).toBe(5750);
   });
 });

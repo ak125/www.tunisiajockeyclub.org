@@ -96,7 +96,8 @@ describe("import de l'ancienne base", () => {
     const p1 = tout.partants.find((p) => p.chevalId === etoile._id)!;
     expect(p1).toMatchObject({ poidsG: 55_500, placeOfficielle: 1, tempsMs: 97_250, statut: "couru", dossard: 1 });
     const p2 = tout.partants.find((p) => p.chevalId !== etoile._id)!;
-    expect(p2).toMatchObject({ placeOfficielle: 2, ecartCentiemesLongueur: 150 }); // résultat sans engagement
+    expect(p2).toMatchObject({ placeOfficielle: 2 }); // résultat sans engagement
+    expect(p2.ecartCentiemesLongueur).toBeUndefined(); // lengths_behind non repris (référence inconnue)
   });
 
   test("rejouer l'import ne crée aucun doublon", async () => {

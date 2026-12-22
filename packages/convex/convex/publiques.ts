@@ -116,6 +116,8 @@ async function participation(ctx: QueryCtx, p: Doc<"partants">) {
     place: officielle ? (p.placeOfficielle ?? null) : null,
     exAequo: officielle ? (p.exAequo ?? false) : false,
     issue: officielle ? p.statut : p.statut === "non_partant" ? "non_partant" : null,
+    /** Valeur course (centièmes de kilo), une fois la course officielle. */
+    valeurCourse: officielle ? (p.valeurCourseCentiemes ?? null) : null,
   };
 }
 
@@ -234,16 +236,15 @@ export const accueil = query({
 
 /** Fiche publique d'un cheval : identité, entourage et courses. */
 /**
- * Rating courant publié (approuvé), avec ses conversions. Publié dès son calcul
- * à l'officialisation (décision de Fafa du 22/12/2026), avec la formule de
- * l'ancien site, non validée par le club.
+ * Valeur handicap publiée (approuvée), en centièmes de kilo, avec les valeurs
+ * course qui la fondent. Publiée dès son calcul à l'officialisation (décision
+ * de Fafa du 22/12/2026) ; barème France Galop, à valider par le club.
  */
 async function ratingPublic(ctx: QueryCtx, id: Id<"ratings"> | undefined) {
   if (id === undefined) return null;
   const r = await ctx.db.get(id);
   if (r === null || r.statut !== "approuve") return null;
-  const e = (r.entrees ?? {}) as { conversionsCentiemes?: Record<string, number> };
-  return { valeurCentiemes: r.valeurCentiemes, dateEffet: r.dateEffet, conversionsCentiemes: e.conversionsCentiemes ?? null };
+  return { valeurCentiemes: r.valeurCentiemes, dateEffet: r.dateEffet };
 }
 
 export const cheval = query({

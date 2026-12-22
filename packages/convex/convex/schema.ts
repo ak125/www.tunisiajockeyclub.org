@@ -181,8 +181,11 @@ export default defineSchema({
     placeOfficielle: v.optional(v.number()),
     tempsMs: v.optional(v.number()),
     ecartTexte: v.optional(v.string()),
+    /** Écart au cheval classé juste avant, en centièmes de longueur (lu dans ecartTexte). */
     ecartCentiemesLongueur: v.optional(v.number()),
     motif: v.optional(v.string()),
+    /** Valeur course en centièmes de kilo, calculée à l'officialisation (docs/RATINGS.md). */
+    valeurCourseCentiemes: v.optional(v.number()),
     ancienEngagementId: v.optional(v.string()),
     ancienResultatId: v.optional(v.string()),
   })

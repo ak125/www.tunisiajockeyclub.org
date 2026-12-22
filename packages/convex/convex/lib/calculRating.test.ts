@@ -1,49 +1,73 @@
 import { describe, expect, test } from "vitest";
-import { calculerRating, type Performance } from "./calculRating";
+import { kgParLongueur, valeurCheval, valeursCourse, type LigneArrivee } from "./calculRating";
 
-const perf = (p: Partial<Performance>): Performance => ({
-  place: 1,
-  ecartCentiemesLongueur: null,
-  poidsG: null,
-  etatTerrain: null,
-  categorie: null,
-  ...p,
+const ligne = (cle: string, p: Partial<LigneArrivee<string>>): LigneArrivee<string> => ({
+  cle, place: null, ecartCentiemes: null, poidsG: 57_000, valeurAvantCentiemes: null, ...p,
 });
 
-describe("calcul de l'ancien site, repris à l'identique", () => {
-  test("une victoire à 57 kg : 100 − 2 × 2 kg = 96,0", () => {
-    expect(calculerRating([perf({ poidsG: 57_000 })])).toEqual({
-      valeurCentiemes: 9600,
-      confiance: 56,
-      coursesAnalysees: 1,
-      ajustementsCentiemes: { poids: -400, terrain: 0, classe: 0 },
-      conversionsCentiemes: { france: 8640, royaumeUni: 19010, emirats: 8640, ifha: 8160 },
-    });
+describe("barème France Galop (Guide des handicaps 2026)", () => {
+  test.each([
+    [1000, "plat", 2], [1200, "plat", 2], [1400, "plat", 1.5], [1600, "plat", 1], [2000, "plat", 1],
+    [2400, "plat", 1 / 1.5], [2800, "plat", 0.5], [3200, "plat", 0.4],
+    [3500, "obstacle", 0.5], [4200, "obstacle", 1 / 3.5], [5000, "obstacle", 0.2],
+  ] as const)("%i m en %s : %d kg par longueur", (distance, piste, kg) => {
+    expect(kgParLongueur(distance, piste)).toBeCloseTo(kg, 10);
+  });
+});
+
+describe("valeurs course", () => {
+  test("sans cheval de référence : le gagnant reçoit son poids, les autres perdent l'écart en kilos", () => {
+    // 1 600 m : 1 kg par longueur. 2e à 2 L, 3e à 1 L ½ du 2e (3,5 L du gagnant), 4e ex æquo avec le 3e.
+    const v = valeursCourse([
+      ligne("a", { place: 1, poidsG: 58_000 }),
+      ligne("b", { place: 2, ecartCentiemes: 200, poidsG: 56_000 }),
+      ligne("c", { place: 3, ecartCentiemes: 150, poidsG: 60_000 }),
+      ligne("d", { place: 3, ecartCentiemes: 0, poidsG: 55_000 }),
+      ligne("e", {}),
+    ], 1600, "plat");
+    expect(Object.fromEntries(v)).toEqual({ a: 5800, b: 5400, c: 5650, d: 5150 });
   });
 
-  test("moyenne pondérée, écart en longueurs, bonus de terrain et de classe", () => {
-    // Points : 85 − 2×1,5 = 82 (poids 1) ; 75 (0,9) ; 30 (0,8, 20e place) → 173,5/2,7 = 64,26…
-    const r = calculerRating([
-      perf({ place: 2, ecartCentiemesLongueur: 150, etatTerrain: "bon", categorie: "Listed" }),
-      perf({ place: 3, etatTerrain: "souple" }),
-      perf({ place: 20, etatTerrain: "lourd", categorie: "Group 3" }),
-    ]);
-    // 64,26 + 2 (trois terrains) + 5 (groupe) = 71,26 → 71,3
-    expect(r?.valeurCentiemes).toBe(7130);
-    expect(r?.ajustementsCentiemes).toEqual({ poids: 0, terrain: 200, classe: 500 });
-    expect(r?.confiance).toBe(68);
+  test("porter plus lourd à écart égal donne une valeur plus haute", () => {
+    const v = valeursCourse([
+      ligne("lourd", { place: 1, poidsG: 60_000 }),
+      ligne("leger", { place: 1, poidsG: 54_000 }),
+    ], 1600, "plat");
+    expect(v.get("lourd")! - v.get("leger")!).toBe(600);
   });
 
-  test("seules les 5 plus récentes comptent ; aucune course : pas de rating", () => {
-    const six = [1, 1, 1, 1, 1, 20].map((place) => perf({ place }));
-    expect(calculerRating(six)?.valeurCentiemes).toBe(10000);
-    expect(calculerRating(six)?.coursesAnalysees).toBe(5);
-    expect(calculerRating([])).toBeNull();
+  test("le niveau de la course vient des chevaux qui avaient déjà une valeur (médiane)", () => {
+    // Brutes : a 58, b 56, c 54 kg. Valeurs avant : b 40, c 39 → écarts −16 et −15 → niveau −15,5.
+    const v = valeursCourse([
+      ligne("a", { place: 1, poidsG: 58_000 }),
+      ligne("b", { place: 2, ecartCentiemes: 200, poidsG: 58_000, valeurAvantCentiemes: 4000 }),
+      ligne("c", { place: 3, ecartCentiemes: 200, poidsG: 58_000, valeurAvantCentiemes: 3900 }),
+    ], 2000, "plat");
+    expect(Object.fromEntries(v)).toEqual({ a: 4250, b: 4050, c: 3850 });
   });
 
-  test("4e, 5e et retrait plafonné à 20 points", () => {
-    expect(calculerRating([perf({ place: 4 })])?.valeurCentiemes).toBe(6500);
-    expect(calculerRating([perf({ place: 5 })])?.valeurCentiemes).toBe(6000);
-    expect(calculerRating([perf({ place: 2, ecartCentiemesLongueur: 5000 })])?.valeurCentiemes).toBe(6500);
+  test("à 1 200 m, la même longueur coûte deux fois plus qu'à 2 000 m", () => {
+    const lignes = [ligne("a", { place: 1 }), ligne("b", { place: 2, ecartCentiemes: 300 })];
+    expect(valeursCourse(lignes, 1200, "plat").get("b")).toBe(5100);
+    expect(valeursCourse(lignes, 2000, "plat").get("b")).toBe(5400);
+  });
+
+  test("après un écart non mesuré, pas de valeur ; sans poids, pas de valeur", () => {
+    const v = valeursCourse([
+      ligne("a", { place: 1 }),
+      ligne("b", { place: 2, ecartCentiemes: 100, poidsG: null }),
+      ligne("c", { place: 3, ecartCentiemes: null }),
+      ligne("d", { place: 4, ecartCentiemes: 100 }),
+    ], 1600, "plat");
+    expect([...v.keys()]).toEqual(["a"]);
+  });
+});
+
+describe("valeur du cheval", () => {
+  test("rien avant 3 performances", () => {
+    expect(valeurCheval([5000, 5200])).toBeNull();
+  });
+  test("moyenne des 2 meilleures des 3 dernières, au demi-kilo", () => {
+    expect(valeurCheval([4000, 4550, 4200, 6000])).toBe(4400); // (45,5 + 42) / 2 = 43,75 → 44
   });
 });
