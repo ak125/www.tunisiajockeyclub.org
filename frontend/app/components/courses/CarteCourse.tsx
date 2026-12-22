@@ -1,14 +1,6 @@
 import { Calendar, MapPin, Trophy, Users } from "lucide-react";
 import { Link } from "react-router";
-import { type LigneCourse } from "~/shared/courses/statuts";
-
-const LIBELLES_STATUT: Record<string, string> = {
-  scheduled: "À venir",
-  confirmed: "À venir",
-  completed: "Terminée",
-  finished: "Terminée",
-  cancelled: "Annulée",
-};
+import { LIBELLES_STATUT, type LigneCourse } from "~/shared/courses/statuts";
 
 // Heure de Tunis, quel que soit le fuseau du serveur ou du visiteur.
 const FORMAT_DEPART = new Intl.DateTimeFormat("fr-FR", {
@@ -16,6 +8,7 @@ const FORMAT_DEPART = new Intl.DateTimeFormat("fr-FR", {
   timeStyle: "short",
   timeZone: "Africa/Tunis",
 });
+const FORMAT_JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "Africa/Tunis" });
 
 export function CarteCourse({ course: c }: { course: LigneCourse }) {
   return (
@@ -36,7 +29,11 @@ export function CarteCourse({ course: c }: { course: LigneCourse }) {
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
           <dt className="sr-only">Départ</dt>
-          <dd>{c.depart ? FORMAT_DEPART.format(new Date(c.depart)) : "Date non communiquée"}</dd>
+          <dd>
+            {c.depart
+              ? (c.sansHeure ? FORMAT_JOUR : FORMAT_DEPART).format(new Date(c.depart))
+              : "Date non communiquée"}
+          </dd>
         </div>
         {c.hippodrome ? (
           <div className="flex items-center gap-2">

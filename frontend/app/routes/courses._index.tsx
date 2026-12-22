@@ -17,10 +17,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return liste;
 }
 
-function lienPage(page: number, filtre: FiltreStatut | null): string {
+function lienPage(filtre: FiltreStatut | null, suite: string | null = null): string {
   const p = new URLSearchParams();
   if (filtre) p.set("statut", filtre);
-  if (page > 1) p.set("page", String(page));
+  if (suite) p.set("suite", suite);
   const q = p.toString();
   return q ? `/courses?${q}` : "/courses";
 }
@@ -66,7 +66,7 @@ export default function Courses() {
                 return (
                   <Link
                     key={f ?? "toutes"}
-                    to={lienPage(1, f)}
+                    to={lienPage(f)}
                     aria-current={actif ? "page" : undefined}
                     className={`px-3 py-1.5 rounded-full text-sm font-medium border ${
                       actif ? "bg-blue-700 text-white border-blue-700" : "bg-white text-gray-700 border-gray-300 hover:border-blue-500"
@@ -92,21 +92,18 @@ export default function Courses() {
               </ul>
             )}
 
-            {liste.pages > 1 ? (
+            {!liste.debut || liste.suite ? (
               <nav className="flex items-center justify-between mt-6 text-sm" aria-label="Pagination">
-                {liste.page > 1 ? (
-                  <Link to={lienPage(liste.page - 1, liste.filtre)} className="text-blue-700 hover:underline">
-                    ← Précédentes
+                {!liste.debut ? (
+                  <Link to={lienPage(liste.filtre)} className="text-blue-700 hover:underline">
+                    ← Revenir au début
                   </Link>
                 ) : (
                   <span />
                 )}
-                <span className="text-gray-600">
-                  Page {liste.page} sur {liste.pages}
-                </span>
-                {liste.page < liste.pages ? (
-                  <Link to={lienPage(liste.page + 1, liste.filtre)} className="text-blue-700 hover:underline">
-                    Suivantes →
+                {liste.suite ? (
+                  <Link to={lienPage(liste.filtre, liste.suite)} className="text-blue-700 hover:underline">
+                    Courses suivantes →
                   </Link>
                 ) : (
                   <span />

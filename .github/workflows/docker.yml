@@ -178,17 +178,24 @@ jobs:
           echo "avant=$avant après=$apres"
           test "$avant" = "$apres"
 
-      - name: Base indisponible puis rétablie
+      - name: Bases indisponibles puis rétablies
         run: |
           set -eu
           C="docker compose --env-file $ENV_FILE"
+          code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$1"; }
+          # PostgreSQL (ratings, supervision technique, jusqu'à M5).
           $C stop postgres
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/monitoring/ready)" = "503"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/races/00000000-0000-4000-8006-000000000001)" = "503"
+          test "$(code /api/monitoring/ready)" = "503"
           $C start postgres
           $C up -d --wait postgres
+          # Convex (pages publiques et espace privé) : message honnête, puis retour.
+          $C stop convex
+          test "$(code /races/00000000-0000-4000-8006-000000000001)" = "503"
+          test "$(code /courses)" = "503"
+          $C start convex
+          $C up -d --wait convex
           sleep 3
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/races/00000000-0000-4000-8006-000000000001)" = "200"
+          test "$(code /races/00000000-0000-4000-8006-000000000001)" = "200"
 
       - name: Recette et répétition de bascule avec retour arrière (étape 09)
         run: |

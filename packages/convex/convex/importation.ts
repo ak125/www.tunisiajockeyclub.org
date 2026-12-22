@@ -187,6 +187,7 @@ export const courses = internalMutation({
       if (statut === undefined) bilan.rejets.push({ ancienId, motif: `statut inconnu « ${r.status} », mis à programmée` });
       const doc = {
         reunionId,
+        date,
         numero,
         nom: String(r.name ?? `Course ${numero}`),
         heureDepart: heureCourte(r.race_time) ?? undefined,

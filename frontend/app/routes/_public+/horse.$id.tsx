@@ -1,6 +1,6 @@
 import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData } from "react-router";
 import { Indisponible, Introuvable } from "~/components/etat/EtatsLecture";
-import { HorseProfile } from "~/components/profiles/HorseProfile";
+import { FicheChevalPublique } from "~/components/profils/Fiches";
 import { lireProfilPourPage } from "~/server/profils/profils.server";
 import { metaPage } from "~/shared/referencement/meta";
 
@@ -19,7 +19,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 export const meta: MetaFunction<typeof loader> = ({ data: page }) => {
   if (page?.etat !== "ok") return metaPage(null, "");
   const { fiche } = page;
-  return metaPage(fiche.name, `Fiche du cheval ${fiche.name} : origines, entourage et engagements.`);
+  return metaPage(fiche.nom, `Fiche du cheval ${fiche.nom} : origines, entourage et courses.`);
 };
 
 const RETOUR = { vers: "/courses", libelle: "Retour aux courses" };
@@ -43,7 +43,7 @@ export default function HorseDetailPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 py-8">
       <div className="container mx-auto px-4">
-        <HorseProfile horse={page.fiche} />
+        <FicheChevalPublique cheval={page.fiche} />
       </div>
     </div>
   );

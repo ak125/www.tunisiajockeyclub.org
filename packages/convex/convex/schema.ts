@@ -101,10 +101,18 @@ export default defineSchema({
     partantsMax: v.optional(v.number()),
     statut: statutCourse,
     officialiseeLe: v.optional(v.number()),
+    /**
+     * Date locale de la réunion, recopiée pour trier et filtrer les listes
+     * publiques sans lire chaque réunion. Optionnelle le temps que
+     * `entretien:datesCourses` la remplisse sur les données existantes.
+     */
+    date: v.optional(v.string()),
     ancienId,
   })
     .index("par_reunion_numero", ["reunionId", "numero"])
     .index("par_statut", ["statut"])
+    .index("par_date", ["date", "numero"])
+    .index("par_statut_date", ["statut", "date"])
     .index("par_ancienId", ["ancienId"]),
 
   personnes: defineTable({
@@ -181,7 +189,8 @@ export default defineSchema({
     .index("par_course_cheval", ["courseId", "chevalId"])
     .index("par_ancienEngagementId", ["ancienEngagementId"])
     .index("par_cheval", ["chevalId"])
-    .index("par_jockey", ["jockeyId"]),
+    .index("par_jockey", ["jockeyId"])
+    .index("par_entraineur", ["entraineurId"]),
 
   decisionsResultat: defineTable({
     courseId: v.id("courses"),

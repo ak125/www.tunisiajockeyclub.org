@@ -171,9 +171,10 @@ export const creerCourse = mutation({
   args: { reunionId: v.id("reunions"), ...champsCourse },
   handler: async (ctx, { reunionId, ...champs }) => {
     await exigerRole(ctx, ["operateur", "administrateur"]);
-    if ((await ctx.db.get(reunionId)) === null) throw new ConvexError({ code: "REUNION_INCONNUE" });
+    const reunion = await ctx.db.get(reunionId);
+    if (reunion === null) throw new ConvexError({ code: "REUNION_INCONNUE" });
     await verifierCourse(ctx, reunionId, champs);
-    return await ctx.db.insert("courses", { reunionId, ...champs, statut: "programmee" });
+    return await ctx.db.insert("courses", { reunionId, date: reunion.date, ...champs, statut: "programmee" });
   },
 });
 

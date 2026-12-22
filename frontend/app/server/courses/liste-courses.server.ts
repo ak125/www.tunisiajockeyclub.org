@@ -1,113 +1,85 @@
 /**
- * Liste publique des courses (/courses), lue dans l'API Nest.
+ * Liste publique des courses (/courses) et accueil, lus dans Convex
+ * (étape M3).
  *
- * Trois issues seulement, comme la fiche d'une course : la liste réelle
- * (éventuellement vide), ou « momentanément indisponible ». Jamais de
- * programme inventé quand l'API ne répond pas.
+ * Trois issues seulement : la liste réelle (éventuellement vide), ou
+ * « momentanément indisponible ». Jamais de programme inventé.
  */
-
-import { type FiltreStatut, type LigneCourse, STATUTS } from "~/shared/courses/statuts";
+import { api } from "@fafa/convex/convex/_generated/api";
+import { type FunctionReturnType } from "convex/server";
+import { Effect } from "effect";
+import {
+  aujourdhuiATunis,
+  dependancesConvexParDefaut,
+  type DependancesConvex,
+  lireConvex,
+} from "~/server/lecture/lecture-convex.server";
+import { departIso, type FiltreStatut, type LigneCourse, STATUTS } from "~/shared/courses/statuts";
 
 export type { LigneCourse };
 
+const PAR_PAGE = 20;
+/** Un curseur Convex est opaque ; on borne seulement sa taille et ses caractères. */
+const CURSEUR = /^[A-Za-z0-9+/=_-]{1,2000}$/;
+
+type LigneConvex = FunctionReturnType<typeof api.publiques.listeCourses>["page"][number];
+
+export function versLigne(c: LigneConvex): LigneCourse {
+  return {
+    id: c.id,
+    nom: c.nom,
+    numero: c.numero,
+    depart: departIso(c.date, c.heureDepart),
+    sansHeure: c.heureDepart === null,
+    statut: c.statut,
+    distanceMetres: c.distanceM,
+    hippodrome: c.hippodrome,
+    partants: c.partants,
+    gagnant: c.gagnant,
+  };
+}
 
 export type ListeCourses =
-  | {
-      etat: "ok";
-      courses: LigneCourse[];
-      page: number;
-      pages: number;
-      total: number;
-      filtre: FiltreStatut | null;
-    }
+  | { etat: "ok"; courses: LigneCourse[]; suite: string | null; debut: boolean; filtre: FiltreStatut | null }
   | { etat: "indisponible" };
 
-const DELAI_MS = 3000;
-const PAR_PAGE = 20;
-
-export function lireParametres(url: URL): { page: number; filtre: FiltreStatut | null } {
-  const brut = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
-  const page = Number.isFinite(brut) && brut >= 1 && brut <= 10_000 ? brut : 1;
+export function lireParametres(url: URL): { curseur: string | null; filtre: FiltreStatut | null } {
   const s = url.searchParams.get("statut");
   const filtre = s && s in STATUTS ? (s as FiltreStatut) : null;
-  return { page, filtre };
-}
-
-function texte(v: unknown): string | null {
-  return typeof v === "string" && v.trim() !== "" ? v : null;
-}
-
-function nombre(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
-}
-
-/** Valide une ligne de l'API ; null si elle est inexploitable. */
-export function versLigne(brut: unknown): LigneCourse | null {
-  if (typeof brut !== "object" || brut === null) return null;
-  const c = brut as Record<string, unknown>;
-  const id = texte(c.id);
-  const nom = texte(c.name);
-  if (!id || !nom) return null;
-  const date = texte(c.date);
-  const depart = date && !Number.isNaN(Date.parse(date)) ? date : null;
-  const hippo = typeof c.racecourse === "object" && c.racecourse !== null
-    ? texte((c.racecourse as Record<string, unknown>).name)
-    : null;
-  const g = typeof c.winner === "object" && c.winner !== null
-    ? texte((c.winner as Record<string, unknown>).name)
-    : null;
-  return {
-    id,
-    nom,
-    numero: nombre(c.raceNumber),
-    depart,
-    statut: texte(c.status) ?? "inconnu",
-    distanceMetres: nombre(c.distanceMeters),
-    hippodrome: hippo,
-    partants: nombre(c.participantCount) ?? 0,
-    gagnant: g,
-  };
+  const c = url.searchParams.get("suite");
+  return { curseur: c && CURSEUR.test(c) ? c : null, filtre };
 }
 
 export async function lireListeCourses(
   url: URL,
-  dependances: { fetch?: typeof fetch; apiUrl?: string } = {},
+  d: DependancesConvex = dependancesConvexParDefaut(),
+  maintenant = new Date(),
 ): Promise<ListeCourses> {
-  const { page, filtre } = lireParametres(url);
-  const base = dependances.apiUrl ?? (process.env.API_URL_INTERNE || "http://localhost:3000");
-  const requete = new URL("/api/courses", base);
-  requete.searchParams.set("page", String(page));
-  requete.searchParams.set("limit", String(PAR_PAGE));
-  if (filtre) requete.searchParams.set("status", STATUTS[filtre].api);
-
-  let reponse: Response;
-  try {
-    reponse = await (dependances.fetch ?? fetch)(requete, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(DELAI_MS),
-    });
-  } catch {
+  const { curseur, filtre } = lireParametres(url);
+  const r = await Effect.runPromise(
+    Effect.result(
+      lireConvex(
+        api.publiques.listeCourses,
+        {
+          filtre: filtre ?? "toutes",
+          aujourdhui: aujourdhuiATunis(maintenant),
+          paginationOpts: { numItems: PAR_PAGE, cursor: curseur },
+        },
+        "liste des courses",
+        d,
+      ),
+    ),
+  );
+  if (r._tag === "Failure") {
+    console.error(`Liste des courses : ${r.failure._tag}`);
     return { etat: "indisponible" };
   }
-  if (!reponse.ok) return { etat: "indisponible" };
-
-  let corps: unknown;
-  try {
-    corps = await reponse.json();
-  } catch {
-    return { etat: "indisponible" };
-  }
-  const c = (typeof corps === "object" && corps !== null ? corps : {}) as Record<string, unknown>;
-  if (!Array.isArray(c.courses)) return { etat: "indisponible" };
-  const courses = c.courses.map(versLigne);
-  // Une ligne illisible rend toute la liste douteuse : on ne l'affiche pas à moitié.
-  if (courses.some((l) => l === null)) return { etat: "indisponible" };
+  const page = r.success;
   return {
     etat: "ok",
-    courses: courses as LigneCourse[],
-    page,
-    pages: Math.max(1, nombre(c.totalPages) ?? 1),
-    total: nombre(c.totalItems) ?? courses.length,
+    courses: page.page.map(versLigne),
+    suite: page.isDone ? null : page.continueCursor,
+    debut: curseur === null,
     filtre,
   };
 }
@@ -121,55 +93,37 @@ export interface ChiffresAccueil {
   jockeysActifs: number;
   chevauxActifs: number;
   annee: number;
+  /** En dinars ; null si aucune allocation n'est connue cette année. */
   dotationsAnnee: number | null;
+  plafond: number;
 }
 
 export type Accueil =
-  | { etat: "ok"; aVenir: LigneCourse[]; resultats: LigneCourse[]; chiffres: ChiffresAccueil | null }
+  | { etat: "ok"; aVenir: LigneCourse[]; resultats: LigneCourse[]; chiffres: ChiffresAccueil }
   | { etat: "indisponible" };
 
-async function lireJson(f: typeof fetch, url: URL): Promise<unknown> {
-  const r = await f(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(DELAI_MS) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
-}
-
-function versLignes(brut: unknown): LigneCourse[] {
-  if (!Array.isArray(brut)) throw new Error("liste attendue");
-  const lignes = brut.map(versLigne);
-  if (lignes.some((l) => l === null)) throw new Error("ligne illisible");
-  return lignes as LigneCourse[];
-}
-
-export function versChiffres(brut: unknown): ChiffresAccueil | null {
-  if (typeof brut !== "object" || brut === null) return null;
-  const c = brut as Record<string, unknown>;
-  const entier = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0;
-  if (![c.coursesDuJour, c.coursesAVenir, c.jockeysActifs, c.chevauxActifs, c.annee].every(entier)) return null;
-  if (typeof c.jourTunis !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(c.jourTunis)) return null;
-  const d = c.dotationsAnnee;
-  if (d !== null && !(typeof d === "number" && Number.isFinite(d) && d >= 0)) return null;
-  return c as unknown as ChiffresAccueil;
-}
-
-/**
- * Accueil : courses à venir, derniers résultats et chiffres.
- * Si les courses ne se lisent pas, toute la section est « indisponible » ;
- * si seuls les chiffres manquent, ils ne sont simplement pas affichés.
- */
-export async function lireAccueil(dependances: { fetch?: typeof fetch; apiUrl?: string } = {}): Promise<Accueil> {
-  const f = dependances.fetch ?? fetch;
-  const base = dependances.apiUrl ?? (process.env.API_URL_INTERNE || "http://localhost:3000");
-  const [aVenir, resultats, chiffres] = await Promise.allSettled([
-    lireJson(f, new URL("/api/courses/upcoming?limit=5", base)).then(versLignes),
-    lireJson(f, new URL("/api/courses/recent-results?limit=5", base)).then(versLignes),
-    lireJson(f, new URL("/api/courses/chiffres", base)).then(versChiffres),
-  ]);
-  if (aVenir.status === "rejected" || resultats.status === "rejected") return { etat: "indisponible" };
+/** Accueil : courses à venir, derniers résultats et chiffres, en une lecture. */
+export async function lireAccueil(
+  d: DependancesConvex = dependancesConvexParDefaut(),
+  maintenant = new Date(),
+): Promise<Accueil> {
+  const r = await Effect.runPromise(
+    Effect.result(lireConvex(api.publiques.accueil, { aujourdhui: aujourdhuiATunis(maintenant) }, "accueil", d)),
+  );
+  if (r._tag === "Failure") {
+    console.error(`Accueil : ${r.failure._tag}`);
+    return { etat: "indisponible" };
+  }
+  const { aVenir, resultats, chiffres } = r.success;
+  const { dotationsAnneeMillimes, ...reste } = chiffres;
   return {
     etat: "ok",
-    aVenir: aVenir.value,
-    resultats: resultats.value,
-    chiffres: chiffres.status === "fulfilled" ? chiffres.value : null,
+    aVenir: aVenir.map(versLigne),
+    resultats: resultats.map(versLigne),
+    chiffres: {
+      ...reste,
+      // 1 DT = 1 000 millimes.
+      dotationsAnnee: dotationsAnneeMillimes === null ? null : dotationsAnneeMillimes / 1000,
+    },
   };
 }

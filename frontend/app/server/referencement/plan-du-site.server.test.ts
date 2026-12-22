@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { convexFactice, panne } from "~/server/lecture/convex-factice";
 import {
   adresseDuSite,
   construirePlanXml,
@@ -13,9 +14,6 @@ const plan: PlanDuSite = {
   jockeys: [{ id: "j1", modifie: null }],
   entraineurs: [{ id: "t1", modifie: null }],
 };
-
-const json = (corps: unknown, status = 200) =>
-  vi.fn(async () => new Response(JSON.stringify(corps), { status })) as unknown as typeof fetch;
 
 describe("adresseDuSite", () => {
   const req = new Request("http://interne:3000/sitemap.xml");
@@ -61,17 +59,11 @@ describe("construireRobots", () => {
 });
 
 describe("lirePlanDuSite", () => {
-  const apiUrl = "http://api.test";
-  it("renvoie le plan de l'API", async () => {
-    await expect(lirePlanDuSite({ fetch: json(plan), apiUrl })).resolves.toEqual(plan);
+  it("renvoie le plan lu dans Convex", async () => {
+    await expect(lirePlanDuSite(convexFactice({ "publiques:planDuSite": plan }).d)).resolves.toEqual(plan);
   });
-  it.each([
-    ["une erreur de l'API", json({}, 500)],
-    ["une réponse incomplète", json({ courses: [] })],
-    ["une entrée mal formée", json({ ...plan, chevaux: [{ id: 3 }] })],
-    ["une panne réseau", vi.fn(async () => { throw new TypeError("refusé"); }) as unknown as typeof fetch],
-  ])("répond 503 sur %s, sans plan partiel", async (_cas, f) => {
-    const erreur = await lirePlanDuSite({ fetch: f, apiUrl }).catch((e: unknown) => e);
+  it("répond 503 sur une panne, sans plan partiel", async () => {
+    const erreur = await lirePlanDuSite(convexFactice({ "publiques:planDuSite": panne }).d).catch((e: unknown) => e);
     expect(erreur).toBeInstanceOf(Response);
     expect((erreur as Response).status).toBe(503);
     expect((erreur as Response).headers.get("Retry-After")).toBe("3600");

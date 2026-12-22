@@ -65,10 +65,11 @@ Un second passage de l'import ne crée aucun document.
   données fictives (`demo:remplir`, noms TEST). Il demande le secret GitHub
   `CONVEX_DEPLOY_KEY` (clé *Development*, sans accès à la production). Il se
   lance sur `main`, sur la branche du pilote, ou à la main.
-- La page `/races/:id` lit la course dans Convex si `SOURCE_COURSES=convex` et
-  `CONVEX_URL` sont définis côté serveur. Sinon, si la course n'existe pas dans
-  Convex ou si Convex ne répond pas, elle garde la source actuelle. Retour
-  arrière : retirer `SOURCE_COURSES`.
+- Depuis l'étape M3, toutes les pages publiques lisent Convex (le pilote
+  `SOURCE_COURSES` est retiré). Les courses portent la date de leur réunion
+  (`courses.date`, index `par_date` et `par_statut_date`) ; les données
+  antérieures sont datées par `entretien:datesCourses`, que le déploiement
+  de développement rejoue après chaque mise à jour.
 - Vérifié le 18/12/2026 avec un faux serveur Convex local : la page affiche la
   course, le classement et l'allocation venant de Convex ; une course inconnue
   et un Convex arrêté retombent sur l'ancienne source (réponse 200).
