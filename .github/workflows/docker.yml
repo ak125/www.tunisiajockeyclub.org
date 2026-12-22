@@ -168,6 +168,38 @@ jobs:
           sh scripts/repetition-bascule.sh | tee repetition.md
           cat repetition.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Sauvegarde Convex et restauration d'essai dans un Convex neuf
+        run: |
+          set -eu
+          C="docker compose --env-file $ENV_FILE"
+          cle() { $C exec -T convex ./generate_admin_key.sh | tail -n 1; }
+          export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210
+          k=$(cle); echo "::add-mask::$k"
+          # 1. Export complet (tables du site et de Convex Auth).
+          (cd packages/convex && CONVEX_SELF_HOSTED_ADMIN_KEY="$k" npx convex export --path "$RUNNER_TEMP/avant.zip")
+          # 2. Convex neuf : application arrêtée, volume de données supprimé.
+          $C stop app
+          $C rm -sf convex
+          docker volume rm "$($C config --format json | jq -r '.volumes.tjc_convex.name')"
+          $C up -d --wait --wait-timeout 120 convex
+          k=$(cle); echo "::add-mask::$k"
+          # 3. Fonctions redéployées, puis données restaurées depuis l'export.
+          (cd packages/convex && export CONVEX_SELF_HOSTED_ADMIN_KEY="$k" \
+            && npx convex deploy --typecheck disable --yes \
+            && npx convex import --replace-all --yes "$RUNNER_TEMP/avant.zip" \
+            && npx convex export --path "$RUNNER_TEMP/apres.zip")
+          # 4. Contenu identique table par table (aucune donnée affichée).
+          {
+            echo "## Restauration d'essai"
+            sh scripts/comparer-exports.sh "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
+          } | tee restauration.md
+          cat restauration.md >> "$GITHUB_STEP_SUMMARY"
+          # 5. Le site fonctionne sur les données restaurées, comptes compris.
+          $C up -d --wait --wait-timeout 120 app
+          sh scripts/recette.sh > recette-restauree.md || { cat recette-restauree.md; exit 1; }
+          tail -n 1 recette-restauree.md
+          rm -f "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
+
       - name: Arrêt propre
         run: |
           set -eu

@@ -1,0 +1,83 @@
+name: Sauvegarde Convex (production)
+
+# Export quotidien du déploiement Convex de PRODUCTION, chiffré avant de
+# quitter la machine, conservé 90 jours comme artefact du workflow.
+# Ne modifie jamais la production : l'export est une lecture.
+#
+# Configuration (une seule fois, par le propriétaire du compte Convex) :
+#   - secret CONVEX_PROD_DEPLOY_KEY : clé de déploiement *Production*
+#     (Convex > Settings > Deploy Keys) ;
+#   - variable SAUVEGARDE_AGE_DESTINATAIRE : clé PUBLIQUE age (age1…).
+#     La clé privée reste hors de GitHub, chez le responsable.
+# Tant que l'un des deux manque, le workflow ne fait rien et le dit.
+# Le dépôt étant public, rien n'est jamais stocké en clair : seul le
+# fichier chiffré est conservé. Restauration : docs/EXPLOITATION.md.
+on:
+  schedule:
+    - cron: "30 2 * * *" # 3 h 30 à Tunis
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-convex
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    name: Export chiffré
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_PROD_DEPLOY_KEY }}
+      DESTINATAIRE: ${{ vars.SAUVEGARDE_AGE_DESTINATAIRE }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ] || [ -z "$DESTINATAIRE" ]; then
+            echo "Sauvegarde non configurée (CONVEX_PROD_DEPLOY_KEY ou SAUVEGARDE_AGE_DESTINATAIRE manquant) : rien n'est fait." >> "$GITHUB_STEP_SUMMARY"
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.pret == 'oui'
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.pret == 'oui'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Exporter et chiffrer
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          set -eu
+          npm ci --no-audit --no-fund
+          sudo apt-get install -y -qq age >/dev/null
+          umask 077
+          clair="$RUNNER_TEMP/export.zip"
+          (cd packages/convex && npx convex export --path "$clair")
+          # Contrôle sans rien afficher des données : tables et nombre de documents.
+          tables=$(unzip -Z1 "$clair" | grep -c '/documents\.jsonl$')
+          test "$tables" -gt 0
+          date=$(date -u +%Y%m%dT%H%M%SZ)
+          mkdir -p "$RUNNER_TEMP/chiffre"
+          age -r "$DESTINATAIRE" -o "$RUNNER_TEMP/chiffre/tjc-convex-$date.zip.age" "$clair"
+          shred -u "$clair"
+          {
+            echo "## Sauvegarde Convex $date"
+            echo "Tables exportées : $tables. Fichier chiffré : tjc-convex-$date.zip.age ($(stat -c %s "$RUNNER_TEMP"/chiffre/*.age) octets)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "DATE=$date" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.config.outputs.pret == 'oui'
+        with:
+          name: tjc-convex-${{ env.DATE }}
+          path: ${{ runner.temp }}/chiffre/*.age
+          retention-days: 90
+          if-no-files-found: error

@@ -1,0 +1,63 @@
+name: Convex (production)
+
+# Déploie le schéma et les fonctions de packages/convex sur le déploiement
+# Convex de PRODUCTION. Lancement MANUEL uniquement (onglet Actions, « Run
+# workflow »), avec un mandat de mise en production, depuis main.
+#
+# Ne charge aucune donnée : ni données fictives, ni import. L'import des
+# données réelles est une opération à part (docs/MISE-EN-LIGNE.md).
+#
+# Secret requis : CONVEX_PROD_DEPLOY_KEY (clé de déploiement *Production*).
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Écrire PRODUCTION pour confirmer"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy-prod:
+    name: Déployer sur Convex (production)
+    runs-on: ubuntu-latest
+    env:
+      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_PROD_DEPLOY_KEY }}
+    defaults:
+      run:
+        working-directory: packages/convex
+    steps:
+      - name: Vérifier le mandat et la clé
+        working-directory: .
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$CONFIRMATION" = PRODUCTION ] || { echo "::error::Confirmation absente : rien n'est déployé."; exit 1; }
+          [ "$REF" = refs/heads/main ] || { echo "::error::Seule la branche main se déploie en production."; exit 1; }
+          [ -n "$CONVEX_DEPLOY_KEY" ] || { echo "::error::Secret CONVEX_PROD_DEPLOY_KEY absent."; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: Tests et typage du modèle
+        run: npm test && npm run typecheck
+
+      - name: Pousser schéma et fonctions
+        run: npx convex deploy --typecheck disable --yes
+
+      - name: Résumé
+        run: echo "Fonctions de main (${GITHUB_SHA::7}) déployées en production." >> "$GITHUB_STEP_SUMMARY"

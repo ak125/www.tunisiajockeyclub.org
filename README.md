@@ -20,6 +20,7 @@ comptes. Ce n'est pas un site de paris.
 - Installer et lancer en local : [`docs/DEMARRAGE.md`](docs/DEMARRAGE.md)
 - Docker, hébergement : [`docs/DOCKER.md`](docs/DOCKER.md)
 - Exploitation, supervision, incidents : [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md)
+- Mise en ligne, actions du propriétaire : [`docs/MISE-EN-LIGNE.md`](docs/MISE-EN-LIGNE.md)
 - Mise en production et retour arrière : [`docs/LIVRAISON.md`](docs/LIVRAISON.md)
 
 ## Fonctionnement

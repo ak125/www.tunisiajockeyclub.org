@@ -97,11 +97,11 @@ compatibilité entre deux versions différentes.
 | Données Convex | **Toutes les données dans Convex (M1 à M5)** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement). Restent pour M6 : export planifié et restauration d'essai, déploiement de production, import des données réelles |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
-Préalables à une bascule du site public :
+Préalables à une bascule du site public (détail et recommandations : `docs/MISE-EN-LIGNE.md`) :
 
 1. Mentions légales : identification du club, responsable de publication, contact et hébergeur (`/mentions-legales` les signale « à fournir »).
 2. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
-3. Export Convex planifié, copié hors de Convex, avec une restauration d'essai réussie (étape M6).
+3. Export Convex quotidien configuré (clé de production et clé de chiffrement) ; la restauration d'essai est prouvée en CI à chaque PR.
 4. Validation par le club du barème de rating (`docs/RATINGS.md`).
 
 ## 5. Procédure pour l'opérateur habilité
@@ -129,6 +129,6 @@ les données courantes sans rapprochement.
 - Parcours navigateur sur mobile réel et au clavier.
 - Expiration de session, deux comptes connectés en même temps.
 - Réponse lente de Convex (seule la coupure franche est simulée).
-- Export et restauration des données Convex (étape M6).
+- Premier export réel de la production et son déchiffrement (attend la configuration).
 - Répétition entre deux versions différentes de l'image.
 - Observation d'un environnement de préproduction ou de production : aucun n'existe.
