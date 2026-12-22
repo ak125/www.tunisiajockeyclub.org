@@ -65,6 +65,7 @@ function Participations({ lignes, avecCheval }: { lignes: Participation[]; avecC
             {avecCheval ? <th scope="col" className="py-2 pr-3 font-medium">Cheval</th> : null}
             <th scope="col" className="py-2 pr-3 font-medium">Jockey</th>
             <th scope="col" className="py-2 font-medium">Résultat</th>
+            {avecCheval ? null : <th scope="col" className="py-2 pl-3 font-medium">Valeur course</th>}
           </tr>
         </thead>
         <tbody>
@@ -94,6 +95,9 @@ function Participations({ lignes, avecCheval }: { lignes: Participation[]; avecC
                 )}
               </td>
               <td className="py-2 whitespace-nowrap">{resultat(p)}</td>
+              {avecCheval ? null : (
+                <td className="py-2 pl-3 whitespace-nowrap">{p.valeurCourse === null ? "—" : `${kilos(p.valeurCourse)} kg`}</td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -108,6 +112,29 @@ function Entete({ titre, sousTitre }: { titre: string; sousTitre: string | null 
       <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">{titre}</h1>
       {sousTitre ? <p className="mt-1 text-gray-600">{sousTitre}</p> : null}
     </header>
+  );
+}
+
+const kilos = (centiemes: number) =>
+  (centiemes / 100).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+
+function RatingCheval({ rating, performances }: { rating: FicheCheval["rating"]; performances: number }) {
+  return (
+    <>
+      {rating === null ? (
+        <p className="text-gray-600">
+          Pas encore de valeur : elle est publiée après 3 courses officielles avec une valeur course ({Math.min(performances, 3)} sur 3).
+        </p>
+      ) : (
+        <dl>
+          <Ligne libelle="Valeur handicap" valeur={<strong>{kilos(rating.valeurCentiemes)} kg</strong>} />
+          <Ligne libelle="Depuis la course du" valeur={jour(rating.dateEffet)} />
+        </dl>
+      )}
+      <p className="mt-2 text-sm text-gray-600">
+        Calcul automatique selon le barème kilos par longueur de France Galop. Barème en attente de validation par le club.
+      </p>
+    </>
   );
 }
 
@@ -146,6 +173,9 @@ export function FicheChevalPublique({ cheval: c }: { cheval: FicheCheval }) {
         </Carte>
       </div>
       <div className="mt-4 space-y-4">
+        <Carte titre="Valeur handicap">
+          <RatingCheval rating={c.rating} performances={c.courses.filter((p) => p.valeurCourse !== null).length} />
+        </Carte>
         <Carte titre="Bilan">
           <Bilan bilan={c.bilan} />
         </Carte>

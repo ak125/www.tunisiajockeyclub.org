@@ -4,7 +4,6 @@ import { ConfigModule } from '@nestjs/config';
 import { RemixModule } from './remix/remix.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaService } from './prisma/prisma.service';
-import { RatingModule } from './rating/rating.module';
 import { SecurityModule } from './security/security.module';
 import { CacheModule } from './common/cache/cache.module';
 import { CacheModule as AdvancedCacheModule } from './cache/cache.module';
@@ -17,7 +16,6 @@ import { MonitoringModule } from './monitoring/monitoring.module';
  */
 const MODULES_API: Type[] = [
   AuthModule,
-  RatingModule,
   AdvancedCacheModule,
   HealthModule,
   MonitoringModule,

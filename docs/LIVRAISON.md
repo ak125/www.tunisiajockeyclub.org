@@ -14,7 +14,7 @@ pour basculer.
 | Runtime | Node 24 (image `node:24-bookworm-slim` épinglée), PostgreSQL 17, Redis 7. |
 | Configuration non sensible | `NODE_ENV=production`, `PORT=3000`, `SAUVEGARDE_ETAT_FICHIER=/sauvegardes/etat.json`, `CONVEX_URL` (déploiement Convex), seuils de supervision par défaut (`docs/EXPLOITATION.md`). |
 | Secrets (noms seulement) | `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `SESSION_SECRET`, `DATABASE_ENCRYPTION_KEY`, à générer sur l'hôte cible, jamais dans Git. |
-| Règles métier | Calcul de rating IFHA simplifié actuel (`backend/src/rating/ifha-rating-simple.service.ts`), non validé par le club. |
+| Règles métier | Valeur handicap en kilos (barème France Galop), calculée et publiée à l'officialisation (`docs/RATINGS.md`), à valider par le club. |
 
 ## 2. Recette
 
@@ -84,8 +84,8 @@ compatibilité entre deux versions différentes.
 |---|---|---|
 | Code, image et procédures | **Prêt pour une préproduction** | Recette et répétition vertes, CI bloquante |
 | Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
-| Espace membre et administration | **Prêt sous conditions** | « Mon espace », saisie des courses et des arrivées, chevaux, personnes et hippodromes, gestion des comptes (PR #17 à #20) ; reste la validation des ratings |
-| Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
+| Espace membre et administration | **Prêt sous conditions** | « Mon espace », saisie des courses et des arrivées, chevaux, personnes et hippodromes, gestion des comptes (PR #17 à #20) |
+| Ratings | **Prêt sous conditions** | Barème France Galop, publié à l'officialisation (décision de Fafa) ; à faire valider par le club |
 | Données Convex | **Développement en service, migration complète engagée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; cible Convex First sans PostgreSQL ni Redis, étapes M1 à M6 (`docs/MODELE-DONNEES.md`) ; M1 et M2 : comptes, sessions, saisie et administration dans Convex, vérifiés en CI contre un Convex local |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
@@ -94,7 +94,7 @@ Préalables à une bascule du site public :
 1. Mentions légales : identification du club, responsable de publication, contact et hébergeur (`/mentions-legales` les signale « à fournir »).
 2. Compte d'hébergement (recommandation : VM Oracle Cloud Always Free, `docs/DOCKER.md`) et DNS du `.com`.
 3. Copie de sauvegarde hors de l'hôte (un second emplacement, chiffré).
-4. Validation par le club des règles de rating et de résultats, ou masquage des ratings.
+4. Validation par le club du barème de rating (`docs/RATINGS.md`).
 
 ## 5. Procédure pour l'opérateur habilité
 

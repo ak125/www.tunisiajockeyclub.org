@@ -183,7 +183,7 @@ jobs:
           set -eu
           C="docker compose --env-file $ENV_FILE"
           code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$1"; }
-          # PostgreSQL (ratings, supervision technique, jusqu'à M5).
+          # PostgreSQL (supervision technique, jusqu'à M5).
           $C stop postgres
           test "$(code /api/monitoring/ready)" = "503"
           $C start postgres

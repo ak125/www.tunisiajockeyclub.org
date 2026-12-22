@@ -57,7 +57,7 @@ export function SaisieArrivee({
               <input name={`${n}temps`} inputMode="decimal" defaultValue={enUnites(p.tempsMs)} className={champ} />
             </label>
             <label className="col-span-2 text-xs font-medium text-gray-700 sm:col-span-2">
-              Écart (« 1 L ½ », « courte tête »)
+              Écart au cheval précédent (« 1 L ½ », « courte tête »)
               <input name={`${n}ecart`} maxLength={40} defaultValue={v(p.ecartTexte)} className={champ} />
             </label>
             <label className="col-span-2 text-xs font-medium text-gray-700 sm:col-span-12">

@@ -276,7 +276,9 @@ export const resultats = internalMutation({
         placeArrivee: place,
         placeOfficielle: statut === "couru" ? place : undefined,
         tempsMs: decimalVersEntier(r.time_seconds, 3) ?? undefined,
-        ecartCentiemesLongueur: decimalVersEntier(r.lengths_behind, 2) ?? undefined,
+        // lengths_behind n'est pas repris : sa référence (gagnant ou cheval
+        // précédent) est inconnue et les valeurs de la sauvegarde sont
+        // incohérentes (un 6e à 1 L derrière un 5e à 6 L). docs/RATINGS.md.
         motif: r.disqualification_reason ? String(r.disqualification_reason) : undefined,
         jockeyId: (await personneDeLicence(ctx, "jockey", r.jockey_id)) ?? undefined,
         ancienResultatId: ancienId,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
-import { reunionFictive } from "./test.setup";
+import { base, reunionFictive } from "./test.setup";
 
 const PAGE = { numItems: 20, cursor: null };
 
@@ -124,4 +124,15 @@ test("démonstration : anciennes adresses stables pour la recette", async () => 
   expect((await t.query(api.publiques.cheval, { ref: ancien(5) }))?.nom).toBe("TEST Étoile");
   expect((await t.query(api.publiques.licencie, { ref: ancien(4), role: "jockey" }))?.bilan.victoires).toBe(1);
   expect((await t.query(api.publiques.licencie, { ref: ancien(3), role: "entraineur" }))?.chevaux).toHaveLength(4);
+});
+
+describe("valeur handicap sur la fiche cheval", () => {
+  test("une seule course de démonstration : pas encore de valeur, mais une valeur course", async () => {
+    const t = base();
+    await t.mutation(internal.demo.remplir, {});
+    const f = await t.query(api.publiques.cheval, { ref: "00000000-0000-4000-8005-000000000001" });
+    expect(f?.rating).toBeNull();
+    // Gagnant à 57,5 kg sans cheval de référence.
+    expect(f?.courses.find((c) => c.statutCourse === "officielle")?.valeurCourse).toBe(5750);
+  });
 });

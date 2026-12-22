@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { normaliserNom } from "./lib/formats";
+import { calculerApresCourse } from "./ratings";
 
 /**
  * Données fictives de démonstration pour le déploiement de développement.
@@ -66,6 +67,8 @@ export const remplir = internalMutation({
         tempsMs: a.tempsMs, ecartTexte: a.ecart,
       });
     }
+    // Ratings de démonstration calculés comme à une vraie officialisation.
+    await calculerApresCourse(ctx, (await ctx.db.get(officielle))!, undefined);
     const programmee = await ctx.db.insert("courses", {
       reunionId, date: "2026-12-20", numero: 2, nom: "TEST Prix à venir", heureDepart: "15:10", distanceM: 2000,
       piste: "plat", allocationMillimes: 8_500_000, partantsMax: 10, statut: "programmee", ancienId: ANCIEN(6, 2),

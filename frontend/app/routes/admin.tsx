@@ -10,8 +10,8 @@ const AUJOURDHUI = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }
 
 /**
  * Administration : supervision métier, calculée dans Convex (réservée aux
- * administrateurs, vérifié par Convex). Les ratings reviennent ici avec leur
- * validation par le club (étape M4).
+ * administrateurs, vérifié par Convex). Les ratings sont publiés à
+ * l'officialisation (docs/RATINGS.md) ; restent comptés ceux non publiés.
  */
 export async function loader({ request, context }: LoaderFunctionArgs) {
   await requireAuth({ request, context }, ["admin"]);
@@ -39,7 +39,7 @@ export default function Administration() {
     ["Courses passées sans arrivée", n(s.arriveesEnRetard)],
     ["Arrivées à officialiser", n(s.aOfficialiser)],
     ["Résultats officiels sans classé", n(s.resultatsIncoherents)],
-    ["Ratings calculés en attente", n(s.ratingsEnAttente)],
+    ["Ratings calculés non publiés", n(s.ratingsEnAttente)],
   ];
 
   return (

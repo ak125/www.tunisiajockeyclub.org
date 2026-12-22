@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   DECIMAL_TROP_GRAND: "Nombre trop grand.",
   DERNIER_ADMINISTRATEUR: "Il doit rester au moins un administrateur actif.",
   DOSSARD_EN_DOUBLE: "Deux partants ont le même dossard.",
+  ECART_ILLISIBLE: "Écart illisible : écrivez par exemple « 1 L ½ », « 3/4 L », « courte tête », « encolure » ou « loin ».",
   ENTIER_INVALIDE: "Nombre entier invalide.",
   FICHE_INTROUVABLE: "Fiche introuvable.",
   HEURE_INVALIDE: "Heure invalide (HH:MM).",

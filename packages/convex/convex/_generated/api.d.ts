@@ -17,6 +17,8 @@ import type * as entretien from "../entretien.js";
 import type * as espace from "../espace.js";
 import type * as importation from "../importation.js";
 import type * as lib_acces from "../lib/acces.js";
+import type * as lib_calculRating from "../lib/calculRating.js";
+import type * as lib_ecarts from "../lib/ecarts.js";
 import type * as lib_formats from "../lib/formats.js";
 import type * as lib_import from "../lib/import.js";
 import type * as publiques from "../publiques.js";
@@ -42,6 +44,8 @@ declare const fullApi: ApiFromModules<{
   espace: typeof espace;
   importation: typeof importation;
   "lib/acces": typeof lib_acces;
+  "lib/calculRating": typeof lib_calculRating;
+  "lib/ecarts": typeof lib_ecarts;
   "lib/formats": typeof lib_formats;
   "lib/import": typeof lib_import;
   publiques: typeof publiques;
