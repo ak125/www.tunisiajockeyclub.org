@@ -3,8 +3,7 @@
 #
 #   RECETTE_URL=http://127.0.0.1:3000 RECETTE_MOT_DE_PASSE=... scripts/recette.sh
 #
-# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé
-# (ratings, jusqu'à M4), et, dans le Convex de test, les données demo:remplir
+# Prérequis : dans le Convex de test, les données demo:remplir
 # (anciens identifiants stables, voir convex/demo.ts) et les comptes fictifs
 # test-membre et test-administrateur créés par demo:comptesRecette avec
 # RECETTE_MOT_DE_PASSE (voir .github/workflows/docker.yml).

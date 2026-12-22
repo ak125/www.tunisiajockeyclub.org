@@ -22,18 +22,6 @@ jobs:
   validate:
     name: Build, lint, typecheck
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: tjc_ci
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgresql://postgres:ci@localhost:5432/tjc_ci
-      DIRECT_URL: postgresql://postgres:ci@localhost:5432/tjc_ci
     steps:
       - uses: actions/checkout@v4
 
@@ -45,21 +33,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Prisma client
-        run: npx prisma generate
-        working-directory: backend
-
       - name: Build
         run: npm run build
-
-      - name: Migrations sur une base vierge
-        run: npx prisma migrate deploy && npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
-        working-directory: backend
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Tests des droits (backend)
+      - name: Tests du serveur web (sécurité HTTP)
         run: npm test --workspace backend
 
       - name: Tests du modèle Convex

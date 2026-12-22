@@ -1,20 +1,15 @@
-# Pile complète Tunisia Jockey Club (étape 06).
+# Pile Tunisia Jockey Club (étape M5) : le serveur web seul. Données et
+# sessions vivent dans Convex : ni PostgreSQL, ni Redis, ni migration.
 #
-#   cp .env.docker.example .env.docker   # puis remplir les secrets
-#   docker compose --env-file .env.docker up -d postgres redis
-#   docker compose --env-file .env.docker --profile migration run --rm migration
+#   cp .env.docker.example .env.docker   # puis remplir CONVEX_URL et SITE_URL
 #   docker compose --env-file .env.docker up -d app
 #
-# L'application ne modifie jamais le schéma au démarrage : la migration est
-# un service séparé, lancé à la main après une sauvegarde.
+# Pour la CI et le développement hors ligne, le profil convex-local ajoute un
+# backend Convex auto-hébergé (voir docs/DOCKER.md).
 # Seul le port de l'application est publié, et seulement sur 127.0.0.1 :
 # un reverse proxy (HTTPS) se place devant en production.
 
 name: tjc
-
-x-base-env: &base-env
-  DATABASE_URL: postgresql://tjc:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquante}@postgres:5432/tjc
-  DIRECT_URL: postgresql://tjc:${POSTGRES_PASSWORD}@postgres:5432/tjc
 
 services:
   app:
@@ -25,26 +20,15 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      <<: *base-env
       NODE_ENV: production
       PORT: "3000"
-      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquante}@redis:6379/0
-      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET manquante}
-      DATABASE_ENCRYPTION_KEY: ${DATABASE_ENCRYPTION_KEY:?DATABASE_ENCRYPTION_KEY manquante}
-      CONVEX_URL: ${CONVEX_URL:-}
+      # Déploiement Convex (obligatoire en production).
+      CONVEX_URL: ${CONVEX_URL:?CONVEX_URL manquante}
       # Adresse publique du site (plan du site, robots.txt), ex. https://www.exemple.com
       SITE_URL: ${SITE_URL:-}
-      # Lu par la supervision (/api/monitoring/alertes).
-      SAUVEGARDE_ETAT_FICHIER: /sauvegardes/etat.json
-    volumes:
-      - tjc_sauvegardes:/sauvegardes:ro
     ports:
       - "127.0.0.1:${TJC_PORT:-3000}:3000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
       # Convex local (profil convex-local) : en production, CONVEX_URL pointe
       # vers le déploiement Convex hébergé et ce service n'est pas lancé.
       convex:
@@ -57,47 +41,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
 
-  migration:
-    image: ${TJC_MIGRATION_IMAGE:-tjc-migration:local}
-    build:
-      context: .
-      target: migration
-    profiles: [migration]
-    environment:
-      <<: *base-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [interne]
-    security_opt: ["no-new-privileges:true"]
-    cap_drop: [ALL]
-
-  # Sauvegarde ponctuelle (à planifier chaque nuit, voir docs/EXPLOITATION.md) :
-  #   docker compose --env-file .env.docker --profile sauvegarde run --rm sauvegarde
-  #   docker compose --env-file .env.docker --profile sauvegarde run --rm sauvegarde verifier
-  sauvegarde:
-    image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
-    profiles: [sauvegarde]
-    entrypoint: ["/bin/sh", "/scripts/sauvegarde.sh"]
-    command: ["sauvegarder"]
-    environment:
-      PGHOST: postgres
-      PGUSER: tjc
-      PGDATABASE: tjc
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-      SAUVEGARDE_GARDER: ${SAUVEGARDE_GARDER:-14}
-    volumes:
-      - tjc_sauvegardes:/sauvegardes
-      - ./scripts/sauvegarde.sh:/scripts/sauvegarde.sh:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [interne]
-    security_opt: ["no-new-privileges:true"]
-
   # Backend Convex auto-hébergé, pour la CI et le développement hors ligne
-  # (profil convex-local). Comptes, saisie et administration y vivent depuis
-  # l'étape M2. L'application l'appelle sur http://convex:3210
+  # (profil convex-local). Toutes les données y vivent depuis l'étape M5.
+  # L'application l'appelle sur http://convex:3210
   # (CONVEX_URL=http://convex:3210) ; la clé d'administration se génère avec
   #   docker compose exec convex ./generate_admin_key.sh
   convex:
@@ -127,44 +73,8 @@ services:
       retries: 20
     networks: [interne]
 
-  postgres:
-    image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: tjc
-      POSTGRES_USER: tjc
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - tjc_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tjc -d tjc"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-    networks: [interne]
-
-  # Sessions uniquement (pas de cache métier) : persistance AOF pour que
-  # les visiteurs connectés le restent après un redémarrage.
-  redis:
-    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-ttl"]
-    volumes:
-      - tjc_redis:/data
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-    networks: [interne]
-
 networks:
   interne:
 
 volumes:
-  tjc_pgdata:
-  tjc_redis:
-  tjc_sauvegardes:
   tjc_convex:

@@ -1,5 +1,9 @@
 # Typage TypeScript (étape 03A)
 
+> Document d'étape, conservé pour l'historique. Depuis l'étape M5, NestJS, Prisma,
+> PostgreSQL et Redis sont retirés : les commandes et fichiers qui les citent ici
+> n'existent plus. État actuel : `docs/DEMARRAGE.md` et `docs/EXPLOITATION.md`.
+
 Décembre 2026. Ce lot ne touche ni au routeur, ni au compilateur : il reste en TypeScript 5.1.
 Il peut être annulé indépendamment de la migration React Router (étape 03B).
 

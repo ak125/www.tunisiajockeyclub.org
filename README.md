@@ -10,17 +10,16 @@ comptes. Ce n'est pas un site de paris.
 | Partie | Choix |
 |---|---|
 | Monorepo | npm workspaces + Turborepo, Node 24 (`.nvmrc`) |
-| Serveur | NestJS 10, qui sert aussi le frontend |
+| Serveur web | Express 5 (`backend/src/serveur.ts`) : sécurité HTTP, limites, journaux ; sert le frontend, ne garde aucune donnée |
 | Frontend | React Router 7 (rendu serveur), React 18, Tailwind |
-| Données | PostgreSQL 17 via Prisma 6 ; sessions dans Redis 7 |
-| Convex | `packages/convex` : nouveau modèle de données, en préparation |
-| Exploitation | Image Docker unique, `docker-compose.yml` (application, PostgreSQL, Redis, migration, sauvegarde) |
+| Données | Convex (`packages/convex`) : courses, fiches, comptes, sessions (Convex Auth), valeurs handicap |
+| Exploitation | Image Docker unique, `docker-compose.yml` (application ; Convex local pour la CI) |
 
 ## Commencer
 
 - Installer et lancer en local : [`docs/DEMARRAGE.md`](docs/DEMARRAGE.md)
 - Docker, hébergement : [`docs/DOCKER.md`](docs/DOCKER.md)
-- Exploitation, sauvegardes, supervision : [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md)
+- Exploitation, supervision, incidents : [`docs/EXPLOITATION.md`](docs/EXPLOITATION.md)
 - Mise en production et retour arrière : [`docs/LIVRAISON.md`](docs/LIVRAISON.md)
 
 ## Fonctionnement
@@ -31,17 +30,19 @@ comptes. Ce n'est pas un site de paris.
 - Comptes et mots de passe : [`docs/COMPTES.md`](docs/COMPTES.md)
 - Saisie des courses, partants et arrivées : [`docs/SAISIE-COURSES.md`](docs/SAISIE-COURSES.md)
 - Chevaux, personnes et hippodromes : [`docs/REFERENTIELS.md`](docs/REFERENTIELS.md)
-- Nouveau modèle de données (Convex) : [`docs/MODELE-DONNEES.md`](docs/MODELE-DONNEES.md)
+- Modèle de données (Convex) : [`docs/MODELE-DONNEES.md`](docs/MODELE-DONNEES.md)
+- Valeur handicap des chevaux : [`docs/RATINGS.md`](docs/RATINGS.md)
 
 ## Vérifier
 
 ```sh
 npm run typecheck && npm run lint && npm test
-scripts/recette.sh                               # contrôles HTTP sur les données de démonstration
+RECETTE_MOT_DE_PASSE=... scripts/recette.sh   # contrôles HTTP sur les données de démonstration
 ```
 
 La CI (`.github/workflows`) lance ces contrôles, construit l'image et rejoue
 une bascule avec retour arrière sur une pile Docker isolée.
 
-Données de démonstration : `backend/prisma/fixtures/demo.sql` (comptes en
-`@example.invalid`, préfixe TEST). Aucune donnée réelle dans le dépôt.
+Données de démonstration : `demo:remplir` et `demo:comptesRecette` dans
+`packages/convex/convex/demo.ts` (préfixe TEST, comptes `test-*`). Aucune
+donnée réelle dans le dépôt.

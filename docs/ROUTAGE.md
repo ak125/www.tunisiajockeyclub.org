@@ -10,7 +10,7 @@ l'une sans l'autre.
 | Élément | Avant | Après |
 |---|---|---|
 | Paquets frontend | `@remix-run/node`, `react`, `serve`, `dev` | `react-router`, `@react-router/node`, `serve`, `dev` |
-| Adaptateur Nest | `@remix-run/express` | `@react-router/express` (`backend/src/remix/remix.controller.ts`) |
+| Adaptateur serveur | `@remix-run/express` | `@react-router/express` (d'abord dans NestJS ; depuis M5 dans `backend/src/serveur.ts`) |
 | Config | plugin `remix()` dans `vite.config.ts` | `reactRouter()` + `react-router.config.ts` |
 | Routes | `remix-flat-routes` via l'option `routes` | même convention, déclarée dans `app/routes.ts` |
 | Entrées | `RemixServer`, `RemixBrowser` | `ServerRouter`, `HydratedRouter` |

@@ -1,100 +1,79 @@
 # Démarrer Tunisia Jockey Club depuis zéro
 
-Étape 02 de la migration vers le socle technique commun (décembre 2026).
-Ce guide permet à une seconde personne d'installer, construire, démarrer et vérifier l'application
-sur sa machine, sans toucher à aucun service partagé.
+Ce guide permet à une seconde personne d'installer, construire, démarrer et
+vérifier le site sur sa machine, sans toucher à aucun service partagé.
+
+Depuis l'étape M5, le site n'a plus de base locale, de Redis ni de NestJS :
+un petit serveur Express (`backend/src/serveur.ts`) sert les pages React
+Router, et toutes les données et les sessions sont dans Convex.
 
 ## Prérequis
 
 | Outil | Version | Remarque |
 |---|---|---|
-| Node.js | 24 LTS (`.nvmrc`) | Build et démarrage vérifiés avec 24.22. Le Dockerfile utilise la même version (`node:24-bookworm-slim`). |
+| Node.js | 24 LTS (`.nvmrc`) | Le Dockerfile utilise la même version (`node:24-bookworm-slim`). |
 | npm | 10 ou 11 | Installé avec Node. |
-| PostgreSQL | 16 ou 17 | `docker-compose.yml` fournit un PostgreSQL 17 (voir docs/DOCKER.md). |
-| Redis | 7 | Sessions. Utiliser une instance locale dédiée. |
-
-Matrice relevée le 18/12/2026 (Ubuntu 24.04, x86_64, OpenSSL 3.0) : TypeScript 5.1.6, Turbo 2.3.3,
-Prisma 6.1.0, Vite 5.4.11, React Router 7.18.8 (Remix 2.15.2 avant l'étape 03B), NestJS 10.4.15, React 18.3.1, Express 4.21.2, connect-redis 5.2.0.
+| Docker | 24 ou plus | Seulement pour le Convex local (profil `convex-local`). |
 
 ## 1. Installer et construire
 
 ```sh
 export TURBO_TELEMETRY_DISABLED=1
 npm ci
-(cd backend && npx prisma generate)
 npm run build
 ```
 
-## 2. Base locale et Redis isolé
+## 2. Un Convex de développement
 
-```sh
-cp .env.docker.example .env.docker   # remplir les secrets
-docker compose --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
-```
+Deux possibilités, au choix :
 
-Créez `backend/.env` (jamais commité) :
+- **Convex local (hors ligne, recommandé pour tester).** Il tourne dans
+  Docker, avec des données fictives :
 
-```sh
-NODE_ENV=production
-DATABASE_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
-DIRECT_URL=postgresql://tjc:<mot-de-passe>@127.0.0.1:5432/tjc
-REDIS_URL=redis://:<REDIS_PASSWORD>@127.0.0.1:6379/0
-SESSION_SECRET=<32 caractères aléatoires>
-DATABASE_ENCRYPTION_KEY=<64 caractères hexadécimaux : openssl rand -hex 32>
-```
+  ```sh
+  cp .env.docker.example .env.docker   # CONVEX_URL=http://127.0.0.1:3210, CONVEX_INSTANCE_SECRET=$(openssl rand -hex 32)
+  docker compose --env-file .env.docker --profile convex-local up -d --wait convex
+  cle=$(docker compose --env-file .env.docker exec -T convex ./generate_admin_key.sh | tail -n 1)
+  cd packages/convex
+  export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$cle"
+  npx convex deploy --yes
+  npx convex run demo:remplir
+  npx convex run demo:comptesRecette '{"motDePasse":"<mot de passe local>"}'
+  ```
 
-## 3. Schéma et données
+- **Votre propre déploiement Convex de développement** (`npx convex dev`
+  dans `packages/convex`, compte Convex gratuit). Ne jamais pointer un poste
+  de développement vers le déploiement de production.
 
-Deux scénarios, avec la même migration de base `0_init` :
+`demo:remplir` charge des données **fictives** et toujours identiques, dont
+tous les noms commencent par « TEST ». `demo:comptesRecette` crée les comptes
+`test-membre`, `test-operateur` et `test-administrateur`.
 
-**Base vierge** (cas normal) :
+## 3. Démarrer et vérifier
 
-```sh
-cd backend
-npx prisma migrate deploy
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/fixtures/demo.sql
-```
-
-`demo.sql` charge des données **fictives** et toujours identiques : 2 courses sur 1 hippodrome
-(la première terminée avec résultats, la seconde à venir), 4 chevaux, 6 partants distincts,
-3 lignes d'historique de rating. Tous les noms commencent par « TEST ».
-Les comptes n'ont pas de mot de passe utilisable.
-
-**Copie restaurée de l'ancienne base Supabase** (voir `docs/RECONSTRUCTION.md`) :
-
-```sh
-DB=tjc ./restore.sh                     # depuis le dossier de sauvegarde, hors dépôt
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/prisma/legacy/align-supabase-restore.sql
-cd backend && npx prisma migrate resolve --applied 0_init
-npx prisma migrate status               # doit afficher « Database schema is up to date! »
-```
-
-Le script d'alignement convertit les identifiants uuid en texte et ajoute les colonnes et tables
-attendues par Prisma, sans supprimer de ligne. Les 4 tables de l'ancien système de tournois restent en place,
-hors Prisma. Ne lancez jamais ce script sur une base créée par `0_init`.
-
-Vérifié le 18/12/2026 : base vierge identique au schéma Prisma ; copie restaurée à jour,
-avec les mêmes nombres de lignes avant et après alignement.
-
-## 4. Démarrer et vérifier
+Créez `backend/.env` (jamais commité, modèle : `.env.example`) avec au moins
+`CONVEX_URL`, puis :
 
 ```sh
 cd backend && node dist/main     # http://localhost:3000
 ```
 
-Contrôles attendus sur la base de démonstration :
+Contrôles attendus sur les données fictives :
 
 | Requête | Attendu |
 |---|---|
+| `GET /api/monitoring/live` | 200 |
+| `GET /api/monitoring/ready` | 200 si Convex répond, 503 sinon |
 | `GET /` | 200 |
-| `GET /api/dashboard/stats` | 200, `totalRaces: 2`, `totalHorses: 4`, `source: "prisma"` |
-| `GET /races/00000000-0000-4000-8006-000000000001` | 200 (la vraie course depuis l'étape 05) |
-| `GET /api/monitoring/health` | 200 |
+| `GET /races/00000000-0000-4000-8006-000000000001` | 200 |
+| `GET /dashboard` | 302 vers la connexion |
 
-**Limites de requêtes :** voir `docs/DROITS.md`. Depuis l'étape 09 : 20 tentatives de connexion par
-15 minutes, 120 écritures et 600 lectures par minute et par adresse IP.
+La matrice complète se lance avec `RECETTE_MOT_DE_PASSE=<mot de passe local> scripts/recette.sh`.
 
-## Défauts de départ relevés à l'étape 02
+**Limites de requêtes** (par adresse IP) : 20 tentatives de connexion par
+15 minutes, 120 écritures et 600 lectures par minute. Voir `docs/DROITS.md`.
+
+## Historique : défauts de départ relevés à l'étape 02
 
 Constatés le 18/12/2026 sur la base de démonstration, en local. Ils ne sont **pas** corrigés ici,
 sauf mention contraire, et seront traités dans les étapes suivantes.
@@ -115,22 +94,3 @@ sauf mention contraire, et seront traités dans les étapes suivantes.
 Corrigés dans cette étape parce qu'ils empêchaient tout démarrage :
 - `MainLayout` utilisait un composant `Sidebar` non importé : toutes les pages répondaient 500.
 - La migration Prisma initiale ne créait que 2 tables sur 16 : remplacée par `0_init`, qui crée tout le schéma.
-
-## Référence HTTP (production, base de démonstration, 18/12/2026)
-
-| Route | Code | Temps | Taille |
-|---|---|---|---|
-| `/` | 200 | 0,51 s | 84 Ko |
-| `/login` | 200 | 0,03 s | 32 Ko |
-| `/races/<course 1>` | 200 | 0,07 s | 37 Ko |
-| `/jockeys/advanced` | 200 | 0,54 s | 71 Ko |
-| `/rating` | 200 | 0,02 s | 43 Ko |
-| `/mentions-legales` | 200 | 0,05 s | 41 Ko |
-| `/dashboard` | 401 | 0,09 s | 31 Ko |
-| `/admin`, `/member`, `/reglementation` | 302 | < 0,01 s | 0 |
-| `/races`, `/page-inexistante` | 404 | 0,02 à 0,67 s | 30 Ko |
-| `/courses` | 400 | 0,01 s | 37 o |
-| `/api/dashboard/stats` | 200 | 0,08 s | 127 o |
-
-Les captures mobile (390 px) et bureau (1440 px) des parcours principaux sont rangées hors du dépôt,
-avec la sauvegarde, dans les fichiers du projet (`tjc-etape02-reference/`).

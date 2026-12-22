@@ -31,7 +31,7 @@ export function urlConvex(env: NodeJS.ProcessEnv = process.env): string {
 
 /**
  * Cookies « Secure » dès que la requête est en HTTPS. Derrière le proxy
- * HTTPS de production, Nest fait confiance à X-Forwarded-Proto (trust proxy) :
+ * HTTPS de production, le serveur web fait confiance à X-Forwarded-Proto (trust proxy) :
  * l'adresse de la requête est alors en https.
  */
 export function optionsCookies(request: Request): AuthCookieOptions {

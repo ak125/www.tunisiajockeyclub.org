@@ -1,5 +1,9 @@
 # Étape 05 : erreurs maîtrisées avec Effect
 
+> Document d'étape, conservé pour l'historique. Depuis l'étape M5, NestJS, Prisma,
+> PostgreSQL et Redis sont retirés : les commandes et fichiers qui les citent ici
+> n'existent plus. État actuel : `docs/DEMARRAGE.md` et `docs/EXPLOITATION.md`.
+
 Premier parcours converti : **la fiche d'une course** (`/races/:id`).
 
 ## Ce qui a changé

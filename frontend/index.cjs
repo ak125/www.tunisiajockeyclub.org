@@ -16,15 +16,12 @@ module.exports.getServerBuild = async function getServerBuild() {
 	return ssrModule;
 };
 
-module.exports.startDevServer = async function startDevServer(app) {
-	if (process.env.NODE_ENV === 'production') return;
+module.exports.startDevServer = async function startDevServer() {
+	if (process.env.NODE_ENV === 'production') return null;
 	const vite = await import('vite');
 	devServer = await vite.createServer({
-		server: { middlewareMode: 'true' },
+		server: { middlewareMode: true },
 		root: __dirname,
 	});
-
-	app.use(devServer.middlewares);
 	return devServer;
-	// ...continues
 };

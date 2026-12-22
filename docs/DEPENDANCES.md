@@ -1,5 +1,9 @@
 # Dépendances : sécurité et mises à jour
 
+> Document d'étape, conservé pour l'historique. Depuis l'étape M5, NestJS, Prisma,
+> PostgreSQL et Redis sont retirés : les commandes et fichiers qui les citent ici
+> n'existent plus. État actuel : `docs/DEMARRAGE.md` et `docs/EXPLOITATION.md`.
+
 Contrôle : `npm audit --omit=dev` (code livré) et `npm audit` (outillage compris).
 
 ## État au 19 décembre 2026

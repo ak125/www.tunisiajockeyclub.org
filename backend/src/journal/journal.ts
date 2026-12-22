@@ -1,8 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import type { LoggerService } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { MesuresHttp, mesuresHttp } from './mesures-http';
 
 /**
  * Journal applicatif.
@@ -60,7 +58,7 @@ interface Sortie {
   champs?: Record<string, unknown>;
 }
 
-export class Journal implements LoggerService {
+export class Journal {
   constructor(
     private readonly format: 'json' | 'texte' = process.env.NODE_ENV ===
     'production'
@@ -103,7 +101,7 @@ export class Journal implements LoggerService {
   }
 
   private emettre(niveau: Niveau, message: unknown, params: unknown[]) {
-    // Convention Nest : le dernier paramètre texte est le contexte.
+    // Le dernier paramètre texte est le contexte.
     const contexteNom =
       params.length && typeof params[params.length - 1] === 'string'
         ? (params.pop() as string)
@@ -150,10 +148,7 @@ export const journal = new Journal();
  * `X-Request-Id` s'il est sûr, sinon généré), le renvoie dans la réponse et
  * journalise méthode, chemin sans paramètres, statut et durée.
  */
-export function correlationRequetes(
-  j: Journal = journal,
-  mesures: MesuresHttp = mesuresHttp,
-) {
+export function correlationRequetes(j: Journal = journal) {
   return (req: Request, res: Response, next: NextFunction) => {
     const entrant = req.headers['x-request-id'];
     const requeteId =
@@ -166,11 +161,8 @@ export function correlationRequetes(
       const dureeMs = Number(process.hrtime.bigint() - debut) / 1e6;
       const chemin = (req.originalUrl || req.url).split('?')[0] ?? '';
       // Les fichiers statiques et les sondes ne sont ni journalisés ni mesurés.
-      if (
-        /^\/(assets|build|favicon|api\/monitoring\/(live|ready))/.test(chemin)
-      )
+      if (/^\/(assets|favicon|api\/monitoring\/(live|ready))/.test(chemin))
         return;
-      mesures.enregistrer(res.statusCode, dureeMs);
       const niveau: Niveau =
         res.statusCode >= 500
           ? 'error'

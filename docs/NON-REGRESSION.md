@@ -83,8 +83,8 @@ Statuts :
 | Scénario | Preuve |
 |---|---|
 | Rôle insuffisant refusé côté serveur | Recette : sept contrôles « Membre : … refusé(e)s » et les contrôles « … sans session » ; Convex : « un membre ne peut pas saisir de course », « réservée aux opérateurs et administrateurs », « la liste et le journal sont réservés à l'administrateur » (chaque fonction appelle `exigerRole`) |
-| Écriture depuis une origine étrangère | Recette : « Écriture depuis une origine étrangère » ; `droits.spec.ts` |
-| Sans altération des données | La garde globale refuse avant que le contrôleur ne soit appelé (fonctionnement de NestJS) ; les tests de droits vérifient le refus de chaque route d'écriture |
+| Écriture depuis une origine étrangère | Recette : « Écriture depuis une origine étrangère » ; `serveur.spec.ts` : « écriture venant d’un autre site refusée (403) » |
+| Sans altération des données | Chaque mutation Convex appelle `exigerRole` avant toute écriture, et une mutation refusée n'écrit rien (transaction) ; tests Convex de refus par rôle |
 
 ### Espace membre
 
@@ -107,9 +107,9 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Base indisponible puis rétablie | Workflow Docker : « Base indisponible puis rétablie » ; `supervision.spec.ts` : « base injoignable : reconnue (503) » |
+| Convex indisponible puis rétabli | Workflow Docker : « Convex indisponible puis rétabli » ; `serveur.spec.ts` : « prête seulement si Convex répond » |
 | Panne et absence distinguées | `fiche-course.server.test.ts` et `profils.server.test.ts` : absence (404 sans nouvel essai), panne (503 après reprises), délai dépassé, récupération, réponse incohérente ; `liste-courses.server.test.ts` ; `lecture-convex.server.test.ts` ; recette « Fiche cheval absente » ; workflow Docker : Convex arrêté, pages publiques en 503, puis rétablies |
-| Aucun exemple présenté comme réel | Recette : « Supervision sans fausse donnée », « Accueil sans chiffre inventé » ; `supervision.spec.ts` : « sans fausses valeurs métier » |
+| Aucun exemple présenté comme réel | Recette : « Supervision sans fausse donnée », « Accueil sans chiffre inventé » ; `supervision.test.ts` (Convex) |
 | Plan du site en panne | `plan-du-site.server.test.ts` : 503 avec `Retry-After`, jamais de plan partiel |
 
 ### Navigation et référencement
@@ -126,8 +126,8 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Nouvelle image, redémarrage | Workflow Docker : « Redémarrer sans migration implicite » ; répétition : bascule d'image puis recette complète |
-| Restauration et retour avec correction récente | Répétition : sauvegarde D0, correction fictive après bascule, retour arrière, « correction retrouvée 2/2 » |
+| Nouvelle image, redémarrage | Workflow Docker : « Redémarrer sans perte » ; répétition : bascule d'image puis recette complète |
+| Retour arrière avec correction récente | Répétition : correction fictive saisie après la bascule, retour à l'image précédente, « correction retrouvée » (les données restent dans Convex) |
 | Aucun effet rejoué en double | Convex : « rejouer l'import ne crée aucun doublon » ; « une deuxième approbation (réponse perdue) ne change rien » |
 
 ## Écarts restants

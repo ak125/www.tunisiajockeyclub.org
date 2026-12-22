@@ -63,7 +63,7 @@ Données inventées, démonstrations ou pages de test, accessibles sans compte :
 - Démonstrations et tests : `/design-system-demo`, `/professional-demo`,
   `/simple-test/*`, `/seo-config`, `/exports`, `/notifications`,
   `/licenses`, `/monitoring` (chiffres aléatoires ; la vraie supervision est
-  `/api/monitoring/*`), `/health` (« base connectée » écrit en dur),
+  dans `/admin`), `/health` (« base connectée » écrit en dur),
   `/dashboard/betting` (fichier vide ; le site n'est pas un site de paris),
   `_index-premium` (seconde page d'accueil).
 
@@ -77,9 +77,9 @@ français.
 | `/dashboard` (« Mon espace ») | tout membre connecté | Compte de la session ; volumes de la base (`/api/dashboard/data`) pour opérateurs et administrateurs |
 | `/admin/courses` (« Saisie des courses ») | opérateurs et administrateurs | Liste des courses, création, fiche, partants et arrivée (Convex) ; annulation, officialisation, corrections avec motif, historisées |
 | `/admin/comptes` (« Comptes ») | administrateurs | Liste, création avec mot de passe provisoire, rôle, activation, réinitialisation, historique (Convex) ; `docs/COMPTES.md` |
-| `/mot-de-passe` (« Changer mon mot de passe ») | tout compte connecté | `POST /api/auth/mot-de-passe` ; seule page ouverte avec un mot de passe provisoire |
+| `/mot-de-passe` (« Changer mon mot de passe ») | tout compte connecté | Convex (`comptes`) ; seule page ouverte avec un mot de passe provisoire |
 | `/admin/referentiels` (« Chevaux, personnes et hippodromes ») | opérateurs et administrateurs | Listes et fiches, création et modification, désactivation (Convex) ; `docs/REFERENTIELS.md` |
-| `/admin` | administrateurs | Supervision (`/api/monitoring/alertes`) et ratings en base (`/api/ratings/list`), signalés « non validés par le club » |
+| `/admin` | administrateurs | Supervision métier calculée dans Convex (`supervision:etat`) |
 
 Retirées : les 34 anciennes pages de `/dashboard/*`, `/admin/*`,
 `/member/*`, `/executive-dashboard`, `/mobile-dashboard` et
