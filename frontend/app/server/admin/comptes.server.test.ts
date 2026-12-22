@@ -8,22 +8,19 @@ const formulaire = (champs: [string, string][]) => {
 };
 
 describe("lecture des formulaires de comptes", () => {
-  it("création : champs nettoyés", () => {
-    expect(lireFormulaireCreation(formulaire([["email", " a@b.tn "], ["role", "operator"]]))).toEqual({
-      email: "a@b.tn",
-      prenom: "",
-      nom: "",
-      role: "operator",
+  it("création : identifiant en minuscules, rôle inconnu → null", () => {
+    expect(lireFormulaireCreation(formulaire([["identifiant", " Sami.B "], ["nomAffiche", " Sami "], ["role", "operateur"]]))).toEqual({
+      identifiant: "sami.b",
+      nomAffiche: "Sami",
+      role: "operateur",
     });
+    expect(lireFormulaireCreation(formulaire([["role", "admin"]])).role).toBeNull();
   });
 
   it("modification : case décochée → inactif ; rôle et activation absents → non envoyés", () => {
     expect(
-      lireFormulaireModification(formulaire([["prenom", "Sami"], ["nom", ""], ["role", "member"], ["actifAffiche", "1"]])),
-    ).toEqual({ prenom: "Sami", nom: "", role: "member", actif: false });
-    expect(lireFormulaireModification(formulaire([["prenom", "Moi"], ["nom", "Admin"]]))).toEqual({
-      prenom: "Moi",
-      nom: "Admin",
-    });
+      lireFormulaireModification(formulaire([["nomAffiche", "Sami"], ["role", "membre"], ["actifAffiche", "1"]])),
+    ).toEqual({ nomAffiche: "Sami", role: "membre", actif: false });
+    expect(lireFormulaireModification(formulaire([["nomAffiche", "Moi"]]))).toEqual({ nomAffiche: "Moi" });
   });
 });

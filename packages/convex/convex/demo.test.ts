@@ -1,8 +1,8 @@
 import { convexTest } from "convex-test";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
-import { modules } from "./test.setup";
+import { base, connecter, creerCompte, modules } from "./test.setup";
 
 test("les données de démonstration sont rejouables et lisibles par la fiche publique", async () => {
   const t = convexTest(schema, modules);
@@ -23,4 +23,17 @@ test("la fiche publique retrouve une course par son ancien UUID", async () => {
   await t.run((c) => c.db.patch(courseIds[1]!, { ancienId: ancien }));
   expect((await t.query(api.courses.fichePublique, { ref: ancien }))?.nom).toBe("TEST Prix à venir");
   expect(await t.query(api.courses.fichePublique, { ref: "inconnue" })).toBeNull();
+});
+
+describe("comptes de recette", () => {
+  test("crée les trois comptes fictifs, rejouable, refuse une base avec un vrai compte", async () => {
+    const t = base();
+    const motDePasse = "TEST-mot-de-passe-recette";
+    await t.action(internal.demo.comptesRecette, { motDePasse });
+    await t.action(internal.demo.comptesRecette, { motDePasse });
+    const s = await connecter(t, "test-administrateur", motDePasse);
+    expect(await s.query(api.comptes.moi, {})).toMatchObject({ role: "administrateur", motDePasseProvisoire: false });
+    await creerCompte(t, "sami.vrai", "membre");
+    await expect(t.action(internal.demo.comptesRecette, { motDePasse })).rejects.toThrow(/BASE_NON_FICTIVE/);
+  });
 });

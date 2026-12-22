@@ -1,22 +1,33 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { PAGE_MOT_DE_PASSE, requireAuth } from "./auth.server";
+import { RouterContextProvider } from "react-router";
+import { describe, expect, it } from "vitest";
+import { sessionContexte, type Moi, type SessionConvex } from "~/server/convex/session.server";
+import { codeErreur, destinationSure, getOptionalUser, PAGE_MOT_DE_PASSE, requireAuth, versUser } from "./auth.server";
 
-const utilisateur = (doitChangerMotDePasse: boolean) => ({
-  id: "u1",
-  email: "membre@example.invalid",
-  firstName: null,
-  lastName: null,
-  role: "admin",
-  doitChangerMotDePasse,
+const moi = (enPlus: Partial<Moi> = {}): Moi => ({
+  nomAffiche: "TEST Admin",
+  identifiant: "test-admin",
+  role: "administrateur",
+  actif: true,
+  motDePasseProvisoire: false,
+  ...enPlus,
 });
 
-function backendRepond(user: unknown) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ user }), { status: 200 })));
+/** Contexte de requête avec une fausse session Convex qui renvoie `compte`. */
+function contexte(compte: Moi | null | Error) {
+  const context = new RouterContextProvider();
+  const session = {
+    moi: async () => {
+      if (compte instanceof Error) throw compte;
+      return compte;
+    },
+  } as unknown as SessionConvex;
+  context.set(sessionContexte, session);
+  return context;
 }
 
-const requete = (chemin: string) => new Request(`https://site.test${chemin}`, { headers: { cookie: "tjc.sid=x" } });
+const requete = (chemin: string) => new Request(`https://site.test${chemin}`);
 
-async function redirection(p: Promise<unknown>) {
+async function refus(p: Promise<unknown>) {
   try {
     await p;
   } catch (e) {
@@ -26,24 +37,56 @@ async function redirection(p: Promise<unknown>) {
   return null;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+describe("compte Convex → utilisateur du site", () => {
+  it("traduit les rôles, écarte un compte inactif", () => {
+    expect(versUser(moi({ role: "operateur" }))).toMatchObject({ role: "operator", identifiant: "test-admin", name: "TEST Admin" });
+    expect(versUser(moi({ actif: false }))).toBeNull();
+    expect(versUser(null)).toBeNull();
+  });
 
-describe("mot de passe provisoire", () => {
-  it("toute page privée renvoie vers le changement de mot de passe, même en administrateur", async () => {
-    backendRepond(utilisateur(true));
-    expect(await redirection(requireAuth(requete("/admin/comptes"), ["admin"]))).toEqual({
+  it("Convex injoignable : visiteur non connecté, pas d'erreur", async () => {
+    await expect(getOptionalUser({ context: contexte(new Error("panne")) })).resolves.toBeNull();
+  });
+});
+
+describe("requireAuth", () => {
+  it("sans session : vers la connexion, avec la page demandée", async () => {
+    expect(await refus(requireAuth({ request: requete("/admin/comptes"), context: contexte(null) }))).toEqual({
       statut: 302,
-      vers: PAGE_MOT_DE_PASSE,
+      vers: "/login?redirectTo=%2Fadmin%2Fcomptes",
     });
   });
 
-  it("la page de changement elle-même reste ouverte", async () => {
-    backendRepond(utilisateur(true));
-    await expect(requireAuth(requete(PAGE_MOT_DE_PASSE))).resolves.toMatchObject({ doitChangerMotDePasse: true });
+  it("mot de passe provisoire : toute page privée renvoie vers le changement, sauf elle-même", async () => {
+    const context = contexte(moi({ motDePasseProvisoire: true }));
+    expect(await refus(requireAuth({ request: requete("/admin/comptes"), context }, ["admin"]))).toEqual({
+      statut: 302,
+      vers: PAGE_MOT_DE_PASSE,
+    });
+    await expect(requireAuth({ request: requete(PAGE_MOT_DE_PASSE), context })).resolves.toMatchObject({
+      doitChangerMotDePasse: true,
+    });
   });
 
-  it("mot de passe définitif : accès normal", async () => {
-    backendRepond(utilisateur(false));
-    await expect(requireAuth(requete("/admin/comptes"), ["admin"])).resolves.toMatchObject({ id: "u1" });
+  it("rôle insuffisant : 403", async () => {
+    const context = contexte(moi({ role: "membre" }));
+    expect(await refus(requireAuth({ request: requete("/admin/courses"), context }, ["operator", "admin"]))).toEqual({
+      statut: 403,
+      vers: null,
+    });
+  });
+});
+
+describe("outils", () => {
+  it("destination : chemin interne seulement", () => {
+    expect(destinationSure("/admin")).toBe("/admin");
+    expect(destinationSure("//exemple.test")).toBe("/dashboard");
+    expect(destinationSure("https://exemple.test")).toBe("/dashboard");
+    expect(destinationSure("/\\exemple.test")).toBe("/dashboard");
+  });
+
+  it("code d'une ConvexError", () => {
+    expect(codeErreur({ data: { code: "INTERDIT" } })).toBe("INTERDIT");
+    expect(codeErreur(new Error("x"))).toBeNull();
   });
 });

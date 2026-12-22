@@ -71,10 +71,10 @@ français.
 | Adresse | Accès | Source |
 |---|---|---|
 | `/dashboard` (« Mon espace ») | tout membre connecté | Compte de la session ; volumes de la base (`/api/dashboard/data`) pour opérateurs et administrateurs |
-| `/admin/courses` (« Saisie des courses ») | opérateurs et administrateurs | Liste des courses, création, fiche, partants et arrivée (`/api/admin/courses`) ; corrections avec motif, historisées |
-| `/admin/comptes` (« Comptes ») | administrateurs | Liste, création avec mot de passe provisoire, rôle, activation, réinitialisation, historique (`/api/admin/comptes`) ; `docs/COMPTES.md` |
+| `/admin/courses` (« Saisie des courses ») | opérateurs et administrateurs | Liste des courses, création, fiche, partants et arrivée (Convex) ; annulation, officialisation, corrections avec motif, historisées |
+| `/admin/comptes` (« Comptes ») | administrateurs | Liste, création avec mot de passe provisoire, rôle, activation, réinitialisation, historique (Convex) ; `docs/COMPTES.md` |
 | `/mot-de-passe` (« Changer mon mot de passe ») | tout compte connecté | `POST /api/auth/mot-de-passe` ; seule page ouverte avec un mot de passe provisoire |
-| `/admin/referentiels` (« Chevaux, personnes et hippodromes ») | opérateurs et administrateurs | Listes et fiches, création et modification, désactivation (`/api/admin/referentiels`) ; `docs/REFERENTIELS.md` |
+| `/admin/referentiels` (« Chevaux, personnes et hippodromes ») | opérateurs et administrateurs | Listes et fiches, création et modification, désactivation (Convex) ; `docs/REFERENTIELS.md` |
 | `/admin` | administrateurs | Supervision (`/api/monitoring/alertes`) et ratings en base (`/api/ratings/list`), signalés « non validés par le club » |
 
 Retirées : les 34 anciennes pages de `/dashboard/*`, `/admin/*`,

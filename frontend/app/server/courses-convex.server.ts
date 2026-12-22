@@ -25,7 +25,7 @@ export interface FicheCourseConvex {
   hippodrome: { nom: string; ville: string | null } | null;
   partants: {
     dossard: number | null;
-    statut: "declare" | "non_partant" | "couru" | "disqualifie";
+    statut: "declare" | "non_partant" | "couru" | "non_classe" | "disqualifie";
     placeOfficielle: number | null;
     exAequo: boolean;
     tempsMs: number | null;

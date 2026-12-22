@@ -1,14 +1,15 @@
+import { api } from "@fafa/convex/convex/_generated/api";
 import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData } from "react-router";
 import { boutonPrincipal, boutonSecondaire, FilAriane } from "~/components/admin/saisie";
-import { lireApiPrivee } from "~/server/espace/api.server";
-import { LIBELLES_STATUT, type LigneListe } from "~/shared/admin/saisie-courses";
+import { lire } from "~/server/convex/appel.server";
+import { LIBELLES_STATUT } from "~/shared/admin/saisie-courses";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Saisie des courses | Tunisia Jockey Club" }];
 
-export async function loader({ request }: LoaderFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
-  return { courses: await lireApiPrivee<LigneListe[]>(request, "/api/admin/courses") };
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
+  return { courses: await lire({ request, context }, (c) => c.query(api.saisie.listeCourses, {})) };
 }
 
 // Jour civil AAAA-MM-JJ : formaté en UTC pour ne pas changer de jour.
@@ -50,11 +51,12 @@ export default function ListeSaisieCourses() {
                     C{c.numero} · {c.nom}
                   </span>
                   <span className="block text-sm text-gray-600">
-                    {FORMAT_JOUR.format(new Date(`${c.date}T00:00:00Z`))} à {c.heure.replace(":", " h ")} · {c.hippodrome}
+                    {FORMAT_JOUR.format(new Date(`${c.date}T00:00:00Z`))}
+                    {c.heure ? ` à ${c.heure.replace(":", " h ")}` : ""} · {c.hippodrome ?? "Hippodrome inconnu"}
                   </span>
                 </span>
                 <span className="text-sm text-gray-700">
-                  {c.partants} partant{c.partants > 1 ? "s" : ""} · {LIBELLES_STATUT[c.statut] ?? c.statut}
+                  {c.partants} partant{c.partants > 1 ? "s" : ""} · {LIBELLES_STATUT[c.statut]}
                 </span>
               </Link>
             </li>

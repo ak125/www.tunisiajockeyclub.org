@@ -10,9 +10,10 @@ import {
 } from "react-router";
 import { FormulaireReferentiel } from "~/components/admin/FormulaireReferentiel";
 import { Confirmation, FilArianeAdmin, ListeErreurs } from "~/components/admin/saisie";
-import { lireFormulaireReferentiel } from "~/server/admin/referentiels.server";
-import { ecrireApiPrivee, lireApiPrivee } from "~/server/espace/api.server";
-import { CHAMPS, estType, type Fiche, LIBELLES, type LigneReferentiel } from "~/shared/admin/referentiels";
+import { enregistrerFiche, lireFiche, personnesLicenciees } from "~/server/admin/referentiels.server";
+import { ecrire, lire } from "~/server/convex/appel.server";
+import { sessionDe } from "~/server/convex/session.server";
+import { CHAMPS, estType, LIBELLES } from "~/shared/admin/referentiels";
 import { requireAuth } from "~/utils/auth.server";
 
 const NOUVEAU = "nouveau";
@@ -26,29 +27,32 @@ function lireType(type: string | undefined) {
   return type;
 }
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
+export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
   const type = lireType(params.type);
   const id = params.id ?? NOUVEAU;
-  const [fiche, proprietaires, entraineurs] = await Promise.all([
-    id === NOUVEAU ? null : lireApiPrivee<Fiche>(request, `/api/admin/referentiels/${type}/${encodeURIComponent(id)}`),
-    type === "chevaux" ? lireApiPrivee<LigneReferentiel[]>(request, "/api/admin/referentiels/proprietaires") : [],
-    type === "chevaux" ? lireApiPrivee<LigneReferentiel[]>(request, "/api/admin/referentiels/entraineurs") : [],
-  ]);
+  const { fiche, proprietaires, entraineurs } = await lire({ request, context }, async (c) => {
+    const [fiche, proprietaires, entraineurs] = await Promise.all([
+      id === NOUVEAU ? null : lireFiche(c, type, id),
+      type === "chevaux" ? personnesLicenciees(c, "proprietaires") : [],
+      type === "chevaux" ? personnesLicenciees(c, "entraineurs") : [],
+    ]);
+    return { fiche, proprietaires, entraineurs };
+  });
+  if (id !== NOUVEAU && fiche === null) throw new Response("Fiche introuvable", { status: 404 });
   return { type, fiche, references: { proprietaires, entraineurs } };
 }
 
-export async function action({ request, params }: ActionFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
+export async function action({ request, context, params }: ActionFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
   const type = lireType(params.type);
   const id = params.id ?? NOUVEAU;
-  const corps = lireFormulaireReferentiel(type, await request.formData());
-  const resultat =
-    id === NOUVEAU
-      ? await ecrireApiPrivee<{ id: string }>(request, "POST", `/api/admin/referentiels/${type}`, corps)
-      : await ecrireApiPrivee<{ id: string }>(request, "PATCH", `/api/admin/referentiels/${type}/${encodeURIComponent(id)}`, corps);
-  if (!resultat.ok) return { erreurs: resultat.erreurs };
-  return redirect(`/admin/referentiels/${type}/${resultat.donnees.id}?fait=${id === NOUVEAU ? "creee" : "modifiee"}`);
+  const client = await sessionDe(context).client();
+  const lu = await enregistrerFiche(client, type, id === NOUVEAU ? null : id, await request.formData());
+  if (!lu.ok) return { erreurs: lu.erreurs };
+  const r = await ecrire({ request, context }, () => lu.valeurs());
+  if (!r.ok) return { erreurs: r.erreurs };
+  return redirect(`/admin/referentiels/${type}/${r.donnees}?fait=${id === NOUVEAU ? "creee" : "modifiee"}`);
 }
 
 const MESSAGES: Record<string, string> = {
@@ -62,7 +66,7 @@ export default function FicheReferentiel() {
   const navigation = useNavigation();
   const [recherche] = useSearchParams();
   const l = LIBELLES[type];
-  const titre = fiche ? `${l.singulier} : ${String(fiche.nom ?? fiche.ecurie ?? fiche.licence ?? "")}` : l.nouveau;
+  const titre = fiche ? `${l.singulier} : ${String(fiche.titre ?? "")}` : l.nouveau;
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <FilArianeAdmin
@@ -75,6 +79,9 @@ export default function FicheReferentiel() {
       <h1 className="mb-6 text-2xl font-bold text-gray-900 sm:text-3xl">{titre}</h1>
       {reponse?.erreurs ? null : <Confirmation message={MESSAGES[recherche.get("fait") ?? ""]} />}
       <ListeErreurs erreurs={reponse?.erreurs} />
+      {fiche?.autresLicences ? (
+        <p className="mb-4 text-sm text-gray-600">Autres licences de cette personne : {String(fiche.autresLicences)}.</p>
+      ) : null}
       <FormulaireReferentiel
         key={String(fiche?.id ?? NOUVEAU)}
         champs={CHAMPS[type]}

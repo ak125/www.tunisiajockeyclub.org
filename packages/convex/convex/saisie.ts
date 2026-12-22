@@ -91,11 +91,13 @@ export const listeCourses = query({
 
 /** Fiche de saisie d'une course : champs, partants, arrivée et historique des décisions. */
 export const course = query({
-  args: { courseId: v.id("courses") },
-  handler: async (ctx, { courseId }) => {
+  // Chaîne libre (adresse de la page) : un identifiant mal formé donne null, comme une course inconnue.
+  args: { courseId: v.string() },
+  handler: async (ctx, args) => {
     await exigerRole(ctx, [...SAISIE]);
-    const c = await ctx.db.get(courseId);
-    if (c === null) return null;
+    const courseId = ctx.db.normalizeId("courses", args.courseId);
+    const c = courseId === null ? null : await ctx.db.get(courseId);
+    if (courseId === null || c === null) return null;
     const reunion = await ctx.db.get(c.reunionId);
     const hippodrome = reunion ? await ctx.db.get(reunion.hippodromeId) : null;
     const partants = await partantsDe(ctx, courseId);
@@ -180,6 +182,31 @@ export const modifierCourse = mutation({
     const reunionId = await reunionDuJour(ctx, hippodromeId, date);
     await verifierCourse(ctx, reunionId, champs, courseId);
     await ctx.db.patch(courseId, { ...vider(champs), reunionId });
+    return null;
+  },
+});
+
+/** Annule une course programmée (arrivée non saisie). */
+export const annulerCourse = mutation({
+  args: { courseId: v.id("courses") },
+  handler: async (ctx, { courseId }) => {
+    await exigerRole(ctx, [...SAISIE]);
+    const c = await courseModifiable(ctx, courseId);
+    if (c.statut !== "programmee") throw new ConvexError({ code: "ARRIVEE_DEJA_SAISIE" });
+    await ctx.db.patch(courseId, { statut: "annulee" });
+    return null;
+  },
+});
+
+/** Rétablit une course annulée : elle redevient programmée. */
+export const retablirCourse = mutation({
+  args: { courseId: v.id("courses") },
+  handler: async (ctx, { courseId }) => {
+    await exigerRole(ctx, [...SAISIE]);
+    const c = await ctx.db.get(courseId);
+    if (c === null) throw new ConvexError({ code: "COURSE_INCONNUE" });
+    if (c.statut !== "annulee") return null;
+    await ctx.db.patch(courseId, { statut: "programmee" });
     return null;
   },
 });

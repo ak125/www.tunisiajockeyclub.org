@@ -3,10 +3,11 @@
 #
 #   RECETTE_URL=http://127.0.0.1:3000 RECETTE_MOT_DE_PASSE=... scripts/recette.sh
 #
-# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé, et
-# RECETTE_MOT_DE_PASSE posé sur les comptes fictifs admin.test et membre.test
-# (scripts/repetition-bascule.sh le fait dans une base jetable).
-# Ne jamais lancer contre la production : les comptes *.test n'y existent pas.
+# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé, et,
+# dans le Convex de test, les données demo:remplir et les comptes fictifs
+# test-membre et test-administrateur créés par demo:comptesRecette avec
+# RECETTE_MOT_DE_PASSE (voir .github/workflows/docker.yml).
+# Ne jamais lancer contre la production : les comptes test-* n'y existent pas.
 set -u
 
 URL=${RECETTE_URL:-http://127.0.0.1:3000}
@@ -27,10 +28,11 @@ controle() { # $1 libellé, $2 attendu, $3 observé
   if [ "$2" = "$3" ]; then echo "| OK | $1 | $2 | $3 |"; else echo "| KO | $1 | $2 | $3 |"; KO=$((KO + 1)); fi
 }
 contient() { grep -q "$1" "$TMP/corps" && echo oui || echo non; }
-connexion() { # $1 e-mail, $2 jarre
-  req -c "$2" -H 'Content-Type: application/json' -H "Origin: https://$HOTE" \
-    -d "{\"email\":\"$1\",\"password\":\"$MDP\"}" "$URL/api/auth/login"
+connexion() { # $1 identifiant, $2 jarre : formulaire de connexion (session Convex)
+  req -c "$2" -H "Origin: https://$HOTE" --data-urlencode "identifiant=$1" --data-urlencode "password=$MDP" "$URL/login"
 }
+# Envoi d'un formulaire au nom d'une session ($1 jarre, $2 chemin, reste : champs).
+envoi() { j=$1; c=$2; shift 2; req -b "$j" -c "$j" -H "Origin: https://$HOTE" "$@" "$URL$c"; }
 
 echo "| État | Contrôle | Attendu | Observé |"
 echo "|---|---|---|---|"
@@ -77,49 +79,58 @@ controle "Fiche jockey sans e-mail" non "$(contient '@')"
 controle "API profil jockey sans e-mail" non "$(req "$URL/api/profils/jockeys/$JOCKEY" >/dev/null; contient '@')"
 # Zones privées sans session
 controle "Espace membre sans session" 302 "$(req "$URL/dashboard")"
-controle "API session sans cookie" 401 "$(req "$URL/api/auth/moi")"
-controle "API suivi sans session" 401 "$(req "$URL/api/dashboard/data")"
 controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/ratings/list")"
 controle "Saisie des courses sans session" 302 "$(req "$URL/admin/courses")"
-controle "API de saisie sans session" 401 "$(req "$URL/api/admin/courses")"
 controle "Fiches sans session" 302 "$(req "$URL/admin/referentiels/chevaux")"
+controle "Comptes sans session" 302 "$(req "$URL/admin/comptes")"
+controle "Mot de passe sans session" 302 "$(req "$URL/mot-de-passe")"
 controle "Pas de serveur WebSocket ouvert" 404 "$(req "$URL/socket.io/?EIO=4&transport=polling")"
 controle "Ancienne route /api/api/events retirée" 404 "$(req "$URL/api/api/events/notifications")"
-controle "Comptes sans session" 401 "$(req "$URL/api/admin/comptes")"
-controle "Mot de passe sans session" 302 "$(req "$URL/mot-de-passe")"
-controle "API des fiches sans session" 401 "$(req "$URL/api/admin/referentiels/chevaux")"
+# Anciennes API de NestJS remplacées par Convex (étape M2) : retirées.
+controle "Ancienne connexion de l'API retirée" 404 "$(req -X POST -H "Origin: https://$HOTE" "$URL/api/auth/login")"
+controle "Ancienne API des comptes retirée" 404 "$(req "$URL/api/admin/comptes")"
+controle "Ancienne API de saisie retirée" 404 "$(req "$URL/api/admin/courses")"
+controle "Ancienne API des fiches retirée" 404 "$(req "$URL/api/admin/referentiels/chevaux")"
+controle "Mauvais mot de passe refusé" 401 "$(MDP=faux-mot-de-passe-de-test connexion test-membre "$TMP/rien")"
 # Membre
-controle "Connexion membre" 200 "$(connexion membre.test@example.invalid "$TMP/membre")"
-controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" "$URL/dashboard")"
-controle "Membre : son propre compte" oui "$(req -b "$TMP/membre" "$URL/api/auth/moi" >/dev/null; contient 'membre.test@example.invalid')"
-controle "Membre : aucune donnée d'un autre compte" non "$(contient 'admin.test@example.invalid')"
-controle "Membre : ratings refusés" 403 "$(req -b "$TMP/membre" "$URL/api/ratings/list")"
-controle "Membre : API de suivi refusée" 403 "$(req -b "$TMP/membre" "$URL/api/dashboard/data")"
+controle "Connexion membre" 302 "$(connexion test-membre "$TMP/membre")"
+controle "Connexion : cookies de session httpOnly" oui "$(grep -q '#HttpOnly_' "$TMP/membre" && echo oui || echo non)"
+controle "Membre : espace membre" 200 "$(req -b "$TMP/membre" -c "$TMP/membre" "$URL/dashboard")"
+controle "Membre : son propre compte" oui "$(contient 'test-membre')"
+controle "Membre : aucune donnée d'un autre compte" non "$(contient 'test-administrateur')"
 controle "Membre : administration refusée" 403 "$(req -b "$TMP/membre" "$URL/admin")"
-controle "Membre : saisie des courses refusée" 403 "$(req -b "$TMP/membre" "$URL/api/admin/courses")"
-controle "Membre : fiches refusées" 403 "$(req -b "$TMP/membre" "$URL/api/admin/referentiels/jockeys")"
-controle "Membre : comptes refusés" 403 "$(req -b "$TMP/membre" "$URL/api/admin/comptes")"
+controle "Membre : saisie des courses refusée" 403 "$(req -b "$TMP/membre" "$URL/admin/courses")"
+controle "Membre : fiches refusées" 403 "$(req -b "$TMP/membre" "$URL/admin/referentiels/jockeys")"
+controle "Membre : comptes refusés" 403 "$(req -b "$TMP/membre" "$URL/admin/comptes")"
 controle "Membre : page mot de passe" 200 "$(req -b "$TMP/membre" "$URL/mot-de-passe")"
-controle "Membre : calcul de rating refusé" 403 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
-controle "Écriture depuis une origine étrangère" 403 "$(req -b "$TMP/membre" -X POST -H 'Origin: https://pirate.example' "$URL/api/auth/logout")"
-controle "Déconnexion" 200 "$(req -b "$TMP/membre" -X POST -H "Origin: https://$HOTE" "$URL/api/auth/logout")"
-controle "Session révoquée réutilisée" 401 "$(req -b "$TMP/membre" "$URL/api/auth/moi")"
+cp "$TMP/membre" "$TMP/membre-avant"
+controle "Écriture depuis une origine étrangère" 403 "$(req -b "$TMP/membre" -X POST -H 'Origin: https://pirate.example' "$URL/logout")"
+controle "Déconnexion" 302 "$(envoi "$TMP/membre" /logout -X POST)"
+controle "Après déconnexion : espace fermé" 302 "$(req -b "$TMP/membre" "$URL/dashboard")"
+controle "Session fermée réutilisée (anciens cookies)" 302 "$(req -b "$TMP/membre-avant" "$URL/dashboard")"
 # Administrateur
-controle "Connexion admin" 200 "$(connexion admin.test@example.invalid "$TMP/admin")"
-controle "Admin : administration" 200 "$(req -b "$TMP/admin" "$URL/admin")"
+controle "Connexion admin" 302 "$(connexion test-administrateur "$TMP/admin")"
+controle "Admin : administration" 200 "$(req -b "$TMP/admin" -c "$TMP/admin" "$URL/admin")"
 controle "Admin : supervision affichée" oui "$(contient 'Supervision')"
-controle "Admin : ratings en base" 200 "$(req -b "$TMP/admin" "$URL/api/ratings/list")"
-controle "Admin : calcul de rating" 201 "$(req -b "$TMP/admin" -X POST -H "Origin: https://$HOTE" "$URL/api/rating/ifha/calculate/$CHEVAL")"
-controle "Admin : supervision" 200 "$(req -b "$TMP/admin" "$URL/api/monitoring/alertes")"
 controle "Supervision sans fausse donnée" non "$(contient 'Fallback')"
-controle "Admin : saisie des courses" 200 "$(req -b "$TMP/admin" "$URL/admin/courses")"
-controle "Saisie : course réelle listée" oui "$(contient 'TEST Prix Un')"
-controle "Admin : fiche de saisie" 200 "$(req -b "$TMP/admin" "$URL/admin/courses/$COURSE")"
-controle "Admin : liste des chevaux" 200 "$(req -b "$TMP/admin" "$URL/admin/referentiels/chevaux")"
+controle "Admin : saisie des courses" 200 "$(req -b "$TMP/admin" -c "$TMP/admin" "$URL/admin/courses")"
+controle "Saisie : course fictive listée" oui "$(contient 'TEST')"
+COURSE_CONVEX=$(grep -o 'href="/admin/courses/[a-z0-9]*"' "$TMP/corps" | grep -v nouvelle | head -n 1 | sed 's#.*/##; s#"##')
+controle "Admin : fiche de saisie" 200 "$(req -b "$TMP/admin" -c "$TMP/admin" "$URL/admin/courses/$COURSE_CONVEX")"
+controle "Admin : fiche de saisie inconnue" 404 "$(req -b "$TMP/admin" "$URL/admin/courses/inconnue")"
+controle "Admin : liste des chevaux" 200 "$(req -b "$TMP/admin" -c "$TMP/admin" "$URL/admin/referentiels/chevaux")"
 controle "Admin : nouveau jockey" 200 "$(req -b "$TMP/admin" "$URL/admin/referentiels/jockeys/nouveau")"
 controle "Admin : type de fiche inconnu" 404 "$(req -b "$TMP/admin" "$URL/admin/referentiels/inconnu")"
-controle "Admin : comptes" 200 "$(req -b "$TMP/admin" "$URL/admin/comptes")"
+controle "Admin : comptes" 200 "$(req -b "$TMP/admin" -c "$TMP/admin" "$URL/admin/comptes")"
+controle "Comptes : membre fictif listé" oui "$(contient 'test-membre')"
 controle "Admin : nouveau compte" 200 "$(req -b "$TMP/admin" "$URL/admin/comptes/nouveau")"
+# Écriture réelle dans Convex, au nom de l'administrateur.
+HIPPO="TST$(date +%s | tail -c 5)"
+controle "Admin : création d'un hippodrome" 302 "$(envoi "$TMP/admin" /admin/referentiels/hippodromes/nouveau \
+  --data-urlencode "nom=TEST Hippodrome $HIPPO" --data-urlencode "code=$HIPPO" --data-urlencode "pistePlat=on")"
+controle "Hippodrome créé visible" oui "$(req -b "$TMP/admin" "$URL/admin/referentiels/hippodromes" >/dev/null; contient "$HIPPO")"
+controle "Code en double refusé avec un message" oui "$(envoi "$TMP/admin" /admin/referentiels/hippodromes/nouveau \
+  --data-urlencode "nom=TEST Doublon" --data-urlencode "code=$HIPPO" --data-urlencode "pistePlat=on" >/dev/null; contient 'déjà pris')"
 
 echo
 if [ "$KO" -eq 0 ]; then echo "Recette : tous les contrôles sont conformes."; else echo "Recette : $KO contrôle(s) non conforme(s)."; fi

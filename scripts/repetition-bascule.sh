@@ -3,9 +3,10 @@
 # sur une pile Docker ISOLÉE et des données fictives uniquement.
 #
 #   ENV_FILE=/tmp/env.docker TJC_IMAGE=<candidat> [TJC_IMAGE_PRECEDENTE=<image>] \
-#     scripts/repetition-bascule.sh
+#     RECETTE_MOT_DE_PASSE=<mot de passe des comptes test-*> scripts/repetition-bascule.sh
 #
-# Prérequis : pile démarrée (postgres, redis, app), migrée, jeu demo.sql chargé.
+# Prérequis : pile démarrée (postgres, redis, convex, app), migrée, jeu
+# demo.sql chargé ; Convex de test rempli (demo:remplir, demo:comptesRecette).
 # Déroulé :
 #   1. recette sur la version en place ;
 #   2. sauvegarde avant bascule (D0) ;
@@ -39,10 +40,12 @@ attendre_pret() { # $1 : instant de la coupure ; affiche l'indisponibilité
 reels=$(SQL -d tjc -c "SELECT count(*) FROM users WHERE email NOT LIKE '%@example.invalid'")
 [ "$reels" = 0 ] || { echo "Base avec $reels compte(s) réel(s) : répétition refusée." >&2; exit 1; }
 
-# Mot de passe jetable, posé uniquement sur les comptes fictifs, jamais affiché.
-RECETTE_MOT_DE_PASSE=$(openssl rand -hex 16); export RECETTE_MOT_DE_PASSE RECETTE_URL=$URL
-empreinte=$($C exec -T -e MDP="$RECETTE_MOT_DE_PASSE" app node -e "process.stdout.write(require('bcryptjs').hashSync(process.env.MDP,10))")
-SQL -d tjc -c "UPDATE users SET password='$empreinte' WHERE email IN ('admin.test@example.invalid','membre.test@example.invalid')" >/dev/null
+# Comptes de recette dans le Convex de test (demo:comptesRecette), créés par
+# le workflow avec ce mot de passe jetable, jamais affiché. Convex n'est pas
+# touché par la bascule ni par le retour arrière de l'application : ses
+# données suivent leur propre sauvegarde (docs/EXPLOITATION.md).
+: "${RECETTE_MOT_DE_PASSE:?RECETTE_MOT_DE_PASSE manquant (comptes de recette Convex)}"
+export RECETTE_MOT_DE_PASSE RECETTE_URL=$URL
 
 echo "## Répétition de bascule"
 echo "Image précédente : \`$(docker image inspect "$PRECEDENTE" --format '{{.Id}}')\`"

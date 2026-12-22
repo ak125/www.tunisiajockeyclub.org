@@ -1,22 +1,10 @@
+import { api } from "@fafa/convex/convex/_generated/api";
 import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData, useSearchParams } from "react-router";
 import { Confirmation } from "~/components/admin/saisie";
-import { lireApiPrivee } from "~/server/espace/api.server";
+import { lire } from "~/server/convex/appel.server";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Mon espace | Tunisia Jockey Club" }];
-
-interface Apercu {
-  overview: {
-    totalHorses: number;
-    totalJockeys: number;
-    totalTrainers: number;
-    totalOwners: number;
-    totalRaces: number;
-    totalInscriptions: number;
-    totalResults: number;
-    totalUsers: number;
-  };
-}
 
 const LIBELLES_ROLE = { member: "Membre", operator: "Opérateur", admin: "Administrateur" } as const;
 
@@ -25,11 +13,11 @@ const LIBELLES_ROLE = { member: "Membre", operator: "Opérateur", admin: "Admini
  * voient en plus les volumes de la base. Rien n'est affiché qui ne vienne
  * de la base (l'ancien tableau de bord tirait ses chiffres au hasard).
  */
-export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireAuth(request);
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  const user = await requireAuth({ request, context });
   const apercu =
-    user.role === "member" ? null : (await lireApiPrivee<Apercu>(request, "/api/dashboard/data")).overview;
-  return { user: { name: user.name, email: user.email, role: user.role }, apercu };
+    user.role === "member" ? null : await lire({ request, context }, (c) => c.query(api.espace.apercu, {}));
+  return { user: { name: user.name, identifiant: user.identifiant, role: user.role }, apercu };
 }
 
 export default function MonEspace() {
@@ -48,8 +36,8 @@ export default function MonEspace() {
             <dd className="font-medium text-gray-900">{user.name}</dd>
           </div>
           <div>
-            <dt className="text-gray-600">Adresse électronique</dt>
-            <dd className="break-all font-medium text-gray-900">{user.email}</dd>
+            <dt className="text-gray-600">Identifiant</dt>
+            <dd className="break-all font-medium text-gray-900">{user.identifiant}</dd>
           </div>
           <div>
             <dt className="text-gray-600">Rôle</dt>
@@ -63,18 +51,17 @@ export default function MonEspace() {
           <h2 className="mb-3 text-lg font-semibold text-gray-900">Contenu de la base</h2>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Chevaux", apercu.totalHorses],
-              ["Jockeys", apercu.totalJockeys],
-              ["Entraîneurs", apercu.totalTrainers],
-              ["Propriétaires", apercu.totalOwners],
-              ["Courses", apercu.totalRaces],
-              ["Engagements", apercu.totalInscriptions],
-              ["Résultats", apercu.totalResults],
-              ["Comptes", apercu.totalUsers],
+              ["Chevaux", apercu.chevaux],
+              ["Licences", apercu.licences],
+              ["Hippodromes", apercu.hippodromes],
+              ["Courses", apercu.courses],
+              ["Partants", apercu.partants],
+              ["Comptes", apercu.comptes],
             ].map(([libelle, n]) => (
               <div key={libelle} className="rounded-xl border border-gray-200 bg-white p-4">
                 <dt className="text-sm text-gray-600">{libelle}</dt>
-                <dd className="text-2xl font-bold text-gray-900">{Number(n).toLocaleString("fr-FR")}</dd>
+                <dd className="text-2xl font-bold text-gray-900">{Number(n).toLocaleString("fr-FR")}
+                  {Number(n) >= apercu.plafond ? "+" : ""}</dd>
               </div>
             ))}
           </dl>

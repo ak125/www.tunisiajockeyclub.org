@@ -18,8 +18,7 @@
     "start": "node dist/main",
     "lint": "eslint 'src/**/*.ts'",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:base": "vitest run --config vitest.config.base.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.3",

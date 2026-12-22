@@ -82,3 +82,25 @@ uniquement) et le compte Oracle (création à faire par Fafa).
 
 Sources : [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm),
 [Render free](https://render.com/docs/free), [Neon Free plan](https://neon.com/docs/introduction/free-plan).
+
+## Convex (depuis l'étape M2)
+
+L'espace privé lit et écrit dans Convex : l'application exige `CONVEX_URL`.
+
+- **Développement et production** : `CONVEX_URL` pointe vers le déploiement
+  Convex (`https://<nom>.convex.cloud`).
+- **Pile locale et CI** : le profil `convex-local` ajoute un backend Convex
+  auto-hébergé (`convex`, port local 3210, volume `tjc_convex`) :
+
+  ```sh
+  COMPOSE_PROFILES=convex-local docker compose --env-file .env.docker up -d --wait convex
+  docker compose exec convex ./generate_admin_key.sh   # clé d'administration, à ne pas publier
+  cd packages/convex
+  CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY=<clé> npx convex deploy
+  CONVEX_SELF_HOSTED_URL=... CONVEX_SELF_HOSTED_ADMIN_KEY=... npx convex run demo:remplir
+  ```
+
+  Puis `CONVEX_URL=http://convex:3210` dans `.env.docker`. Le workflow
+  « Docker » fait exactement cela, crée les comptes fictifs `test-*`
+  (`demo:comptesRecette`, refusé si la base contient un vrai compte) et lance
+  la recette et les tests navigateur.

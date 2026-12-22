@@ -356,6 +356,8 @@ export const corrigerResultat = mutation({
     const profil = await exigerRole(ctx, ["administrateur"]);
     const course = await ctx.db.get(courseId);
     if (course?.statut !== "officielle") throw new ConvexError({ code: "COURSE_NON_OFFICIELLE" });
+    motif = motif.trim();
+    if (motif.length < 5) throw new ConvexError({ code: "MOTIF_CORRECTION_MANQUANT" });
     const partants = await ctx.db
       .query("partants")
       .withIndex("par_course_cheval", (q) => q.eq("courseId", courseId))

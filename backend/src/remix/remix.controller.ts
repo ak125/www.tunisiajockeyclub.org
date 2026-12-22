@@ -1,15 +1,11 @@
 import { All, Controller, Logger, Next, Req, Res } from '@nestjs/common';
 import { createRequestHandler } from '@react-router/express';
 import { NextFunction, Request, Response } from 'express';
-import { RemixService } from './remix.service';
 import { Public } from '../auth/global-auth.guard';
-import { laisserLeCookieDeLaPage } from './session-posee';
 
 @Controller()
 export class RemixController {
   private readonly logger = new Logger(RemixController.name);
-
-  constructor(private remixService: RemixService) {}
 
   @Public()
   @All('{*chemin}')
@@ -27,15 +23,10 @@ export class RemixController {
       // Import dynamique pour éviter que le contrôleur ne se charge pas si le frontend a un problème
       const { getServerBuild } = await import('@fafa/frontend');
       const build = await getServerBuild();
-      laisserLeCookieDeLaPage(request, response);
 
-      return createRequestHandler({
-        build,
-        getLoadContext: () => ({
-          user: request.user,
-          remixService: this.remixService,
-        }),
-      })(request, response, next);
+      // Le contexte des loaders est créé par React Router (middleware de la
+      // route racine) : la session vient des cookies Convex, pas de Nest.
+      return createRequestHandler({ build })(request, response, next);
     } catch (error: unknown) {
       this.logger.error(
         'Erreur lors du chargement du frontend',

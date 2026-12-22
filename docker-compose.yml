@@ -46,6 +46,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # Convex local (profil convex-local) : en production, CONVEX_URL pointe
+      # vers le déploiement Convex hébergé et ce service n'est pas lancé.
+      convex:
+        condition: service_healthy
+        required: false
     networks: [interne]
     stop_grace_period: 20s
     read_only: true
@@ -91,6 +96,38 @@ services:
     networks: [interne]
     security_opt: ["no-new-privileges:true"]
 
+  # Backend Convex auto-hébergé, pour la CI et le développement hors ligne
+  # (profil convex-local). Comptes, saisie et administration y vivent depuis
+  # l'étape M2. L'application l'appelle sur http://convex:3210
+  # (CONVEX_URL=http://convex:3210) ; la clé d'administration se génère avec
+  #   docker compose exec convex ./generate_admin_key.sh
+  convex:
+    image: ${CONVEX_BACKEND_IMAGE:-ghcr.io/convex/convex-backend:latest}
+    profiles: [convex-local]
+    stop_grace_period: 10s
+    stop_signal: SIGINT
+    environment:
+      INSTANCE_NAME: tjc-local
+      # Secret de l'instance (64 caractères hexadécimaux), obligatoire avec ce profil.
+      INSTANCE_SECRET: ${CONVEX_INSTANCE_SECRET:-}
+      # Adresse sous laquelle l'application (et Convex Auth) joint le backend.
+      CONVEX_CLOUD_ORIGIN: http://convex:3210
+      CONVEX_SITE_ORIGIN: http://convex:3211
+      DISABLE_BEACON: "true"
+      DO_NOT_REQUIRE_SSL: "true"
+    volumes:
+      - tjc_convex:/convex/data
+    # Publié sur 127.0.0.1 seulement, pour envoyer les fonctions (npx convex deploy).
+    ports:
+      - "127.0.0.1:${CONVEX_PORT:-3210}:3210"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3210/version"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 20
+    networks: [interne]
+
   postgres:
     image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
     restart: unless-stopped
@@ -131,3 +168,4 @@ volumes:
   tjc_pgdata:
   tjc_redis:
   tjc_sauvegardes:
+  tjc_convex:

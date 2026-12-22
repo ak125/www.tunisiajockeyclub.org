@@ -1,3 +1,5 @@
+import { api } from "@fafa/convex/convex/_generated/api";
+import  { type Id } from "@fafa/convex/convex/_generated/dataModel";
 import {
   type ActionFunctionArgs,
   data,
@@ -20,29 +22,35 @@ import {
   ListeErreurs,
 } from "~/components/admin/saisie";
 import { lireFormulaireModification } from "~/server/admin/comptes.server";
-import { ecrireApiPrivee, lireApiPrivee } from "~/server/espace/api.server";
-import { type FicheCompte, LIBELLES_ACTION, LIBELLES_ROLE, nomCompte, type RoleCompte } from "~/shared/admin/comptes";
+import { ecrire, lire } from "~/server/convex/appel.server";
+import { detailRole, LIBELLES_ACTION, LIBELLES_ROLE } from "~/shared/admin/comptes";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction<typeof loader> = ({ data: d }) => [
-  { title: `${d ? nomCompte(d.compte) : "Compte"} | Tunisia Jockey Club` },
+  { title: `${d?.compte.nomAffiche ?? "Compte"} | Tunisia Jockey Club` },
 ];
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
-  const moi = await requireAuth(request, ["admin"]);
-  const id = params.id ?? "";
-  const compte = await lireApiPrivee<FicheCompte>(request, `/api/admin/comptes/${encodeURIComponent(id)}`);
-  return { compte, estMoi: compte.id === moi.id };
+/** Identifiant Convex d'un profil, tel qu'il apparaît dans l'adresse. */
+const idProfil = (id: string | undefined) => (id ?? "") as Id<"profils">;
+
+export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["admin"]);
+  const { compte, historique } = await lire({ request, context }, async (c) => {
+    const compte = await c.query(api.comptes.fiche, { profilId: params.id ?? "" });
+    return { compte, historique: compte ? await c.query(api.comptes.journal, { profilId: compte.profilId }) : [] };
+  });
+  if (compte === null) throw new Response("Compte introuvable", { status: 404 });
+  return { compte, historique };
 }
 
 const SANS_CACHE = { headers: { "Cache-Control": "no-store" } };
 
-export async function action({ request, params }: ActionFunctionArgs) {
-  await requireAuth(request, ["admin"]);
-  const chemin = `/api/admin/comptes/${encodeURIComponent(params.id ?? "")}`;
+export async function action({ request, context, params }: ActionFunctionArgs) {
+  await requireAuth({ request, context }, ["admin"]);
+  const profilId = idProfil(params.id);
   const f = await request.formData();
   if (f.get("intent") === "reinitialiser") {
-    const r = await ecrireApiPrivee<{ motDePasseProvisoire: string }>(request, "POST", `${chemin}/reinitialisation`, {});
+    const r = await ecrire({ request, context }, (c) => c.action(api.comptes.reinitialiserMotDePasse, { profilId }));
     return data(
       r.ok
         ? { intent: "reinitialiser", erreurs: null, motDePasse: r.donnees.motDePasseProvisoire }
@@ -50,34 +58,32 @@ export async function action({ request, params }: ActionFunctionArgs) {
       SANS_CACHE,
     );
   }
-  const r = await ecrireApiPrivee(request, "PATCH", chemin, lireFormulaireModification(f));
+  const r = await ecrire({ request, context }, (c) =>
+    c.mutation(api.comptes.modifier, { profilId, ...lireFormulaireModification(f) }),
+  );
   return data({ intent: "fiche", erreurs: r.ok ? null : r.erreurs, motDePasse: null }, SANS_CACHE);
 }
 
 const FORMAT_DATE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Tunis" });
 
-function detailRole(details: unknown) {
-  const d = details as { avant?: RoleCompte; apres?: RoleCompte } | null;
-  return d?.avant && d.apres ? ` : ${LIBELLES_ROLE[d.avant]} → ${LIBELLES_ROLE[d.apres]}` : "";
-}
-
 export default function FicheCompteAdmin() {
-  const { compte, estMoi } = useLoaderData<typeof loader>();
+  const { compte, historique } = useLoaderData<typeof loader>();
+  const estMoi = compte.estMoi;
   const reponse = useActionData<typeof action>();
   const navigation = useNavigation();
   const intentEnCours = navigation.state === "submitting" ? navigation.formData?.get("intent") : null;
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <FilArianeAdmin etapes={[{ libelle: "Comptes", lien: "/admin/comptes" }, { libelle: nomCompte(compte) }]} />
-      <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{nomCompte(compte)}</h1>
+      <FilArianeAdmin etapes={[{ libelle: "Comptes", lien: "/admin/comptes" }, { libelle: compte.nomAffiche }]} />
+      <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{compte.nomAffiche}</h1>
       <p className="mb-6 break-all text-sm text-gray-600">
-        {compte.email} · {LIBELLES_ROLE[compte.role]}
+        {compte.identifiant} · {LIBELLES_ROLE[compte.role]}
         {compte.actif ? "" : " · inactif"}
         {compte.motDePasseProvisoire ? " · mot de passe provisoire" : ""}
       </p>
 
       {reponse?.intent === "reinitialiser" && reponse.motDePasse ? (
-        <MotDePasseProvisoire email={compte.email} motDePasse={reponse.motDePasse} />
+        <MotDePasseProvisoire identifiant={compte.identifiant ?? ""} motDePasse={reponse.motDePasse} />
       ) : null}
 
       <section className="mb-6">
@@ -86,19 +92,11 @@ export default function FicheCompteAdmin() {
         <ListeErreurs erreurs={reponse?.intent === "fiche" ? (reponse.erreurs ?? undefined) : undefined} />
         <Form method="post" className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
           <input type="hidden" name="intent" value="fiche" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="prenom" className={libelle}>
-                Prénom
-              </label>
-              <input id="prenom" name="prenom" maxLength={60} defaultValue={compte.prenom ?? ""} className={champ} />
-            </div>
-            <div>
-              <label htmlFor="nom" className={libelle}>
-                Nom
-              </label>
-              <input id="nom" name="nom" maxLength={60} defaultValue={compte.nom ?? ""} className={champ} />
-            </div>
+          <div>
+            <label htmlFor="nomAffiche" className={libelle}>
+              Nom affiché
+            </label>
+            <input id="nomAffiche" name="nomAffiche" required maxLength={120} defaultValue={compte.nomAffiche} className={champ} />
           </div>
           {estMoi ? (
             <p className="text-sm text-gray-600">
@@ -139,19 +137,19 @@ export default function FicheCompteAdmin() {
 
       <section>
         <h2 className="mb-2 text-lg font-semibold text-gray-900">Historique</h2>
-        {compte.historique.length === 0 ? (
-          <p className="text-sm text-gray-600">Aucune action enregistrée (compte antérieur à l'historique).</p>
+        {historique.length === 0 ? (
+          <p className="text-sm text-gray-600">Aucune action enregistrée.</p>
         ) : (
           <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white text-sm">
-            {compte.historique.map((e) => (
-              <li key={`${e.le}-${e.action}`} className="p-3">
+            {historique.map((e) => (
+              <li key={`${e.le}-${e.evenement}`} className="p-3">
                 <span className="font-medium text-gray-900">
-                  {LIBELLES_ACTION[e.action] ?? e.action}
-                  {e.action === "role" ? detailRole(e.details) : ""}
+                  {LIBELLES_ACTION[e.evenement] ?? e.evenement}
+                  {e.evenement === "role" ? detailRole(e.detail) : ""}
                 </span>
                 <span className="block text-gray-600">
                   {FORMAT_DATE.format(new Date(e.le))}
-                  {e.par ? ` · par ${e.par}` : ""}
+                  {e.auteur ? ` · par ${e.auteur}` : ""}
                 </span>
               </li>
             ))}

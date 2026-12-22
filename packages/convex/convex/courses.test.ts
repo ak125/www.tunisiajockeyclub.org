@@ -117,7 +117,11 @@ describe("arrivée", () => {
     await expect(op.mutation(api.courses.enregistrerArrivee, { courseId, lignes })).rejects.toThrow(
       /COURSE_VERROUILLEE/,
     );
-    await en("administrateur").mutation(api.courses.corrigerResultat, {
+    const admin = en("administrateur");
+    await expect(
+      admin.mutation(api.courses.corrigerResultat, { courseId, motif: "  ok ", lignes }),
+    ).rejects.toThrow(/MOTIF_CORRECTION_MANQUANT/);
+    await admin.mutation(api.courses.corrigerResultat, {
       courseId,
       motif: "TEST réclamation",
       lignes: [

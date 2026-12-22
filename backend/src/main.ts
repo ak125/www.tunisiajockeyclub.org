@@ -16,7 +16,8 @@ import { urlencoded, json } from 'express';
 import { HttpExceptionFilter } from './auth/exception.filter';
 import { BaseIndisponibleFilter } from './auth/base-indisponible.filter';
 import { GlobalAuthGuard } from './auth/global-auth.guard';
-import { NOM_COOKIE_SESSION } from './auth/auth-api.controller';
+/** Cookie de session de l'API (vide depuis l'étape M2 : la connexion passe par Convex). */
+const NOM_COOKIE_SESSION = 'tjc.sid';
 import { origineAutorisee } from './security/origine';
 import { SecurityService } from './security/security.service';
 import { correlationRequetes, journal } from './journal/journal';

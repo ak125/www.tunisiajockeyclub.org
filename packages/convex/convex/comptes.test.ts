@@ -136,3 +136,54 @@ describe("administration des comptes", () => {
     await expect(t.action(internal.comptes.amorcer, { identifiant: "test-autre", nomAffiche: "TEST Autre" })).rejects.toThrow(/ADMINISTRATEUR_EXISTANT/);
   });
 });
+
+describe("fiche et modification d'un compte", () => {
+  test("fiche : réservée aux administrateurs, signale son propre compte", async () => {
+    const { en, comptes } = await preparer();
+    const a = en("administrateur");
+    expect((await a.query(api.comptes.fiche, { profilId: comptes.membre }))?.estMoi).toBe(false);
+    expect((await a.query(api.comptes.fiche, { profilId: comptes.administrateur }))?.estMoi).toBe(true);
+    await expect(en("operateur").query(api.comptes.fiche, { profilId: comptes.membre })).rejects.toThrow(/INTERDIT/);
+  });
+
+  test("modifier : nom, rôle et activation en une fois, chacun journalisé", async () => {
+    const { en, comptes } = await preparer();
+    const a = en("administrateur");
+    await a.mutation(api.comptes.modifier, { profilId: comptes.membre, nomAffiche: "TEST Renommé", role: "operateur", actif: false });
+    const f = await a.query(api.comptes.fiche, { profilId: comptes.membre });
+    expect(f).toMatchObject({ nomAffiche: "TEST Renommé", role: "operateur", actif: false });
+    const evenements = (await a.query(api.comptes.journal, { profilId: comptes.membre })).map((l) => l.evenement);
+    expect(evenements).toEqual(expect.arrayContaining(["identite", "role", "desactivation"]));
+  });
+
+  test("modifier : rien n'est écrit si un garde-fou refuse", async () => {
+    const { en, comptes } = await preparer();
+    const a = en("administrateur");
+    await expect(
+      a.mutation(api.comptes.modifier, { profilId: comptes.administrateur, nomAffiche: "TEST Autre nom", role: "membre" }),
+    ).rejects.toThrow(/PROPRE_COMPTE/);
+    expect((await a.query(api.comptes.fiche, { profilId: comptes.administrateur }))?.nomAffiche).toBe("TEST test-administrateur");
+    // Son propre nom, sans rôle ni activation : permis.
+    await a.mutation(api.comptes.modifier, { profilId: comptes.administrateur, nomAffiche: "TEST Admin" });
+    expect((await a.query(api.comptes.moi, {}))?.nomAffiche).toBe("TEST Admin");
+  });
+});
+
+describe("format de l'identifiant", () => {
+  test("refuse les identifiants hors règle, accepte prenom.nom", async () => {
+    const { en } = await preparer();
+    const a = en("administrateur");
+    for (const identifiant of ["ab", "avec espace", "é.accent", ".point-devant", "a".repeat(65)]) {
+      await expect(a.action(api.comptes.creer, { identifiant, nomAffiche: "TEST X", role: "membre" })).rejects.toThrow(
+        /IDENTIFIANT_INVALIDE/,
+      );
+    }
+    const r = await a.action(api.comptes.creer, { identifiant: "test.prenom-nom_2", nomAffiche: "TEST Y", role: "membre" });
+    expect(r.motDePasseProvisoire).toHaveLength(16);
+  });
+});
+
+test("fiche : un identifiant mal formé donne null", async () => {
+  const { en } = await preparer();
+  expect(await en("administrateur").query(api.comptes.fiche, { profilId: "pas-un-id" })).toBeNull();
+});

@@ -123,3 +123,53 @@ describe("saisie des courses", () => {
     expect((await op.query(api.saisie.listeCourses, {}))[0]).toMatchObject({ arriveeSaisie: true, partants: 2 });
   });
 });
+
+describe("annulation, arrivée avec non-classé, fiche par adresse", () => {
+  test("annuler puis rétablir une course programmée", async () => {
+    const { op, courseId } = await base();
+    await op.mutation(api.saisie.annulerCourse, { courseId });
+    expect((await op.query(api.saisie.course, { courseId }))?.statut).toBe("annulee");
+    await expect(
+      op.mutation(api.saisie.enregistrerPartants, { courseId, partants: [] }),
+    ).rejects.toThrow(/COURSE_VERROUILLEE/);
+    await op.mutation(api.saisie.retablirCourse, { courseId });
+    expect((await op.query(api.saisie.course, { courseId }))?.statut).toBe("programmee");
+  });
+
+  test("un partant non classé n'a pas de place ; le classement reste cohérent", async () => {
+    const { op, courseId, chevaux } = await base();
+    await op.mutation(api.saisie.enregistrerPartants, {
+      courseId,
+      partants: [
+        { chevalId: chevaux[0]!, dossard: 1, nonPartant: false },
+        { chevalId: chevaux[1]!, dossard: 2, nonPartant: false },
+      ],
+    });
+    const f = (await op.query(api.saisie.course, { courseId }))!;
+    const [a, b] = f.partants;
+    await expect(
+      op.mutation(api.courses.enregistrerArrivee, {
+        courseId,
+        lignes: [
+          { partantId: a!.partantId, statut: "couru", placeArrivee: 1 },
+          { partantId: b!.partantId, statut: "non_classe", placeArrivee: 2 },
+        ],
+      }),
+    ).rejects.toThrow(/PLACE_INCOHERENTE/);
+    await op.mutation(api.courses.enregistrerArrivee, {
+      courseId,
+      lignes: [
+        { partantId: a!.partantId, statut: "couru", placeArrivee: 1 },
+        { partantId: b!.partantId, statut: "non_classe", motif: "Tombé" },
+      ],
+    });
+    const apres = (await op.query(api.saisie.course, { courseId }))!;
+    expect(apres.statut).toBe("declaree");
+    expect(apres.partants.map((p) => p.statut)).toEqual(["couru", "non_classe"]);
+  });
+
+  test("une adresse mal formée donne null", async () => {
+    const { op } = await base();
+    expect(await op.query(api.saisie.course, { courseId: "pas-un-id" })).toBeNull();
+  });
+});
