@@ -7,7 +7,7 @@ import { verifierDate, verifierEntier, verifierHeure } from "./lib/formats";
 import { piste, statutPartant } from "./schema";
 
 /** Nombre maximal de partants lus pour une course : borne chaque lecture. */
-const MAX_PARTANTS = 40;
+export const MAX_PARTANTS = 40;
 
 // ---------------------------------------------------------------- lectures
 
@@ -133,47 +133,78 @@ export const creerReunion = mutation({
   args: { hippodromeId: v.id("hippodromes"), date: v.string(), etatTerrain: v.optional(v.string()) },
   handler: async (ctx, args) => {
     await exigerRole(ctx, ["operateur", "administrateur"]);
-    verifierDate(args.date);
-    const existante = await ctx.db
-      .query("reunions")
-      .withIndex("par_hippodrome_date", (q) =>
-        q.eq("hippodromeId", args.hippodromeId).eq("date", args.date),
-      )
-      .unique();
-    if (existante) return existante._id;
-    return await ctx.db.insert("reunions", { ...args, statut: "prevue" });
+    return await reunionDuJour(ctx, args.hippodromeId, args.date, args.etatTerrain);
   },
 });
 
+/** La réunion d'un hippodrome à une date, créée si elle n'existe pas encore. */
+export async function reunionDuJour(
+  ctx: MutationCtx,
+  hippodromeId: Id<"hippodromes">,
+  date: string,
+  etatTerrain?: string,
+): Promise<Id<"reunions">> {
+  verifierDate(date);
+  if ((await ctx.db.get(hippodromeId)) === null) throw new ConvexError({ code: "HIPPODROME_INCONNU" });
+  const existante = await ctx.db
+    .query("reunions")
+    .withIndex("par_hippodrome_date", (q) => q.eq("hippodromeId", hippodromeId).eq("date", date))
+    .unique();
+  if (existante) return existante._id;
+  return await ctx.db.insert("reunions", { hippodromeId, date, etatTerrain, statut: "prevue" });
+}
+
+export const champsCourse = {
+  numero: v.number(),
+  nom: v.string(),
+  heureDepart: v.optional(v.string()),
+  distanceM: v.number(),
+  piste: v.optional(piste),
+  type: v.optional(v.string()),
+  categorie: v.optional(v.string()),
+  conditions: v.optional(v.string()),
+  allocationMillimes: v.optional(v.number()),
+  partantsMax: v.optional(v.number()),
+};
+
 export const creerCourse = mutation({
-  args: {
-    reunionId: v.id("reunions"),
-    numero: v.number(),
-    nom: v.string(),
-    heureDepart: v.optional(v.string()),
-    distanceM: v.number(),
-    piste: v.optional(piste),
-    categorie: v.optional(v.string()),
-    conditions: v.optional(v.string()),
-    allocationMillimes: v.optional(v.number()),
-    partantsMax: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
+  args: { reunionId: v.id("reunions"), ...champsCourse },
+  handler: async (ctx, { reunionId, ...champs }) => {
     await exigerRole(ctx, ["operateur", "administrateur"]);
-    verifierEntier(args.numero, "numero", 1);
-    verifierEntier(args.distanceM, "distanceM", 100);
-    if (args.heureDepart !== undefined) verifierHeure(args.heureDepart);
-    if (args.allocationMillimes !== undefined) verifierEntier(args.allocationMillimes, "allocationMillimes");
-    if (args.partantsMax !== undefined) verifierEntier(args.partantsMax, "partantsMax", 1);
-    if ((await ctx.db.get(args.reunionId)) === null) throw new ConvexError({ code: "REUNION_INCONNUE" });
-    const doublon = await ctx.db
-      .query("courses")
-      .withIndex("par_reunion_numero", (q) => q.eq("reunionId", args.reunionId).eq("numero", args.numero))
-      .unique();
-    if (doublon) throw new ConvexError({ code: "NUMERO_DEJA_PRIS", numero: args.numero });
-    return await ctx.db.insert("courses", { ...args, statut: "programmee" });
+    if ((await ctx.db.get(reunionId)) === null) throw new ConvexError({ code: "REUNION_INCONNUE" });
+    await verifierCourse(ctx, reunionId, champs);
+    return await ctx.db.insert("courses", { reunionId, ...champs, statut: "programmee" });
   },
 });
+
+type ChampsCourse = {
+  numero: number;
+  nom: string;
+  heureDepart?: string;
+  distanceM: number;
+  allocationMillimes?: number;
+  partantsMax?: number;
+};
+
+/** Règles d'une course : formats, et numéro libre dans la réunion (hors la course elle-même). */
+export async function verifierCourse(
+  ctx: MutationCtx,
+  reunionId: Id<"reunions">,
+  c: ChampsCourse,
+  courseId?: Id<"courses">,
+) {
+  if (c.nom.trim() === "") throw new ConvexError({ code: "NOM_MANQUANT" });
+  verifierEntier(c.numero, "numero", 1);
+  verifierEntier(c.distanceM, "distanceM", 100);
+  if (c.heureDepart !== undefined) verifierHeure(c.heureDepart);
+  if (c.allocationMillimes !== undefined) verifierEntier(c.allocationMillimes, "allocationMillimes");
+  if (c.partantsMax !== undefined) verifierEntier(c.partantsMax, "partantsMax", 1);
+  const doublon = await ctx.db
+    .query("courses")
+    .withIndex("par_reunion_numero", (q) => q.eq("reunionId", reunionId).eq("numero", c.numero))
+    .unique();
+  if (doublon && doublon._id !== courseId) throw new ConvexError({ code: "NUMERO_DEJA_PRIS", numero: c.numero });
+}
 
 export const ajouterPartant = mutation({
   args: {
@@ -231,7 +262,7 @@ const ligneArrivee = v.object({
 export const enregistrerArrivee = mutation({
   args: { courseId: v.id("courses"), lignes: v.array(ligneArrivee) },
   handler: async (ctx, { courseId, lignes }) => {
-    await exigerRole(ctx, ["operateur", "administrateur"]);
+    const profil = await exigerRole(ctx, ["operateur", "administrateur"]);
     await courseModifiable(ctx, courseId);
     const partants = await ctx.db
       .query("partants")
@@ -256,6 +287,15 @@ export const enregistrerArrivee = mutation({
       });
     }
     await ctx.db.patch(courseId, { statut: "declaree" });
+    const apres = await Promise.all(lignes.map((l) => ctx.db.get(l.partantId)));
+    await ctx.db.insert("decisionsResultat", {
+      courseId,
+      type: "arrivee",
+      avant: partants.some((p) => p.statut !== "declare") ? partants.map(instantane) : undefined,
+      apres: apres.filter((p): p is Doc<"partants"> => p !== null).map(instantane),
+      auteurProfilId: profil._id,
+      le: Date.now(),
+    });
   },
 });
 
@@ -347,11 +387,11 @@ export const corrigerResultat = mutation({
   },
 });
 
-function instantane(p: Doc<"partants">) {
+export function instantane(p: Doc<"partants">) {
   return { partantId: p._id, statut: p.statut, placeArrivee: p.placeArrivee, placeOfficielle: p.placeOfficielle };
 }
 
-async function courseModifiable(ctx: MutationCtx, courseId: Id<"courses">): Promise<Doc<"courses">> {
+export async function courseModifiable(ctx: MutationCtx, courseId: Id<"courses">): Promise<Doc<"courses">> {
   const course = await ctx.db.get(courseId);
   if (course === null) throw new ConvexError({ code: "COURSE_INCONNUE" });
   if (course.statut === "officielle" || course.statut === "annulee") {

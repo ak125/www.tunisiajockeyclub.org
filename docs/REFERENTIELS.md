@@ -46,3 +46,21 @@ de saisie des courses). Les règles sont vérifiées par l'API
 - `referentiels.db-spec.ts` (`npm run test:base`, sur une vraie base) :
   création et modification, doublons, référence inconnue, contrôles d'ensemble.
 - `referentiels.server.test.ts` (frontend) : lecture des formulaires.
+
+## Dans Convex (étape M2)
+
+Côté Convex (`packages/convex/convex/referentiels.ts`), le modèle est
+amélioré : un **licencié** est une personne (ou une écurie) et sa licence.
+Une même personne peut tenir plusieurs licences (entraîneur et propriétaire,
+par exemple), une seule de chaque type. Les champs sans usage dans les
+courses (poids et taille d'un jockey, spécialité, années d'expérience) ne
+sont pas repris.
+
+- Chevaux : immatriculation unique ; propriétaire et entraîneur doivent tenir
+  la licence correspondante ; un cheval retiré ne peut plus être engagé.
+- Licences : numéro unique, en majuscules ; statut active, suspendue ou
+  expirée (seul un jockey actif peut monter) ; couleurs pour un propriétaire.
+- Hippodromes : code unique (majuscules, chiffres, tirets), au moins une piste.
+- Rien ne se supprime : les courses citent ces fiches.
+
+Tests : `packages/convex/convex/referentiels.test.ts`.

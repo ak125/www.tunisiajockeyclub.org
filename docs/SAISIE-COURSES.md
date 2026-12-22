@@ -43,3 +43,23 @@ puis rétablie ; une course annulée n'a pas d'arrivée.
 - Recalcul des ratings après une arrivée ou une correction.
 - Compteurs de victoires stockés sur les jockeys (`wins`, `places`) : non
   mis à jour par la saisie.
+
+## Dans Convex (étape M2)
+
+Les mêmes outils existent côté Convex (`packages/convex/convex/saisie.ts`),
+avec le rôle vérifié dans chaque fonction. L'interface bascule sur Convex
+avec la connexion, à la fin de M2 ; d'ici là, le site utilise NestJS.
+
+- `saisie:creerCourse` crée la réunion du jour (hippodrome + date) si besoin ;
+  `saisie:modifierCourse` peut déplacer une course tant que l'arrivée n'est
+  pas saisie.
+- `saisie:enregistrerPartants` remplace la liste entière, en une seule
+  transaction : cheval actif et engagé une fois, dossards uniques, un jockey
+  par cheval partant, jockey licencié actif, motif obligatoire pour un
+  non-partant (qui ne compte pas dans le maximum). Entraîneur et propriétaire
+  sont figés au jour de l'engagement.
+- L'arrivée (`courses:enregistrerArrivee`), l'officialisation et les
+  corrections (`courses:corrigerResultat`, administrateur) sont tracées dans
+  `decisionsResultat`, avec l'état avant et après.
+
+Tests : `packages/convex/convex/saisie.test.ts` et `courses.test.ts`.

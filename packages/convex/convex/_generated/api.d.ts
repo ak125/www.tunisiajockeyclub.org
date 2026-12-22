@@ -19,6 +19,8 @@ import type * as lib_formats from "../lib/formats.js";
 import type * as lib_import from "../lib/import.js";
 import type * as rapprochement from "../rapprochement.js";
 import type * as ratings from "../ratings.js";
+import type * as referentiels from "../referentiels.js";
+import type * as saisie from "../saisie.js";
 
 import type {
   ApiFromModules,
@@ -38,6 +40,8 @@ declare const fullApi: ApiFromModules<{
   "lib/import": typeof lib_import;
   rapprochement: typeof rapprochement;
   ratings: typeof ratings;
+  referentiels: typeof referentiels;
+  saisie: typeof saisie;
 }>;
 
 /**
