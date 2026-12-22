@@ -168,35 +168,75 @@ jobs:
           sh scripts/repetition-bascule.sh | tee repetition.md
           cat repetition.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Sauvegarde Convex et restauration d'essai dans un Convex neuf
+      # Chaque commande garde sa sortie ; en cas d'échec, sa fin devient une
+      # annotation lisible sur la PR (les clés sont masquées).
+      - name: Outil de diagnostic
+        run: |
+          cat > "$RUNNER_TEMP/etape.sh" <<'SCRIPT'
+          # etape <libellé> <commande...> : lance, et annote l'échec.
+          etape() {
+            libelle=$1; shift
+            journal="$RUNNER_TEMP/etape.log"
+            code=0
+            "$@" > "$journal" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then tail -n 3 "$journal"; return 0; fi
+            d=$(tail -n 25 "$journal" | cut -c1-300); d="${d//'%'/'%25'}"; d="${d//$'\n'/'%0A'}"; d="${d//$'\r'/'%0D'}"
+            echo "::error title=$libelle (code $code)::$d"
+            return "$code"
+          }
+          SCRIPT
+
+      - name: Sauvegarde Convex (export du Convex de test)
         run: |
           set -eu
+          . "$RUNNER_TEMP/etape.sh"
+          k=$(docker compose --env-file "$ENV_FILE" exec -T convex ./generate_admin_key.sh | tail -n 1); echo "::add-mask::$k"
+          export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$k"
+          cd packages/convex
+          etape "Export" npx convex export --path "$RUNNER_TEMP/avant.zip"
+          echo "Contenu de l'export (tables) :"; unzip -Z1 "$RUNNER_TEMP/avant.zip" | grep -v '^_storage/' | sed 's#/[^/]*$##' | sort -u
+
+      - name: Convex neuf (application arrêtée, données supprimées)
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/etape.sh"
           C="docker compose --env-file $ENV_FILE"
-          cle() { $C exec -T convex ./generate_admin_key.sh | tail -n 1; }
-          export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210
-          k=$(cle); echo "::add-mask::$k"
-          # 1. Export complet (tables du site et de Convex Auth).
-          (cd packages/convex && CONVEX_SELF_HOSTED_ADMIN_KEY="$k" npx convex export --path "$RUNNER_TEMP/avant.zip")
-          # 2. Convex neuf : application arrêtée, volume de données supprimé.
           $C stop app
           $C rm -sf convex
-          docker volume rm "$($C config --format json | jq -r '.volumes.tjc_convex.name')"
-          $C up -d --wait --wait-timeout 120 convex
-          k=$(cle); echo "::add-mask::$k"
-          # 3. Fonctions redéployées, puis données restaurées depuis l'export.
-          (cd packages/convex && export CONVEX_SELF_HOSTED_ADMIN_KEY="$k" \
-            && npx convex deploy --typecheck disable --yes \
-            && npx convex import --replace-all --yes "$RUNNER_TEMP/avant.zip" \
-            && npx convex export --path "$RUNNER_TEMP/apres.zip")
-          # 4. Contenu identique table par table (aucune donnée affichée).
+          volume=$($C config --format json | jq -r '.volumes.tjc_convex.name')
+          etape "Suppression du volume $volume" docker volume rm "$volume"
+          etape "Démarrage du Convex neuf" $C up -d --wait --wait-timeout 120 convex
+
+      - name: Restauration dans le Convex neuf
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/etape.sh"
+          k=$(docker compose --env-file "$ENV_FILE" exec -T convex ./generate_admin_key.sh | tail -n 1); echo "::add-mask::$k"
+          export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$k"
+          cd packages/convex
+          etape "Déploiement des fonctions" npx convex deploy --typecheck disable --yes
+          etape "Import" npx convex import --replace-all --yes "$RUNNER_TEMP/avant.zip"
+          etape "Nouvel export" npx convex export --path "$RUNNER_TEMP/apres.zip"
+
+      - name: Restauration identique table par table
+        run: |
+          set -eu
           {
             echo "## Restauration d'essai"
             sh scripts/comparer-exports.sh "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
-          } | tee restauration.md
-          cat restauration.md >> "$GITHUB_STEP_SUMMARY"
-          # 5. Le site fonctionne sur les données restaurées, comptes compris.
-          $C up -d --wait --wait-timeout 120 app
-          sh scripts/recette.sh > recette-restauree.md || { cat recette-restauree.md; exit 1; }
+          } > restauration.md || { cat restauration.md; echo "::error title=Restauration::exports différents"; exit 1; }
+          cat restauration.md | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Recette du site sur les données restaurées
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/etape.sh"
+          etape "Redémarrage du site" docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 120 app
+          if ! sh scripts/recette.sh > recette-restauree.md 2>&1; then
+            k=$(grep '^| KO' recette-restauree.md | head -n 15 | tr '\n' ';')
+            echo "::error title=Recette après restauration::$k"
+            exit 1
+          fi
           tail -n 1 recette-restauree.md
           rm -f "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
 
