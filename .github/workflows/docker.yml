@@ -227,18 +227,27 @@ jobs:
           } > restauration.md || { cat restauration.md; echo "::error title=Restauration::exports différents"; exit 1; }
           cat restauration.md | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Recette du site sur les données restaurées
+      # La recette complète a déjà tourné trois fois sur ces comptes : la
+      # limite de tentatives de Convex Auth, restaurée elle aussi, bloquerait
+      # test-membre (essais de mauvais mot de passe). On vérifie donc les
+      # pages publiques et une connexion administrateur, qui lit les comptes
+      # et les fiches restaurés.
+      - name: Site sur les données restaurées
         run: |
           set -eu
           . "$RUNNER_TEMP/etape.sh"
           etape "Redémarrage du site" docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 120 app
-          if ! sh scripts/recette.sh > recette-restauree.md 2>&1; then
-            k=$(grep '^| KO' recette-restauree.md | head -n 15 | tr '\n' ';')
-            echo "::error title=Recette après restauration::$k"
-            exit 1
-          fi
-          tail -n 1 recette-restauree.md
-          rm -f "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
+          U=http://127.0.0.1:3000; H='X-Forwarded-Proto: https'; J="$RUNNER_TEMP/admin"; ko=""
+          verifier() { [ "$2" = "$3" ] && echo "OK $1" || { echo "KO $1 : $3 au lieu de $2"; ko="$ko $1;"; }; }
+          verifier "Accueil" 200 "$(curl -s -o /dev/null -w '%{http_code}' -H "$H" $U/)"
+          verifier "Fiche course" 200 "$(curl -s -o /dev/null -w '%{http_code}' -H "$H" $U/races/00000000-0000-4000-8006-000000000001)"
+          verifier "Fiche cheval" 200 "$(curl -s -o /dev/null -w '%{http_code}' -H "$H" $U/horse/00000000-0000-4000-8005-000000000001)"
+          verifier "Connexion administrateur" 302 "$(curl -s -o /dev/null -w '%{http_code}' -H "$H" -c "$J" -H 'Origin: https://127.0.0.1:3000' \
+            --data-urlencode identifiant=test-administrateur --data-urlencode "password=$RECETTE_MOT_DE_PASSE" $U/login)"
+          verifier "Comptes restaurés" oui "$(curl -s -H "$H" -b "$J" $U/admin/comptes | grep -q test-membre && echo oui || echo non)"
+          verifier "Hippodromes saisis avant la sauvegarde" oui "$(curl -s -H "$H" -b "$J" $U/admin/referentiels/hippodromes | grep -q 'TEST Correction' && echo oui || echo non)"
+          rm -f "$J" "$RUNNER_TEMP/avant.zip" "$RUNNER_TEMP/apres.zip"
+          if [ -n "$ko" ]; then echo "::error title=Site sur les données restaurées::$ko"; exit 1; fi
 
       - name: Arrêt propre
         run: |
