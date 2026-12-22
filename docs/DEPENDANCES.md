@@ -32,7 +32,7 @@ Fait :
 - Route attrape-tout des pages : `{*chemin}` (syntaxe Express 5).
 - NestJS 12 est publié en ESM : Jest ne le charge plus. Les tests du backend
   passent à Vitest (avec SWC pour les métadonnées des décorateurs), comme le
-  frontend et Convex. `npm test` et `npm run test:base` ne changent pas.
+  frontend et Convex. `npm test` ne change pas.
 
 Failles du code livré après ce lot : 2 (vite et esbuild, serveur de
 développement). Tout compris : voir `npm audit`.

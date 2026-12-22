@@ -1,8 +1,7 @@
 # Matrice métier de non-régression
 
 Section 7 du plan socle. Chaque parcours est relié aux preuves qui tournent
-en CI : tests unitaires (`*.spec.ts`, `*.test.ts`), tests sur base réelle
-(`*.db-spec.ts`), tests du modèle Convex, recette HTTP (`scripts/recette.sh`)
+en CI : tests unitaires (`*.spec.ts`, `*.test.ts`), tests du modèle Convex, recette HTTP (`scripts/recette.sh`)
 et répétition de bascule (`scripts/repetition-bascule.sh`, workflow Docker).
 Toutes les données sont fictives (préfixe `TEST`, domaine `example.invalid`).
 
@@ -62,10 +61,10 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Non-partant | `admin-courses.db-spec.ts` : « arrivée refusée avant le départ, et pour un non-partant » ; Convex : « refuse une place pour un non-partant » |
-| Ex æquo, disqualification | `regles.spec.ts` : « arrivée simple et ex æquo acceptées », « disqualifié hors classement » ; `admin-courses.db-spec.ts` : « arrivée avec ex æquo » |
-| Correction officielle, antériorité | `admin-courses.db-spec.ts` : « correction : motif obligatoire, puis arrivée remplacée et historisée », « deux corrections simultanées passent l'une après l'autre » ; Convex : « après officialisation, la saisie est verrouillée et la correction tracée » |
-| Annulation | `admin-courses.db-spec.ts` : « course annulée : pas d'arrivée ; rétablie, elle redevient programmée » ; `plan-du-site.controller.spec.ts` (courses annulées exclues du plan) |
+| Non-partant | Convex `courses.test.ts` : « refuse une place pour un non-partant » ; `saisie.test.ts` : « un partant non classé n'a pas de place ; le classement reste cohérent » |
+| Ex æquo, disqualification | Convex `courses.test.ts` : « accepte un ex æquo et saute la place suivante », « refuse un classement troué sans rien écrire » ; disqualification dans « après officialisation, la saisie est verrouillée et la correction tracée » |
+| Correction officielle, antériorité | Convex `courses.test.ts` : « après officialisation, la saisie est verrouillée et la correction tracée » (motif obligatoire, décisions historisées) ; « seul l'administrateur corrige un résultat officiel ». Deux corrections simultanées : les mutations Convex sont sérialisables, l'une passe après l'autre |
+| Annulation | Convex `saisie.test.ts` : « annuler puis rétablir une course programmée » ; `plan-du-site.controller.spec.ts` (courses annulées exclues du plan) |
 | Classement incohérent à l'import | Convex `importation.test.ts` : « signale un classement incohérent sans le corriger » |
 
 ### Ratings
@@ -82,7 +81,7 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Rôle insuffisant refusé côté serveur | Recette : sept contrôles « Membre : … refusé(e)s » et les contrôles « … sans session » ; `admin-courses.droits.spec.ts`, `referentiels.droits.spec.ts`, `comptes.droits.spec.ts` (toutes les routes) |
+| Rôle insuffisant refusé côté serveur | Recette : sept contrôles « Membre : … refusé(e)s » et les contrôles « … sans session » ; Convex : « un membre ne peut pas saisir de course », « réservée aux opérateurs et administrateurs », « la liste et le journal sont réservés à l'administrateur » (chaque fonction appelle `exigerRole`) |
 | Écriture depuis une origine étrangère | Recette : « Écriture depuis une origine étrangère » ; `droits.spec.ts` |
 | Sans altération des données | La garde globale refuse avant que le contrôleur ne soit appelé (fonctionnement de NestJS) ; les tests de droits vérifient le refus de chaque route d'écriture |
 
@@ -92,7 +91,7 @@ Statuts :
 |---|---|
 | Deux comptes, aucune donnée d'un autre | Recette : « Membre : son propre compte », « Membre : aucune donnée d'un autre compte ». Un membre n'a aucune route qui prend l'identifiant d'un autre compte |
 | Déconnexion et session révoquée | Recette : « Déconnexion », « Session révoquée réutilisée » (401) |
-| Expiration après changement de mot de passe | `droits.spec.ts` : « une session ouverte avant le dernier changement de mot de passe est fermée » ; `comptes.db-spec.ts` : « réinitialisation : sessions existantes fermées » |
+| Expiration après changement de mot de passe | Convex `comptes.test.ts` : « changer son mot de passe ferme ses autres sessions, pas la sienne », « réinitialiser un mot de passe ferme les sessions… », « désactiver un compte ferme ses sessions » ; recette : « Session fermée réutilisée (anciens cookies) » |
 | Mot de passe provisoire | `auth.server.test.ts` : « toute page privée renvoie vers le changement de mot de passe » |
 
 ### Exports et statistiques

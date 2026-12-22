@@ -37,7 +37,6 @@ comptes. Ce n'est pas un site de paris.
 
 ```sh
 npm run typecheck && npm run lint && npm test
-cd backend && DATABASE_URL=… npm run test:base   # tests sur une vraie base migrée
 scripts/recette.sh                               # contrôles HTTP sur les données de démonstration
 ```
 
