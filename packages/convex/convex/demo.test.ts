@@ -19,7 +19,7 @@ test("les données de démonstration sont rejouables et lisibles par la fiche pu
 test("la fiche publique retrouve une course par son ancien UUID", async () => {
   const t = convexTest(schema, modules);
   const { courseIds } = await t.mutation(internal.demo.remplir, {});
-  const ancien = "00000000-0000-4000-8006-000000000001";
+  const ancien = "00000000-0000-4000-8006-000000000099";
   await t.run((c) => c.db.patch(courseIds[1]!, { ancienId: ancien }));
   expect((await t.query(api.courses.fichePublique, { ref: ancien }))?.nom).toBe("TEST Prix à venir");
   expect(await t.query(api.courses.fichePublique, { ref: "inconnue" })).toBeNull();

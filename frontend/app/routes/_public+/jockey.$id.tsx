@@ -1,6 +1,6 @@
 import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData } from "react-router";
 import { Indisponible, Introuvable } from "~/components/etat/EtatsLecture";
-import { JockeyProfile } from "~/components/profiles/JockeyProfile";
+import { FicheLicenciePublique } from "~/components/profils/Fiches";
 import { lireProfilPourPage } from "~/server/profils/profils.server";
 import { metaPage } from "~/shared/referencement/meta";
 
@@ -19,7 +19,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
 export const meta: MetaFunction<typeof loader> = ({ data: page }) => {
   if (page?.etat !== "ok") return metaPage(null, "");
   const { fiche } = page;
-  return metaPage(fiche.full_name, `Fiche du jockey ${fiche.full_name} : courses et résultats.`);
+  return metaPage(fiche.nom, `Fiche du jockey ${fiche.nom} : courses et résultats.`);
 };
 
 const RETOUR = { vers: "/courses", libelle: "Retour aux courses" };
@@ -43,7 +43,7 @@ export default function JockeyDetailPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 py-8">
       <div className="container mx-auto px-4">
-        <JockeyProfile jockey={page.fiche} />
+        <FicheLicenciePublique licencie={page.fiche} />
       </div>
     </div>
   );

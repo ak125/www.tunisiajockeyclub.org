@@ -1,50 +1,23 @@
 /**
- * Lecture de la fiche d'une course (étape 05 : Effect).
+ * Fiche publique d'une course (/races/:id), lue dans Convex (étape M3).
  *
  * Chaque échec a un nom, pour que la page dise la vérité au visiteur :
- * course introuvable, source en panne ou réponse incohérente. Plus aucun
- * résultat inventé quand quelque chose échoue.
- *
- * - Délai par tentative : la requête HTTP est annulée (AbortSignal) au-delà.
- * - Reprises : seulement pour une panne ou un délai dépassé, et seulement
- *   parce qu'il s'agit d'une lecture (GET sans effet de bord).
- * - Pilote Convex (étape 04B) : lu d'abord s'il est activé ; s'il ne connaît
- *   pas la course ou ne répond pas, on lit l'API Nest.
+ * course introuvable, source en panne ou réponse incohérente. Les résultats
+ * ne s'affichent qu'une fois la course officialisée : la page les présente
+ * comme « résultats officiels ».
  */
+import { api } from "@fafa/convex/convex/_generated/api";
+import { type FunctionReturnType } from "convex/server";
 import { Effect } from "effect";
+import { type ErreurLecture, issuePourPage, REF_VALIDE, SaisieInvalide } from "~/server/lecture/lecture-api.server";
 import {
-  convexActifPourCourses,
-  lireFicheCourse as lireFicheConvex,
-  versPageCourse,
-  type FicheCourseConvex,
-} from "~/server/courses-convex.server";
-import {
-  avecDelaiEtReprises,
-  dependancesLectureParDefaut,
-  type DependancesLecture,
-  type ErreurLecture,
-  Introuvable,
-  issuePourPage,
-  lireJsonApi,
-  REF_VALIDE,
-  SaisieInvalide,
-  SourceIndisponible,
-  type Source,
-} from "~/server/lecture/lecture-api.server";
+  dependancesConvexParDefaut,
+  type DependancesConvex,
+  lireConvex,
+} from "~/server/lecture/lecture-convex.server";
+import { departIso } from "~/shared/courses/statuts";
 
-// ---------------------------------------------------------------- erreurs
-
-// Erreurs et politique de lecture communes aux pages publiques.
-export {
-  AccesRefuse,
-  DelaiDepasse,
-  Introuvable,
-  ReponseIncoherente,
-  SaisieInvalide,
-  SourceIndisponible,
-  type ErreurLecture,
-  type Source,
-} from "~/server/lecture/lecture-api.server";
+export type FicheCourseConvex = NonNullable<FunctionReturnType<typeof api.courses.fichePublique>>;
 
 // ---------------------------------------------------------------- forme de la page
 
@@ -62,13 +35,14 @@ export interface CoursePage {
   id: string;
   name: string;
   raceNumber: number | null;
-  status: string;
+  status: "scheduled" | "finished" | "cancelled";
   date: string | null;
   distance: number | null;
   distanceMeters: number | null;
   raceType: string | null;
   category: string | null;
   conditions: string | null;
+  /** En dinars. */
   prizeMoney: number | null;
   maxRunners: number | null;
   participantCount: number;
@@ -78,138 +52,84 @@ export interface CoursePage {
 export interface FicheCourse {
   course: CoursePage;
   results: LigneResultat[];
-  source: Source;
 }
 
-// ---------------------------------------------------------------- dépendances
+// Une arrivée déclarée mais pas officialisée est « terminée, résultats pas encore publiés ».
+const STATUTS = { programmee: "scheduled", declaree: "finished", officielle: "finished", annulee: "cancelled" } as const;
 
-export interface Dependances extends DependancesLecture {
-  /** null = pilote Convex désactivé. */
-  lireConvex: ((ref: string, signal: AbortSignal) => Promise<FicheCourseConvex | null>) | null;
+/** Temps en ms → 1'38''42 (format des programmes hippiques). */
+export function formaterTemps(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  const secondes = Math.floor((ms % 60_000) / 1000);
+  const centiemes = Math.floor((ms % 1000) / 10);
+  return `${minutes}'${String(secondes).padStart(2, "0")}''${String(centiemes).padStart(2, "0")}`;
 }
 
-export function dependancesParDefaut(env: NodeJS.ProcessEnv = process.env): Dependances {
-  return {
-    ...dependancesLectureParDefaut(env),
-    // Le client HTTP Convex n'accepte pas de signal : le délai coupe l'attente,
-    // la requête en vol se termine seule.
-    lireConvex: convexActifPourCourses(env) ? (ref) => lireFicheConvex(ref, env.CONVEX_URL!) : null,
-  };
-}
-
-// ---------------------------------------------------------------- lecture API Nest
-
-const STATUTS_API: Record<string, string> = {
-  completed: "finished",
-  finished: "finished",
-  official: "finished",
-  scheduled: "scheduled",
-  cancelled: "cancelled",
-};
-
-function estObjet(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-const texte = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
-const nombre = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-
-/** Convertit la réponse de `GET /api/courses/:id` ; null si sa forme est inattendue. */
-export function depuisApi(json: unknown): FicheCourse | null {
-  if (!estObjet(json)) return null;
-  const id = json.id;
-  const name = texte(json.name);
-  const status = texte(json.status);
-  const entries = json.raceEntries;
-  const results = json.raceResults;
-  if ((typeof id !== "string" && typeof id !== "number") || !name || !status) return null;
-  if (!Array.isArray(entries) || !Array.isArray(results)) return null;
-
-  const lignes: LigneResultat[] = [];
-  for (const r of results) {
-    if (!estObjet(r) || !estObjet(r.horse)) return null;
-    const position = nombre(r.position);
-    const cheval = texte(r.horse.name);
-    if (position === null || !cheval) return null;
-    const ecart = nombre(r.lengthsBehind);
-    lignes.push({
-      position,
-      horseName: cheval,
-      jockeyName: (estObjet(r.jockey) && texte(r.jockey.name)) || "Non spécifié",
-      time: texte(r.time),
-      gap: ecart !== null ? `${ecart}L` : "",
-      disqualifie: r.disqualified === true,
-    });
-  }
-  // Classés par place (ex æquo possibles), puis disqualifiés.
-  lignes.sort((a, b) => Number(a.disqualifie) - Number(b.disqualifie) || a.position - b.position);
-  for (const l of lignes) {
-    const exAequo = lignes.filter((o) => !o.disqualifie && o.position === l.position).length > 1;
-    if (l.disqualifie) l.gap = "Disqualifié";
-    else if (l.position === 1) l.gap = exAequo ? "Gagnant ex æquo" : "Gagnant";
-    else if (exAequo) l.gap = l.gap ? `${l.gap} (ex æquo)` : "Ex æquo";
-  }
-
-  const hippodrome = estObjet(json.racecourse) ? json.racecourse : null;
+/** Convertit la fiche Convex vers la forme de la page. */
+export function versPageCourse(f: FicheCourseConvex): FicheCourse {
+  const officielle = f.statut === "officielle";
+  const classes = f.partants
+    .filter((p) => p.placeOfficielle !== null && p.statut === "couru")
+    .sort((a, b) => a.placeOfficielle! - b.placeOfficielle! || (a.dossard ?? 0) - (b.dossard ?? 0));
+  const disqualifies = f.partants.filter((p) => p.statut === "disqualifie");
   return {
     course: {
-      id: String(id),
-      name,
-      raceNumber: nombre(json.raceNumber),
-      status: STATUTS_API[status] ?? status,
-      date: texte(json.date),
-      distance: nombre(json.distance),
-      distanceMeters: nombre(json.distanceMeters),
-      raceType: texte(json.raceType),
-      category: texte(json.category),
-      conditions: texte(json.conditions),
-      prizeMoney: nombre(json.prizeMoney),
-      maxRunners: nombre(json.maxRunners),
-      participantCount: entries.length,
-      racecourse:
-        hippodrome && texte(hippodrome.name)
-          ? { name: texte(hippodrome.name)!, location: texte(hippodrome.location) }
-          : null,
+      id: f.id,
+      name: f.nom,
+      raceNumber: f.numero,
+      status: STATUTS[f.statut],
+      date: departIso(f.date, f.heureDepart),
+      distance: f.distanceM,
+      distanceMeters: f.distanceM,
+      raceType: f.type,
+      category: f.categorie,
+      conditions: f.conditions,
+      // 1 DT = 1 000 millimes.
+      prizeMoney: f.allocationMillimes === null ? null : f.allocationMillimes / 1000,
+      maxRunners: f.partantsMax,
+      participantCount: f.partants.filter((p) => p.statut !== "non_partant").length,
+      racecourse: f.hippodrome ? { name: f.hippodrome.nom, location: f.hippodrome.ville } : null,
     },
-    results: lignes,
-    source: "api",
+    results: officielle
+      ? [
+          ...classes.map((p) => {
+            const exAequo = classes.filter((o) => o.placeOfficielle === p.placeOfficielle).length > 1;
+            const ecart =
+              p.ecartTexte ?? (p.ecartCentiemesLongueur !== null ? `${p.ecartCentiemesLongueur / 100}L` : "");
+            return {
+              position: p.placeOfficielle!,
+              horseName: p.chevalNom ?? "Inconnu",
+              jockeyName: p.jockeyNom ?? "Non spécifié",
+              time: p.tempsMs === null ? null : formaterTemps(p.tempsMs),
+              gap:
+                p.placeOfficielle === 1
+                  ? exAequo
+                    ? "Gagnant ex æquo"
+                    : "Gagnant"
+                  : exAequo && !/æquo/.test(ecart)
+                    ? ecart
+                      ? `${ecart} (ex æquo)`
+                      : "Ex æquo"
+                    : ecart,
+              disqualifie: false,
+            };
+          }),
+          ...disqualifies.map((p) => ({
+            position: 0,
+            horseName: p.chevalNom ?? "Inconnu",
+            jockeyName: p.jockeyNom ?? "Non spécifié",
+            time: null,
+            gap: "Disqualifié",
+            disqualifie: true,
+          })),
+        ]
+      : [],
   };
 }
 
-function lireApi(ref: string, d: Dependances): Effect.Effect<FicheCourse, ErreurLecture> {
-  return lireJsonApi(`/api/courses/${encodeURIComponent(ref)}`, ref, depuisApi, d);
-}
-
-// ---------------------------------------------------------------- lecture Convex (pilote)
-
-function lireConvex(
-  ref: string,
-  d: Dependances,
-  lire: NonNullable<Dependances["lireConvex"]>,
-): Effect.Effect<FicheCourse, ErreurLecture> {
-  return Effect.tryPromise({
-    try: (signal) => lire(ref, signal),
-    catch: (e) => new SourceIndisponible({ source: "convex", detail: e instanceof Error ? e.message : String(e) }),
-  }).pipe(
-    Effect.flatMap((fiche) =>
-      fiche ? Effect.succeed(versPageCourse(fiche) as FicheCourse) : Effect.fail(new Introuvable({ ref })),
-    ),
-    avecDelaiEtReprises("convex", d),
-  );
-}
-
-// ---------------------------------------------------------------- point d'entrée
-
-export function lireFiche(ref: string, d: Dependances): Effect.Effect<FicheCourse, ErreurLecture> {
+export function lireFiche(ref: string, d: DependancesConvex): Effect.Effect<FicheCourse, ErreurLecture> {
   if (!REF_VALIDE.test(ref)) return Effect.fail(new SaisieInvalide({ ref }));
-  const api = lireApi(ref, d);
-  if (!d.lireConvex) return api;
-  // Pilote : Convex d'abord ; s'il ne connaît pas la course ou est en panne, l'API.
-  return lireConvex(ref, d, d.lireConvex).pipe(
-    Effect.tapError((e) =>
-      e._tag === "Introuvable" ? Effect.void : Effect.logWarning(`Pilote Convex : ${e._tag}, lecture de l'API`),
-    ),
-    Effect.catch(() => api),
-  );
+  return lireConvex(api.courses.fichePublique, { ref }, ref, d).pipe(Effect.map(versPageCourse));
 }
 
 export type IssueLecture =
@@ -220,7 +140,7 @@ export type IssueLecture =
 /** Exécute la lecture et la ramène à trois issues que la page sait afficher. */
 export async function lireFichePourPage(
   ref: string,
-  d: Dependances = dependancesParDefaut(),
+  d: DependancesConvex = dependancesConvexParDefaut(),
   signal?: AbortSignal,
 ): Promise<IssueLecture> {
   const issue = await issuePourPage(lireFiche(ref, d), `Fiche course ${ref}`, signal);

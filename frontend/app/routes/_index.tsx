@@ -13,7 +13,7 @@ export const meta: MetaFunction = () => [
 ];
 
 /**
- * Accueil. Tout ce qui s'affiche vient de la base, par l'API : courses à
+ * Accueil. Tout ce qui s'affiche vient de la base (Convex) : courses à
  * venir, derniers résultats et chiffres. Une panne est annoncée comme telle,
  * jamais remplacée par des exemples.
  */
@@ -97,7 +97,10 @@ export default function Accueil() {
                   ].map(([libelle, valeur]) => (
                     <div key={libelle} className="rounded-xl border border-gray-200 bg-white p-4">
                       <dt className="text-sm text-gray-600">{libelle}</dt>
-                      <dd className="text-2xl font-bold text-gray-900">{FORMAT_NOMBRE.format(Number(valeur))}</dd>
+                      <dd className="text-2xl font-bold text-gray-900">
+                        {FORMAT_NOMBRE.format(Number(valeur))}
+                        {Number(valeur) >= accueil.chiffres.plafond ? "+" : ""}
+                      </dd>
                     </div>
                   ))}
                   {accueil.chiffres.dotationsAnnee !== null ? (

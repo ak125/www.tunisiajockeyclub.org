@@ -3,8 +3,9 @@
 #
 #   RECETTE_URL=http://127.0.0.1:3000 RECETTE_MOT_DE_PASSE=... scripts/recette.sh
 #
-# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé, et,
-# dans le Convex de test, les données demo:remplir et les comptes fictifs
+# Prérequis : jeu de démonstration backend/prisma/fixtures/demo.sql chargé
+# (ratings, jusqu'à M4), et, dans le Convex de test, les données demo:remplir
+# (anciens identifiants stables, voir convex/demo.ts) et les comptes fictifs
 # test-membre et test-administrateur créés par demo:comptesRecette avec
 # RECETTE_MOT_DE_PASSE (voir .github/workflows/docker.yml).
 # Ne jamais lancer contre la production : les comptes test-* n'y existent pas.
@@ -16,6 +17,7 @@ HOTE=$(printf '%s' "$URL" | sed -E 's#^https?://##; s#/.*##')
 COURSE=00000000-0000-4000-8006-000000000001
 CHEVAL=00000000-0000-4000-8005-000000000001
 JOCKEY=00000000-0000-4000-8004-000000000001
+ENTRAINEUR=00000000-0000-4000-8003-000000000001
 ABSENT=00000000-0000-4000-8006-0000000000ff
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -40,30 +42,24 @@ echo "|---|---|---|---|"
 controle "Accueil" 200 "$(req "$URL/")"
 controle "Accueil sans chiffre inventé" non "$(grep -qE '4\.8M|2\.4M|\+15%|Revenus' "$TMP/corps" && echo oui || echo non)"
 controle "Accueil sans paris ni pronostics" non "$(grep -qiE 'pronostic|paris intelligents' "$TMP/corps" && echo oui || echo non)"
-controle "Accueil : dernier résultat réel" oui "$(contient 'TEST Prix Un')"
-controle "Chiffres de l'accueil (API)" 200 "$(req "$URL/api/courses/chiffres")"
-controle "Chiffres : chevaux comptés en base" oui "$(contient '"chevauxActifs":[1-9]')"
+controle "Accueil : dernier résultat réel" oui "$(contient 'TEST Prix de démonstration')"
+controle "Accueil : chiffres calculés" oui "$(contient 'Chevaux actifs')"
 controle "Fiche course (HTML)" 200 "$(req "$URL/races/$COURSE")"
-controle "Fiche course : nom réel affiché" oui "$(contient 'TEST Prix Un')"
-controle "Même course côté API" 200 "$(req "$URL/api/courses/$COURSE")"
-controle "API : même nom" oui "$(contient 'TEST Prix Un')"
-# Mêmes chevaux en HTML et dans l'API (partants et arrivée).
-CHEVAUX_API=$(grep -o '"horse":{"id":"[^"]*","name":"[^"]*"' "$TMP/corps" | sed 's/.*"name":"//; s/"$//' | sort -u)
-req "$URL/races/$COURSE" >/dev/null
-MANQUANTS=$(printf '%s\n' "$CHEVAUX_API" | while IFS= read -r nom; do [ -n "$nom" ] && ! grep -qF "$nom" "$TMP/corps" && echo "$nom"; done | grep -c .)
-controle "Fiche course : chevaux de l'API tous affichés ($(printf '%s\n' "$CHEVAUX_API" | grep -c .))" 0 "$MANQUANTS"
+controle "Fiche course : nom réel affiché" oui "$(contient 'TEST Prix de démonstration')"
+controle "Fiche course : gagnant officiel affiché" oui "$(contient 'TEST Étoile')"
+controle "Fiche course : non-partant hors classement" non "$(contient 'TEST Oasis')"
 controle "Course absente" 404 "$(req "$URL/races/$ABSENT")"
 controle "Liste des courses" 200 "$(req "$URL/courses")"
-controle "Liste : course réelle affichée" oui "$(contient 'TEST Prix Un')"
+controle "Liste : course réelle affichée" oui "$(contient 'TEST Prix de démonstration')"
 controle "Liste filtrée « terminées »" 200 "$(req "$URL/courses?statut=terminees")"
-controle "Filtre : course à venir exclue" non "$(contient 'TEST Prix Deux')"
-controle "API : date de départ renseignée" non "$(req "$URL/api/courses" >/dev/null; contient '"date":null')"
+controle "Filtre : course à venir exclue" non "$(contient 'TEST Prix à venir')"
+controle "Liste : date de départ affichée" non "$(req "$URL/courses" >/dev/null; contient 'Date non communiquée')"
 controle "Ancienne adresse /courses/:id" 301 "$(req "$URL/courses/$COURSE")"
-controle "Fiche course : titre propre" oui "$(req "$URL/races/$COURSE" >/dev/null; contient '<title>TEST Prix Un | Tunisia Jockey Club</title>')"
+controle "Fiche course : titre propre" oui "$(req "$URL/races/$COURSE" >/dev/null; contient '<title>TEST Prix de démonstration | Tunisia Jockey Club</title>')"
 controle "robots.txt" 200 "$(req "$URL/robots.txt")"
 controle "robots.txt : espace admin fermé" oui "$(contient '^Disallow: /admin$')"
 controle "Plan du site" 200 "$(req "$URL/sitemap.xml")"
-controle "Plan du site : course réelle" oui "$(contient "/races/$COURSE</loc>")"
+controle "Plan du site : courses, chevaux et licenciés" oui "$(grep -q '/races/' "$TMP/corps" && grep -q '/horse/' "$TMP/corps" && grep -q '/jockey/' "$TMP/corps" && grep -q '/trainer/' "$TMP/corps" && echo oui || echo non)"
 controle "Plan du site : aucun espace privé" non "$(grep -qE '/(admin|dashboard|login)' "$TMP/corps" && echo oui || echo non)"
 controle "Manifeste sans mention non vérifiée" non "$(req "$URL/site.webmanifest" >/dev/null; grep -qE '1888|IFHA' "$TMP/corps" && echo oui || echo non)"
 controle "Ancienne page de démo retirée" 404 "$(req "$URL/ux-demo-simple.html")"
@@ -71,12 +67,21 @@ controle "Page de démonstration retirée (/profile)" 404 "$(req "$URL/profile")
 controle "Page 404 en français" oui "$(contient 'Page introuvable')"
 controle "Mentions légales sans identifiant inventé" non "$(req "$URL/mentions-legales" >/dev/null; contient '1888')"
 controle "Fiche cheval" 200 "$(req "$URL/horse/$CHEVAL")"
-controle "Fiche cheval : titre propre" oui "$(contient '<title>TEST Alpha | Tunisia Jockey Club</title>')"
+controle "Fiche cheval : titre propre" oui "$(contient '<title>TEST Étoile | Tunisia Jockey Club</title>')"
+controle "Fiche cheval : victoire comptée" oui "$(contient 'TEST Prix de démonstration')"
 controle "Fiche cheval absente" 404 "$(req "$URL/horse/$ABSENT")"
 controle "Fiche cheval absente : message clair" oui "$(contient 'Cheval introuvable')"
 controle "Fiche jockey" 200 "$(req "$URL/jockey/$JOCKEY")"
-controle "Fiche jockey sans e-mail" non "$(contient '@')"
-controle "API profil jockey sans e-mail" non "$(req "$URL/api/profils/jockeys/$JOCKEY" >/dev/null; contient '@')"
+controle "Fiche jockey : nom réel" oui "$(contient 'TEST Jockey Un')"
+controle "Fiche jockey sans e-mail ni numéro de licence" non "$(grep -qE '@|TEST-J-' "$TMP/corps" && echo oui || echo non)"
+controle "Fiche entraîneur" 200 "$(req "$URL/trainer/$ENTRAINEUR")"
+controle "Fiche entraîneur : chevaux entraînés" oui "$(contient 'TEST Sirocco')"
+controle "Licence de jockey refusée comme entraîneur" 404 "$(req "$URL/trainer/$JOCKEY")"
+# Anciennes API publiques de NestJS remplacées par Convex (étape M3) : retirées.
+controle "Ancienne API des courses retirée" 404 "$(req "$URL/api/courses")"
+controle "Ancienne API des fiches publiques retirée" 404 "$(req "$URL/api/profils/chevaux/$CHEVAL")"
+controle "Ancienne API du plan du site retirée" 404 "$(req "$URL/api/plan-du-site")"
+controle "Ancienne API des chevaux retirée" 404 "$(req "$URL/api/horses")"
 # Zones privées sans session
 controle "Espace membre sans session" 302 "$(req "$URL/dashboard")"
 controle "Ratings non publiés : refusés sans session" 401 "$(req "$URL/api/ratings/list")"

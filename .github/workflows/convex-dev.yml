@@ -64,6 +64,19 @@ jobs:
       - name: Pousser schéma et fonctions
         run: npx convex dev --once --typecheck disable
 
+      # Recopie la date de la réunion dans les courses antérieures à M3.
+      # Rejouable ; s'arrête quand toutes les courses sont datées.
+      - name: Entretien des données (dates des courses)
+        run: |
+          set -eu
+          curseur=null
+          while :; do
+            r=$(npx convex run entretien:datesCourses "{\"curseur\":$curseur}")
+            echo "$r"
+            [ "$(printf '%s' "$r" | jq -r .fini)" = true ] && break
+            curseur=$(printf '%s' "$r" | jq -c .curseur)
+          done
+
       - name: Données fictives TEST
         run: npx convex run demo:remplir
 

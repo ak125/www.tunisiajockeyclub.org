@@ -37,7 +37,7 @@ Statuts :
 | Accueil avec données réelles, sans chiffre inventé | Recette : « Accueil », « Accueil sans chiffre inventé », « Accueil : dernier résultat réel », « Chiffres : chevaux comptés en base » |
 | Journée sans course | `liste-courses.server.test.ts` : « liste vide : réponse normale, pas une panne » |
 | Filtre et lien partagé | Recette : « Liste filtrée « terminées » », « Filtre : course à venir exclue » (filtre porté par l'URL `?statut=`) ; `liste-courses.server.test.ts` : « paramètres invalides ramenés à des valeurs sûres » |
-| Ordre et date | `date-course.spec.ts` (date et heure de Tunis, passage de minuit) ; recette « API : date de départ renseignée » |
+| Ordre et date | Convex `publiques.test.ts` : « à venir : courses programmées à partir d'aujourd'hui, la plus proche d'abord » ; `lecture-convex.server.test.ts` : « le jour est celui de Tunis » (passage de minuit) ; recette « Liste : date de départ affichée » |
 | Ouverture mobile | `e2e/pages-publiques.spec.ts` (workflow Docker) : 8 pages publiques à 390 et 1280 px, sans débordement, sans erreur JavaScript, sans violation axe grave ou critique |
 | Calendrier par réunion | Évolution proposée : le site liste des courses, il n'a pas de page de réunion |
 
@@ -53,8 +53,8 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Fiches cheval, jockey, entraîneur | Recette : « Fiche cheval », « Fiche jockey » ; `profils.spec.ts` : « fiche absente : 404 » |
-| Champs privés protégés | Recette : « Fiche jockey sans e-mail », « API profil jockey sans e-mail » ; `profils.spec.ts` : « aucune coordonnée » |
+| Fiches cheval, jockey, entraîneur | Recette : « Fiche cheval », « Fiche jockey », « Fiche entraîneur », « Licence de jockey refusée comme entraîneur » ; Convex `publiques.test.ts` : « fiche cheval : résultat officiel seulement… », « fiche licencié : par licence, rôle vérifié… » ; `profils.server.test.ts` |
+| Champs privés protégés | Recette : « Fiche jockey sans e-mail ni numéro de licence » ; Convex `publiques.test.ts` : « fiche licencié : … sans numéro de licence » (les requêtes publiques ne lisent ni compte ni coordonnée) |
 | Propriétaire | Évolution proposée : pas de fiche publique de propriétaire |
 
 ### Résultats
@@ -64,7 +64,7 @@ Statuts :
 | Non-partant | Convex `courses.test.ts` : « refuse une place pour un non-partant » ; `saisie.test.ts` : « un partant non classé n'a pas de place ; le classement reste cohérent » |
 | Ex æquo, disqualification | Convex `courses.test.ts` : « accepte un ex æquo et saute la place suivante », « refuse un classement troué sans rien écrire » ; disqualification dans « après officialisation, la saisie est verrouillée et la correction tracée » |
 | Correction officielle, antériorité | Convex `courses.test.ts` : « après officialisation, la saisie est verrouillée et la correction tracée » (motif obligatoire, décisions historisées) ; « seul l'administrateur corrige un résultat officiel ». Deux corrections simultanées : les mutations Convex sont sérialisables, l'une passe après l'autre |
-| Annulation | Convex `saisie.test.ts` : « annuler puis rétablir une course programmée » ; `plan-du-site.controller.spec.ts` (courses annulées exclues du plan) |
+| Annulation | Convex `saisie.test.ts` : « annuler puis rétablir une course programmée »  ; Convex `publiques.test.ts` : « plan du site : ni course annulée ni licence inactive » |
 | Classement incohérent à l'import | Convex `importation.test.ts` : « signale un classement incohérent sans le corriger » |
 
 ### Ratings
@@ -73,7 +73,7 @@ Statuts :
 |---|---|
 | Panne entre écritures | `enregistrement-rating.spec.ts` : « une panne entre deux écritures n'en valide aucune et remonte l'erreur » ; Convex : « un échec en cours d'approbation n'écrit rien » |
 | Recalcul concurrent, réponse perdue | Convex `ratings.test.ts` : « deux approbations successives laissent un seul rating courant », « une deuxième approbation (réponse perdue) ne change rien » |
-| Valeur absente | `profils.spec.ts` : « aucun rating : moyenne nulle, listes vides » |
+| Valeur absente | Hors périmètre public tant que le club n'a pas validé les règles : aucune page publique n'affiche de rating (M4) |
 | Arrondi | Convex : « refuse une valeur décimale (centièmes entiers) » ; `importation.test.ts` : « sans virgule flottante ni arrondi silencieux » |
 | Conversion IFHA et règles d'arrondi | **À vérifier** : les règles du club ne sont pas fournies. Les ratings restent non publics tant qu'il ne les a pas validées |
 
@@ -98,8 +98,8 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Statistiques de l'accueil | Recette : « Chiffres de l'accueil (API) », « Chiffres : chevaux comptés en base » ; `liste-courses.server.test.ts` : « chiffres absents ou douteux : pas de chiffres » |
-| Statistiques de ratings | `profils.spec.ts` : « calculées sur les ratings enregistrés, sans valeur inventée » |
+| Statistiques de l'accueil | Convex `publiques.test.ts` (comptages et dotations calculés en base) ; recette « Accueil : chiffres calculés » ; `liste-courses.server.test.ts` : « convertit les dotations en dinars » |
+| Statistiques de ratings | Hors périmètre public jusqu'à M4 (règles du club à valider) |
 | Exports | Hors périmètre : le site n'a aucun export (les bibliothèques d'export inutilisées ont été retirées) |
 
 ### Panne de service
@@ -107,7 +107,7 @@ Statuts :
 | Scénario | Preuve |
 |---|---|
 | Base indisponible puis rétablie | Workflow Docker : « Base indisponible puis rétablie » ; `supervision.spec.ts` : « base injoignable : reconnue (503) » |
-| Panne et absence distinguées | `fiche-course.server.test.ts` et `profils.server.test.ts` : absence (404 sans nouvel essai), panne (503 après reprises), délai dépassé, récupération, réponse incohérente ; `liste-courses.server.test.ts` ; `api.server.test.ts` ; recette « Fiche cheval absente » |
+| Panne et absence distinguées | `fiche-course.server.test.ts` et `profils.server.test.ts` : absence (404 sans nouvel essai), panne (503 après reprises), délai dépassé, récupération, réponse incohérente ; `liste-courses.server.test.ts` ; `lecture-convex.server.test.ts` ; recette « Fiche cheval absente » ; workflow Docker : Convex arrêté, pages publiques en 503, puis rétablies |
 | Aucun exemple présenté comme réel | Recette : « Supervision sans fausse donnée », « Accueil sans chiffre inventé » ; `supervision.spec.ts` : « sans fausses valeurs métier » |
 | Plan du site en panne | `plan-du-site.server.test.ts` : 503 avec `Retry-After`, jamais de plan partiel |
 

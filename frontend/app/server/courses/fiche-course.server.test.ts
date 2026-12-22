@@ -1,148 +1,74 @@
-import { Effect } from "effect";
-import { describe, expect, it, vi } from "vitest";
-import { depuisApi, lireFiche, lireFichePourPage, type Dependances } from "./fiche-course.server";
+import { describe, expect, it } from "vitest";
+import { convexFactice, panne } from "~/server/lecture/convex-factice";
+import { formaterTemps, lireFichePourPage, versPageCourse, type FicheCourseConvex } from "./fiche-course.server";
 
-const courseApi = {
-  id: "00000000-0000-4000-8006-000000000001",
-  name: "TEST Prix Un",
-  date: "2026-12-20T14:30:00.000Z",
-  status: "completed",
-  distance: 1600,
-  distanceMeters: 1600,
-  maxRunners: 10,
-  prizeMoney: 5000,
-  racecourse: { name: "TEST Hippodrome", location: "Tunis" },
-  raceNumber: 1,
-  raceType: "plat",
-  category: "Pur Sang Arabe",
+const partant = (p: Partial<FicheCourseConvex["partants"][number]>): FicheCourseConvex["partants"][number] => ({
+  dossard: 1,
+  statut: "couru",
+  placeOfficielle: null,
+  exAequo: false,
+  tempsMs: null,
+  ecartTexte: null,
+  ecartCentiemesLongueur: null,
+  chevalNom: "TEST Cheval",
+  jockeyNom: null,
+  ...p,
+});
+
+const fiche: FicheCourseConvex = {
+  id: "c1" as FicheCourseConvex["id"],
+  numero: 1,
+  nom: "TEST Prix Un",
+  statut: "officielle",
+  date: "2026-12-20",
+  heureDepart: "14:35",
+  distanceM: 1600,
+  type: null,
+  categorie: "Pur Sang Arabe",
   conditions: null,
-  raceEntries: [{ id: "e1" }, { id: "e2" }],
-  raceResults: [
-    { position: 2, horse: { id: "h2", name: "TEST Deux" }, jockey: null, time: null, lengthsBehind: 1.5 },
-    { position: 1, horse: { id: "h1", name: "TEST Un" }, jockey: { id: "j1", name: "TEST Jockey" }, time: "1:38.4", lengthsBehind: null },
+  allocationMillimes: 12_000_000,
+  partantsMax: 12,
+  hippodrome: { nom: "TEST Hippodrome", ville: "Tunis" },
+  partants: [
+    partant({ dossard: 2, placeOfficielle: 2, chevalNom: "TEST B", ecartTexte: "courte tête", exAequo: true }),
+    partant({ dossard: 1, placeOfficielle: 1, chevalNom: "TEST A", jockeyNom: "TEST Jockey", tempsMs: 98_420 }),
+    partant({ dossard: 3, placeOfficielle: 2, chevalNom: "TEST C", exAequo: true }),
+    partant({ dossard: 4, statut: "disqualifie", chevalNom: "TEST D" }),
+    partant({ dossard: 5, statut: "non_partant", chevalNom: "TEST E" }),
   ],
 };
 
-const json = (corps: unknown, status = 200) =>
-  new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json" } });
-
-function deps(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>, autres: Partial<Dependances> = {}): Dependances {
-  return {
-    fetch: vi.fn(fetchImpl) as unknown as typeof fetch,
-    apiUrl: "http://api.test",
-    lireConvex: null,
-    delaiMs: 50,
-    reprises: 2,
-    premiereAttenteMs: 1,
-    ...autres,
-  };
-}
-
-const executer = (ref: string, d: Dependances) => Effect.runPromise(Effect.result(lireFiche(ref, d)));
-
-describe("lecture de la fiche d'une course", () => {
-  it("succès : convertit la réponse de l'API, résultats triés, sans rien inventer", async () => {
-    const d = deps(async () => json(courseApi));
-    const issue = await lireFichePourPage(courseApi.id, d);
-    expect(issue.etat).toBe("ok");
-    if (issue.etat !== "ok") return;
-    expect(issue.fiche.course.status).toBe("finished");
-    expect(issue.fiche.course.participantCount).toBe(2);
-    expect(issue.fiche.results).toEqual([
-      { position: 1, horseName: "TEST Un", jockeyName: "TEST Jockey", time: "1:38.4", gap: "Gagnant", disqualifie: false },
-      { position: 2, horseName: "TEST Deux", jockeyName: "Non spécifié", time: null, gap: "1.5L", disqualifie: false },
+describe("fiche d'une course", () => {
+  it("course officielle : classés, ex æquo, disqualifié en dernier, allocation en dinars", () => {
+    const page = versPageCourse(fiche);
+    expect(page.course).toMatchObject({ status: "finished", prizeMoney: 12_000, participantCount: 4, date: "2026-12-20T14:35:00+01:00" });
+    expect(page.results.map((r) => [r.position, r.horseName, r.gap])).toEqual([
+      [1, "TEST A", "Gagnant"],
+      [2, "TEST B", "courte tête (ex æquo)"],
+      [2, "TEST C", "Ex æquo"],
+      [0, "TEST D", "Disqualifié"],
     ]);
-    expect(d.fetch).toHaveBeenCalledTimes(1);
+    expect(page.results[0]?.time).toBe("1'38''42");
   });
 
-  it("ex æquo et disqualifié : gagnants ex æquo, disqualifié affiché en dernier", () => {
-    const cheval = (id: string) => ({ id, name: `TEST ${id}` });
-    const fiche = depuisApi({
-      ...courseApi,
-      raceResults: [
-        { position: 1, horse: cheval("D"), jockey: null, time: null, lengthsBehind: null, disqualified: true },
-        { position: 3, horse: cheval("C"), jockey: null, time: null, lengthsBehind: 2 },
-        { position: 1, horse: cheval("A"), jockey: null, time: null, lengthsBehind: null },
-        { position: 1, horse: cheval("B"), jockey: null, time: null, lengthsBehind: null },
-      ],
+  it("arrivée pas encore officielle : aucun résultat publié", () => {
+    const page = versPageCourse({ ...fiche, statut: "declaree" });
+    expect(page.course.status).toBe("finished");
+    expect(page.results).toEqual([]);
+  });
+
+  it("trois issues : ok, introuvable, indisponible", async () => {
+    expect((await lireFichePourPage("c1", convexFactice({ "courses:fichePublique": fiche }).d)).etat).toBe("ok");
+    expect(await lireFichePourPage("c1", convexFactice({ "courses:fichePublique": null }).d)).toEqual({
+      etat: "introuvable",
     });
-    expect(fiche?.results.map((r) => [r.horseName, r.position, r.gap, r.disqualifie])).toEqual([
-      ["TEST A", 1, "Gagnant ex æquo", false],
-      ["TEST B", 1, "Gagnant ex æquo", false],
-      ["TEST C", 3, "2L", false],
-      ["TEST D", 1, "Disqualifié", true],
-    ]);
-  });
-
-  it("course terminée sans résultat publié : liste vide, pas de faux classement", () => {
-    const fiche = depuisApi({ ...courseApi, raceResults: [] });
-    expect(fiche?.results).toEqual([]);
-    expect(fiche?.course.status).toBe("finished");
-  });
-
-  it("absence : 404 donne « introuvable » sans nouvel essai", async () => {
-    const d = deps(async () => json({ message: "Course non trouvée" }, 404));
-    expect(await lireFichePourPage("inconnue", d)).toEqual({ etat: "introuvable" });
-    expect(d.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("identifiant invalide : refusé avant tout appel réseau", async () => {
-    const d = deps(async () => json(courseApi));
-    expect(await lireFichePourPage("../../admin", d)).toEqual({ etat: "introuvable" });
-    expect(d.fetch).not.toHaveBeenCalled();
-  });
-
-  it("panne : 500 répété donne « indisponible » après 1 essai + 2 reprises", async () => {
-    const d = deps(async () => json({ message: "boom" }, 500));
-    const r = await executer(courseApi.id, d);
-    expect(r._tag === "Failure" && r.failure._tag).toBe("SourceIndisponible");
-    expect(d.fetch).toHaveBeenCalledTimes(3);
-    expect(await lireFichePourPage(courseApi.id, deps(async () => json({}, 500)))).toEqual({
+    expect(await lireFichePourPage("../admin", convexFactice({}).d)).toEqual({ etat: "introuvable" });
+    expect(await lireFichePourPage("c1", convexFactice({ "courses:fichePublique": panne }).d)).toMatchObject({
       etat: "indisponible",
-      cause: "SourceIndisponible",
     });
   });
 
-  it("délai dépassé : la requête est annulée puis reprise", async () => {
-    const annulations: boolean[] = [];
-    const d = deps(
-      (_url, init) =>
-        new Promise<Response>((_res, rej) => {
-          init?.signal?.addEventListener("abort", () => {
-            annulations.push(true);
-            rej(new Error("aborted"));
-          });
-        }),
-      { reprises: 1 },
-    );
-    const r = await executer(courseApi.id, d);
-    expect(r._tag === "Failure" && r.failure._tag).toBe("DelaiDepasse");
-    expect(annulations).toHaveLength(2);
-  });
-
-  it("récupération : une panne passagère puis un succès", async () => {
-    let appels = 0;
-    const d = deps(async () => (++appels === 1 ? Promise.reject(new Error("ECONNREFUSED")) : json(courseApi)));
-    const issue = await lireFichePourPage(courseApi.id, d);
-    expect(issue.etat).toBe("ok");
-    expect(appels).toBe(2);
-  });
-
-  it("réponse incohérente : pas de reprise, signalée comme indisponible", async () => {
-    const d = deps(async () => json({ id: 1 }));
-    expect(await lireFichePourPage(courseApi.id, d)).toEqual({ etat: "indisponible", cause: "ReponseIncoherente" });
-    expect(d.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("pilote Convex : course inconnue ou Convex en panne, l'API prend le relais", async () => {
-    const inconnue = deps(async () => json(courseApi), { lireConvex: async () => null });
-    expect((await lireFichePourPage(courseApi.id, inconnue)).etat).toBe("ok");
-    const panne = deps(async () => json(courseApi), {
-      lireConvex: async () => {
-        throw new Error("convex down");
-      },
-    });
-    const issue = await lireFichePourPage(courseApi.id, panne);
-    expect(issue.etat === "ok" && issue.fiche.source).toBe("api");
+  it("temps au format des programmes", () => {
+    expect(formaterTemps(130_000)).toBe("2'10''00");
   });
 });

@@ -8,12 +8,16 @@ réelle, aucun nom de personne inventé.
 
 | Adresse | Source |
 |---|---|
-| `/` | API : prochaines courses, derniers résultats, chiffres (`/api/courses/*`) |
-| `/courses` | API `/api/courses` (filtre, pagination) |
-| `/races/:id` | API `/api/courses/:id` (Effect, 404 et 503 explicites) |
-| `/horse/:id`, `/jockey/:id`, `/trainer/:id` | API `/api/profils/*`, sans coordonnées (Effect, 404 et 503 explicites) |
-| `/login`, `/logout` | Session du backend |
+| `/` | Convex `publiques:accueil` : prochaines courses, derniers résultats, chiffres calculés (plafonnés à 5 000, affichés « 5 000+ ») |
+| `/courses` | Convex `publiques:listeCourses` : filtre (à venir, terminées, annulées), pagination par « courses suivantes » |
+| `/races/:id` | Convex `courses:fichePublique` : résultats affichés seulement une fois la course officialisée (404 et 503 explicites) |
+| `/horse/:id` | Convex `publiques:cheval` : identité, entourage, bilan et courses (résultats officiels seulement) |
+| `/jockey/:id`, `/trainer/:id` | Convex `publiques:licencie`, par licence : bilan, courses, chevaux entraînés ; ni coordonnées ni numéro de licence |
+| `/login`, `/logout` | Session Convex Auth |
 | `/mentions-legales` | Faits techniques seulement ; identification du club à fournir |
+
+Les anciens identifiants (UUID de l'ancienne base) restent acceptés par
+les fiches, pour que les liens existants fonctionnent.
 
 Redirections 301 : `/courses/:id` et `/horses/:id` vers les fiches,
 `/courses/search` et `/races/search` vers `/courses`.
@@ -22,7 +26,7 @@ Redirections 301 : `/courses/:id` et `/horses/:id` vers les fiches,
 
 | Adresse | Source |
 |---|---|
-| `/sitemap.xml` | API `/api/plan-du-site` : pages fixes, courses non annulées, chevaux, jockeys, entraîneurs (identifiants et dates seulement). API en panne : 503 avec `Retry-After`, jamais de plan partiel |
+| `/sitemap.xml` | Convex `publiques:planDuSite` : pages fixes, courses non annulées, chevaux actifs, jockeys et entraîneurs à licence active (identifiants et dates seulement). Convex en panne : 503 avec `Retry-After`, jamais de plan partiel |
 | `/robots.txt` | Généré : ferme `/admin`, `/dashboard`, `/mot-de-passe`, `/login`, `/logout`, `/api/` et indique le plan du site |
 | `/site.webmanifest` | Fichier statique, sans mention non vérifiée |
 

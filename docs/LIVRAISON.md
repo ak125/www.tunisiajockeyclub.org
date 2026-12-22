@@ -12,7 +12,7 @@ pour basculer.
 | Image | Construite par la CI « Docker » à ce SHA (`tjc-app:<sha>`, empreinte inscrite dans le résumé du job). Aucune image publiée dans un registre : la publication est un mandat à part. |
 | Schéma | 4 migrations Prisma : `0_init` (16 tables métier), `1_saisie_arrivees` (ex æquo, historique des arrivées : 17 tables métier + `_prisma_migrations`), `2_noms_personnes` (nom propre aux jockeys, entraîneurs et propriétaires) et `3_comptes` (mot de passe provisoire, sessions fermées au changement, historique des comptes : 18 tables métier). |
 | Runtime | Node 24 (image `node:24-bookworm-slim` épinglée), PostgreSQL 17, Redis 7. |
-| Configuration non sensible | `NODE_ENV=production`, `PORT=3000`, `SAUVEGARDE_ETAT_FICHIER=/sauvegardes/etat.json`, `SOURCE_COURSES` vide (lecture PostgreSQL), seuils de supervision par défaut (`docs/EXPLOITATION.md`). |
+| Configuration non sensible | `NODE_ENV=production`, `PORT=3000`, `SAUVEGARDE_ETAT_FICHIER=/sauvegardes/etat.json`, `CONVEX_URL` (déploiement Convex), seuils de supervision par défaut (`docs/EXPLOITATION.md`). |
 | Secrets (noms seulement) | `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `SESSION_SECRET`, `DATABASE_ENCRYPTION_KEY`, à générer sur l'hôte cible, jamais dans Git. |
 | Règles métier | Calcul de rating IFHA simplifié actuel (`backend/src/rating/ifha-rating-simple.service.ts`), non validé par le club. |
 

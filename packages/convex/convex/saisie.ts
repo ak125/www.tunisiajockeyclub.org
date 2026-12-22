@@ -165,7 +165,7 @@ export const creerCourse = mutation({
     await exigerRole(ctx, [...SAISIE]);
     const reunionId = await reunionDuJour(ctx, hippodromeId, date);
     await verifierCourse(ctx, reunionId, champs);
-    return await ctx.db.insert("courses", { reunionId, ...champs, statut: "programmee" });
+    return await ctx.db.insert("courses", { reunionId, date, ...champs, statut: "programmee" });
   },
 });
 
@@ -181,7 +181,7 @@ export const modifierCourse = mutation({
     if (c.statut !== "programmee") throw new ConvexError({ code: "ARRIVEE_DEJA_SAISIE" });
     const reunionId = await reunionDuJour(ctx, hippodromeId, date);
     await verifierCourse(ctx, reunionId, champs, courseId);
-    await ctx.db.patch(courseId, { ...vider(champs), reunionId });
+    await ctx.db.patch(courseId, { ...vider(champs), reunionId, date });
     return null;
   },
 });

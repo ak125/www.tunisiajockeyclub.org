@@ -1,7 +1,14 @@
 /**
  * Référencement : plan du site (sitemap.xml) et consignes aux robots
- * (robots.txt), construits à partir des données réelles de la base.
+ * (robots.txt), construits à partir des données réelles de la base (Convex).
  */
+import { api } from "@fafa/convex/convex/_generated/api";
+import { Effect } from "effect";
+import {
+  dependancesConvexParDefaut,
+  type DependancesConvex,
+  lireConvex,
+} from "~/server/lecture/lecture-convex.server";
 
 export type EntreePlan = { id: string; modifie: string | null };
 export type PlanDuSite = {
@@ -78,59 +85,18 @@ export function construireRobots(base: string): string {
   ].join("\n");
 }
 
-const estListe = (v: unknown): v is EntreePlan[] =>
-  Array.isArray(v) &&
-  v.every(
-    (e) =>
-      typeof e === "object" &&
-      e !== null &&
-      typeof (e as EntreePlan).id === "string" &&
-      ((e as EntreePlan).modifie === null || typeof (e as EntreePlan).modifie === "string"),
-  );
-
 /**
- * Lit le plan auprès de l'API. Panne, délai ou réponse illisible : 503
- * (les robots réessaient), jamais de plan partiel ou inventé.
+ * Lit le plan dans Convex. Panne, délai ou réponse illisible : 503 (les
+ * robots réessaient), jamais de plan partiel ou inventé.
  */
-export async function lirePlanDuSite(
-  dependances: { fetch?: typeof fetch; apiUrl?: string } = {},
-): Promise<PlanDuSite> {
-  const base = dependances.apiUrl ?? (process.env.API_URL_INTERNE || "http://localhost:3000");
-  const indisponible = () =>
-    new Response("Plan du site momentanément indisponible", {
+export async function lirePlanDuSite(d: DependancesConvex = dependancesConvexParDefaut()): Promise<PlanDuSite> {
+  const r = await Effect.runPromise(Effect.result(lireConvex(api.publiques.planDuSite, {}, "plan du site", d)));
+  if (r._tag === "Failure") {
+    console.error(`Plan du site : ${r.failure._tag}`);
+    throw new Response("Plan du site momentanément indisponible", {
       status: 503,
       headers: { "Retry-After": "3600" },
     });
-  let reponse: Response;
-  try {
-    reponse = await (dependances.fetch ?? fetch)(new URL("/api/plan-du-site", base), {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
-    });
-  } catch {
-    throw indisponible();
   }
-  if (!reponse.ok) throw indisponible();
-  let corps: unknown;
-  try {
-    corps = await reponse.json();
-  } catch {
-    throw indisponible();
-  }
-  const p = corps as Partial<PlanDuSite> | null;
-  if (
-    !p ||
-    !estListe(p.courses) ||
-    !estListe(p.chevaux) ||
-    !estListe(p.jockeys) ||
-    !estListe(p.entraineurs)
-  ) {
-    throw indisponible();
-  }
-  return {
-    courses: p.courses,
-    chevaux: p.chevaux,
-    jockeys: p.jockeys,
-    entraineurs: p.entraineurs,
-  };
+  return r.success;
 }
