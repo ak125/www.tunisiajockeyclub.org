@@ -233,6 +233,19 @@ export const accueil = query({
 // ---------------------------------------------------------------- fiches
 
 /** Fiche publique d'un cheval : identité, entourage et courses. */
+/**
+ * Rating courant publié (approuvé), avec ses conversions. Publié dès son calcul
+ * à l'officialisation (décision de Fafa du 22/12/2026), avec la formule de
+ * l'ancien site, non validée par le club.
+ */
+async function ratingPublic(ctx: QueryCtx, id: Id<"ratings"> | undefined) {
+  if (id === undefined) return null;
+  const r = await ctx.db.get(id);
+  if (r === null || r.statut !== "approuve") return null;
+  const e = (r.entrees ?? {}) as { conversionsCentiemes?: Record<string, number> };
+  return { valeurCentiemes: r.valeurCentiemes, dateEffet: r.dateEffet, conversionsCentiemes: e.conversionsCentiemes ?? null };
+}
+
 export const cheval = query({
   args: { ref: v.string() },
   handler: async (ctx, { ref }) => {
@@ -256,6 +269,7 @@ export const cheval = query({
       actif: c.statut === "actif",
       proprietaire: await personnePublique(ctx, c.proprietaireId, null),
       entraineur: await personnePublique(ctx, c.entraineurId, "entraineur"),
+      rating: await ratingPublic(ctx, c.ratingCourantId),
       ...historique(await Promise.all(partants.map((p) => participation(ctx, p)))),
     };
   },

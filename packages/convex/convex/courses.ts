@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { exigerRole } from "./lib/acces";
+import { calculerApresCourse } from "./ratings";
 import { verifierDate, verifierEntier, verifierHeure } from "./lib/formats";
 import { piste, statutPartant } from "./schema";
 
@@ -347,6 +348,7 @@ export const officialiser = mutation({
       le,
     });
     await ctx.db.patch(courseId, { statut: "officielle", officialiseeLe: le });
+    await calculerApresCourse(ctx, { ...course, statut: "officielle" }, profil._id);
   },
 });
 
@@ -387,6 +389,7 @@ export const corrigerResultat = mutation({
       auteurProfilId: profil._id,
       le: Date.now(),
     });
+    await calculerApresCourse(ctx, course, profil._id);
   },
 });
 

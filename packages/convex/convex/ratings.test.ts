@@ -24,15 +24,15 @@ describe("ratings", () => {
     expect(fiche?.rating?.valeurCentiemes).toBe(7425);
     const ancien = await t.run((c) => c.db.get(r1));
     expect(ancien?.statut).toBe("remplace");
-    const approuves = (await t.query(api.ratings.historique, { chevalId })).filter((r) => r.statut === "approuve");
+    const approuves = (await op.query(api.ratings.historique, { chevalId })).filter((r) => r.statut === "approuve");
     expect(approuves).toHaveLength(1);
   });
 
   test("une deuxième approbation (réponse perdue) ne change rien", async () => {
-    const { en, t, chevalId, r1 } = await chevalAvecRating();
+    const { op, en, t, chevalId, r1 } = await chevalAvecRating();
     const res = await en("administrateur").mutation(api.ratings.approuver, { ratingId: r1 });
     expect(res).toEqual({ dejaApprouve: true });
-    const hist = await t.query(api.ratings.historique, { chevalId });
+    const hist = await op.query(api.ratings.historique, { chevalId });
     expect(hist.map((r) => r.statut)).toEqual(["approuve"]);
   });
 
@@ -60,7 +60,7 @@ describe("ratings", () => {
       admin.mutation(api.ratings.approuver, { ratingId: a }),
       admin.mutation(api.ratings.approuver, { ratingId: b }),
     ]);
-    const hist = await t.query(api.ratings.historique, { chevalId });
+    const hist = await op.query(api.ratings.historique, { chevalId });
     expect(hist.filter((r) => r.statut === "approuve")).toHaveLength(1);
     const cheval = await t.run((c) => c.db.get(chevalId));
     expect(cheval?.ratingCourantId).toBe(b);
@@ -77,5 +77,87 @@ describe("ratings", () => {
     await expect(
       op.mutation(api.ratings.proposer, { chevalId, valeurCentiemes: 72.5, dateEffet: "2026-12-30", calcule: false }),
     ).rejects.toThrow(/ENTIER_INVALIDE/);
+  });
+});
+
+describe("rating calculé à l'officialisation (formule de l'ancien site)", () => {
+  async function courseOfficialisee() {
+    const ctx = await reunionFictive(3);
+    const { op, courseId, partants } = ctx;
+    await op.mutation(api.courses.enregistrerArrivee, {
+      courseId,
+      lignes: [
+        { partantId: partants[0]!, statut: "couru", placeArrivee: 1 },
+        { partantId: partants[1]!, statut: "couru", placeArrivee: 2 },
+        { partantId: partants[2]!, statut: "non_classe" },
+      ],
+    });
+    await op.mutation(api.courses.officialiser, { courseId });
+    return ctx;
+  }
+
+  test("publié aussitôt pour chaque cheval classé, rien pour le non classé", async () => {
+    const { t, op, chevaux } = await courseOfficialisee();
+    // 57,5 kg portés : 100 − 2 × 2,5 = 95,0 ; 85 − 5 = 80,0.
+    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
+    const f2 = await t.query(api.chevaux.fiche, { chevalId: chevaux[1]! });
+    const f3 = await t.query(api.chevaux.fiche, { chevalId: chevaux[2]! });
+    expect(f1?.rating?.valeurCentiemes).toBe(9500);
+    expect(f1?.rating?.statut).toBe("approuve");
+    expect(f1?.rating?.dateEffet).toBe("2026-12-20");
+    expect(f2?.rating?.valeurCentiemes).toBe(8000);
+    expect(f3?.rating).toBeNull();
+    const h = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
+    expect(h[0]?.entrees).toMatchObject({ formule: "ancien-site-v1", confiance: 56 });
+  });
+
+  test("une correction remplace le rating de la course, un seul reste courant", async () => {
+    const { t, op, en, courseId, partants, chevaux } = await courseOfficialisee();
+    await en("administrateur").mutation(api.courses.corrigerResultat, {
+      courseId,
+      motif: "TEST réclamation",
+      lignes: [
+        { partantId: partants[0]!, statut: "couru", placeArrivee: 2 },
+        { partantId: partants[1]!, statut: "couru", placeArrivee: 1 },
+        { partantId: partants[2]!, statut: "non_classe" },
+      ],
+    });
+    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
+    expect(f1?.rating?.valeurCentiemes).toBe(8000);
+    const h = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
+    expect(h.map((r) => r.statut).sort()).toEqual(["approuve", "remplace"]);
+  });
+
+  test("l'historique (avec les calculs non publiés) n'est pas public", async () => {
+    const { t, chevaux } = await courseOfficialisee();
+    await expect(t.query(api.ratings.historique, { chevalId: chevaux[0]! })).rejects.toThrow();
+  });
+});
+
+describe("correction qui déclasse un cheval", () => {
+  test("sans autre course classée, le cheval perd le rating de cette course", async () => {
+    const { t, op, en, courseId, partants, chevaux } = await reunionFictive(2);
+    await op.mutation(api.courses.enregistrerArrivee, {
+      courseId,
+      lignes: [
+        { partantId: partants[0]!, statut: "couru", placeArrivee: 1 },
+        { partantId: partants[1]!, statut: "couru", placeArrivee: 2 },
+      ],
+    });
+    await op.mutation(api.courses.officialiser, { courseId });
+    await en("administrateur").mutation(api.courses.corrigerResultat, {
+      courseId,
+      motif: "TEST disqualification",
+      lignes: [
+        { partantId: partants[0]!, statut: "disqualifie", placeArrivee: 1, motif: "gêne" },
+        { partantId: partants[1]!, statut: "couru", placeArrivee: 1 },
+      ],
+    });
+    const f1 = await t.query(api.chevaux.fiche, { chevalId: chevaux[0]! });
+    const f2 = await t.query(api.chevaux.fiche, { chevalId: chevaux[1]! });
+    expect(f1?.rating).toBeNull();
+    expect(f2?.rating?.valeurCentiemes).toBe(9500);
+    const h1 = await op.query(api.ratings.historique, { chevalId: chevaux[0]! });
+    expect(h1.map((r) => r.statut)).toEqual(["remplace"]);
   });
 });

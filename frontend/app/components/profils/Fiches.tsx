@@ -111,6 +111,32 @@ function Entete({ titre, sousTitre }: { titre: string; sousTitre: string | null 
   );
 }
 
+const dixiemes = (centiemes: number) => (centiemes / 100).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ECHELLES = [
+  ["france", "France"],
+  ["royaumeUni", "Royaume-Uni"],
+  ["emirats", "Émirats"],
+  ["ifha", "IFHA"],
+] as const;
+
+function RatingCheval({ rating }: { rating: FicheCheval["rating"] }) {
+  if (rating === null) return <p className="text-gray-600">Pas encore de rating : il est calculé après une course officielle où le cheval est classé.</p>;
+  const conv = rating.conversionsCentiemes;
+  return (
+    <>
+      <dl>
+        <Ligne libelle="Rating Tunisie" valeur={<strong>{dixiemes(rating.valeurCentiemes)}</strong>} />
+        <Ligne libelle="Depuis la course du" valeur={jour(rating.dateEffet)} />
+        {conv &&
+          ECHELLES.map(([cle, libelle]) =>
+            conv[cle] === undefined ? null : <Ligne key={cle} libelle={`Équivalent ${libelle}`} valeur={dixiemes(conv[cle])} />,
+          )}
+      </dl>
+      <p className="mt-2 text-sm text-gray-600">Calcul automatique sur les 5 dernières courses officielles. Barème en attente de validation par le club.</p>
+    </>
+  );
+}
+
 export function FicheChevalPublique({ cheval: c }: { cheval: FicheCheval }) {
   const origine = [c.pere, c.mere].every(Boolean) ? `${c.pere} et ${c.mere}` : (c.pere ?? c.mere);
   return (
@@ -146,6 +172,9 @@ export function FicheChevalPublique({ cheval: c }: { cheval: FicheCheval }) {
         </Carte>
       </div>
       <div className="mt-4 space-y-4">
+        <Carte titre="Rating">
+          <RatingCheval rating={c.rating} />
+        </Carte>
         <Carte titre="Bilan">
           <Bilan bilan={c.bilan} />
         </Carte>

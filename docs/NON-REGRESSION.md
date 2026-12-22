@@ -20,7 +20,7 @@ Statuts :
 | Course | Vérifié |
 | Chevaux et entourage | Vérifié ; fiche propriétaire publique : évolution proposée |
 | Résultats | Vérifié |
-| Ratings | À vérifier (règles de conversion et d'arrondi du club) |
+| Ratings | Vérifié (formule de l'ancien site) ; barème à valider par le club |
 | Administration | Vérifié |
 | Espace membre | Vérifié |
 | Exports et statistiques | Statistiques vérifiées ; exports : hors périmètre (aucun export) |
@@ -71,11 +71,12 @@ Statuts :
 
 | Scénario | Preuve |
 |---|---|
-| Panne entre écritures | `enregistrement-rating.spec.ts` : « une panne entre deux écritures n'en valide aucune et remonte l'erreur » ; Convex : « un échec en cours d'approbation n'écrit rien » |
+| Panne entre écritures | Convex : « un échec en cours d'approbation n'écrit rien » ; le calcul tourne dans la transaction de l'officialisation |
 | Recalcul concurrent, réponse perdue | Convex `ratings.test.ts` : « deux approbations successives laissent un seul rating courant », « une deuxième approbation (réponse perdue) ne change rien » |
-| Valeur absente | Hors périmètre public tant que le club n'a pas validé les règles : aucune page publique n'affiche de rating (M4) |
+| Calcul (formule de l'ancien site) | Convex `lib/calculRating.test.ts` (places, écarts, poids, terrain, classe, conversions) ; `ratings.test.ts` : « publié aussitôt pour chaque cheval classé, rien pour le non classé », « une correction remplace le rating de la course » |
+| Valeur absente | Convex `publiques.test.ts` : un cheval sans course classée n'a pas de rating ; la fiche l'indique |
 | Arrondi | Convex : « refuse une valeur décimale (centièmes entiers) » ; `importation.test.ts` : « sans virgule flottante ni arrondi silencieux » |
-| Conversion IFHA et règles d'arrondi | **À vérifier** : les règles du club ne sont pas fournies. Les ratings restent non publics tant qu'il ne les a pas validées |
+| Conversion IFHA et règles d'arrondi | **À vérifier** : formule de l'ancien site publiée sur décision de Fafa (22/12/2026), non validée par le club (`docs/RATINGS.md`) |
 
 ### Administration
 
@@ -99,7 +100,7 @@ Statuts :
 | Scénario | Preuve |
 |---|---|
 | Statistiques de l'accueil | Convex `publiques.test.ts` (comptages et dotations calculés en base) ; recette « Accueil : chiffres calculés » ; `liste-courses.server.test.ts` : « convertit les dotations en dinars » |
-| Statistiques de ratings | Hors périmètre public jusqu'à M4 (règles du club à valider) |
+| Statistiques de ratings | Rating courant et conversions sur la fiche cheval (`publiques.test.ts`) ; pas de classement général |
 | Exports | Hors périmètre : le site n'a aucun export (les bibliothèques d'export inutilisées ont été retirées) |
 
 ### Panne de service
@@ -131,6 +132,6 @@ Statuts :
 
 ## Écarts restants
 
-1. Ratings : conversion IFHA et règles d'arrondi, à valider par le club.
+1. Ratings : barème de l'ancien site (points, conversions, arrondi), à valider par le club.
 2. Évolutions proposées, à décider : calendrier par réunion, fiche publique
    de propriétaire.

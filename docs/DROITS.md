@@ -48,10 +48,10 @@
 | `/admin`, `/admin/comptes` | administrateur |
 
 Les anciennes API de NestJS (`/api/auth/*`, `/api/admin/*`,
-`/api/dashboard/*`) sont retirées. Les dernières API privées de NestJS
-(`/api/ratings/*`, `/api/monitoring/*`) n'acceptent plus aucune session et
-répondent `401` : elles disparaissent avec les ratings (M4) et le retrait de
-NestJS (M5).
+`/api/dashboard/*`) sont retirées. L'API des ratings est retirée (M4) : les
+ratings vivent dans Convex (`docs/RATINGS.md`). La dernière API privée de
+NestJS (`/api/monitoring/*`) n'accepte plus aucune session et répond `401` :
+elle disparaît avec le retrait de NestJS (M5).
 
 ## Vérification
 
