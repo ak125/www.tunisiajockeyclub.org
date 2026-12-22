@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
-# Image de l'application Tunisia Jockey Club (NestJS + React Router).
-# Étape 06 : multiétape, Node 24, dépendances figées par package-lock.json,
-# utilisateur non privilégié, aucune migration au démarrage.
+# Image du site Tunisia Jockey Club : serveur web Express + React Router.
+# Données et sessions dans Convex (étape M5) : ni base locale, ni Redis, ni
+# migration. Multiétape, Node 24, dépendances figées par package-lock.json,
+# utilisateur non privilégié.
 #
-#   docker build -t tjc-app:<sha> .                     # application
-#   docker build --target migration -t tjc-migration:<sha> .  # migrations Prisma
+#   docker build -t tjc-app:<sha> .
 #
 # Derrière un proxy d'entreprise (certificat maison), ajouter :
 #   --secret id=ca_proxy,src=/chemin/ca.pem   (jamais copié dans l'image)
@@ -14,11 +14,7 @@ ARG NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8
 
 # ------------------------------------------------------------------ base
 FROM ${NODE_IMAGE} AS base
-# Prisma a besoin d'OpenSSL (absent de l'image slim).
-# SIGTERM est géré par Nest (enableShutdownHooks) ; Compose ajoute `init: true`.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends openssl \
- && rm -rf /var/lib/apt/lists/*
+# SIGTERM est géré par le serveur (fin des requêtes en cours) ; Compose ajoute `init: true`.
 ENV TZ=Africa/Tunis \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
@@ -44,15 +40,8 @@ RUN --mount=type=cache,target=/root/.npm \
 # ------------------------------------------------------------------ build
 FROM deps AS build
 COPY . .
-RUN npx --workspace backend prisma generate \
- && npm run build --workspace backend \
+RUN npm run build --workspace backend \
  && npm run build --workspace frontend
-
-# ------------------------------------------------------------------ migration (lancée à part, jamais au démarrage)
-FROM build AS migration
-USER node
-WORKDIR /app/backend
-CMD ["npx", "prisma", "migrate", "deploy"]
 
 # ------------------------------------------------------------------ dépendances de production
 FROM manifestes AS deps-prod
@@ -64,8 +53,6 @@ RUN --mount=type=cache,target=/root/.npm \
  # des versions en conflit : on les crée pour que l'étape suivante les copie
  # dans tous les cas, vides ou non.
  && mkdir -p backend/node_modules frontend/node_modules
-# Client Prisma généré au build (le CLI prisma n'est pas en production).
-COPY --from=build /app/node_modules/.prisma node_modules/.prisma
 
 # ------------------------------------------------------------------ exécution
 FROM base AS app
@@ -80,7 +67,6 @@ COPY --from=deps-prod --chown=node:node /app/package.json ./
 COPY --chown=node:node packages packages
 COPY --from=build --chown=node:node /app/backend/package.json backend/
 COPY --from=build --chown=node:node /app/backend/dist backend/dist
-COPY --from=build --chown=node:node /app/backend/prisma/schema.prisma backend/prisma/schema.prisma
 COPY --from=build --chown=node:node /app/frontend/package.json /app/frontend/index.cjs frontend/
 COPY --from=build --chown=node:node /app/frontend/build frontend/build
 USER node

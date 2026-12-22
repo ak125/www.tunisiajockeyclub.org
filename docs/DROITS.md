@@ -2,9 +2,9 @@
 
 ## Principe
 
-- L'espace privé (connexion, Mon espace, administration) passe entièrement par
-  Convex. NestJS ne sert plus que les pages et les API publiques encore en
-  PostgreSQL, en attendant M3 à M5.
+- Tout le site passe par Convex : pages publiques, connexion, Mon espace et
+  administration. Depuis l'étape M5, le serveur web (Express) ne garde ni
+  données ni sessions et n'expose plus aucune API métier.
 - Les droits sont vérifiés dans Convex, à chaque appel, par
   `packages/convex/convex/lib/acces.ts` (`exigerRole`). Le frontend vérifie
   aussi (`requireAuth` dans `frontend/app/utils/auth.server.ts`), mais ce n'est
@@ -47,11 +47,10 @@
 | `/admin/courses`, `/admin/referentiels` | operateur, administrateur |
 | `/admin`, `/admin/comptes` | administrateur |
 
-Les anciennes API de NestJS (`/api/auth/*`, `/api/admin/*`,
-`/api/dashboard/*`) sont retirées. L'API des ratings est retirée (M4) : les
-ratings vivent dans Convex (`docs/RATINGS.md`). La dernière API privée de
-NestJS (`/api/monitoring/*`) n'accepte plus aucune session et répond `401` :
-elle disparaît avec le retrait de NestJS (M5).
+NestJS est retiré (M5) : toute adresse `/api/...` répond `404`, sauf les deux
+sondes publiques `/api/monitoring/live` et `/api/monitoring/ready`, qui ne
+renvoient aucune donnée. Le serveur web refuse les écritures venues d'une
+autre origine (`403`) et limite les requêtes par adresse IP (`429`).
 
 ## Vérification
 

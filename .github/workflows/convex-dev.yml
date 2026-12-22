@@ -2,7 +2,7 @@ name: Convex (développement)
 
 # Déploie le modèle Convex (packages/convex) sur le déploiement de
 # DÉVELOPPEMENT du projet Convex, puis y charge les données fictives TEST.
-# Ne touche ni à la production ni à PostgreSQL.
+# Ne touche pas à la production.
 #
 # Secret requis : CONVEX_DEPLOY_KEY = clé de déploiement *Development* du
 # projet (Convex > Settings > Deploy Keys). Elle ne permet pas d'écrire en prod.

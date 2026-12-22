@@ -100,5 +100,4 @@ courses importées n'ont donc pas de valeur course.
 
 L'historique complet (`ratings.historique`, avec les calculs non publiés)
 est réservé aux opérateurs et administrateurs. Le public voit la valeur
-publiée et les valeurs course sur la fiche du cheval. L'API NestJS des
-ratings est retirée.
+publiée et les valeurs course sur la fiche du cheval.

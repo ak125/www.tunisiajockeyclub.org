@@ -1,5 +1,9 @@
 # Reconstruction et restauration
 
+> Document d'étape, conservé pour l'historique. Depuis l'étape M5, NestJS, Prisma,
+> PostgreSQL et Redis sont retirés : les commandes et fichiers qui les citent ici
+> n'existent plus. État actuel : `docs/DEMARRAGE.md` et `docs/EXPLOITATION.md`.
+
 Étape 01 de la migration vers le socle technique commun (décembre 2026).
 
 ## Ce qui a changé

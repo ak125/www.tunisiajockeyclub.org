@@ -6,12 +6,12 @@
 import { api } from "@fafa/convex/convex/_generated/api";
 import { type FunctionReturnType } from "convex/server";
 import { Effect } from "effect";
-import { type ErreurLecture, issuePourPage, type IssueLecture, REF_VALIDE, SaisieInvalide } from "~/server/lecture/lecture-api.server";
 import {
   dependancesConvexParDefaut,
   type DependancesConvex,
   lireConvex,
 } from "~/server/lecture/lecture-convex.server";
+import { type ErreurLecture, issuePourPage, type IssueLecture, REF_VALIDE, SaisieInvalide } from "~/server/lecture/lecture.server";
 
 export type FicheCheval = NonNullable<FunctionReturnType<typeof api.publiques.cheval>>;
 export type FicheLicencie = NonNullable<FunctionReturnType<typeof api.publiques.licencie>>;

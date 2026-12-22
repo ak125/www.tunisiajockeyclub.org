@@ -16,7 +16,7 @@ import {
   ReponseIncoherente,
   SaisieInvalide,
   SourceIndisponible,
-} from "~/server/lecture/lecture-api.server";
+} from "~/server/lecture/lecture.server";
 
 /** Ce que la lecture utilise du client Convex : les tests le remplacent. */
 export interface ClientLecture {

@@ -20,7 +20,7 @@ describe('journal', () => {
     );
   });
 
-  it('une ligne JSON par événement, contexte Nest reconnu, e-mail masqué', () => {
+  it('une ligne JSON par événement, contexte reconnu, e-mail masqué', () => {
     const { j, json } = capture();
     j.warn('connexion refusée pour a.b@example.invalid', 'Auth');
     expect(json()).toEqual([

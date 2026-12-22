@@ -6,8 +6,8 @@ Choix validés pour la phase de développement le 18/12/2026 : une table `person
 avec des `licences`, trois rôles (membre, opérateur, administrateur), pas de
 tournois ni de cotes. À revoir après les tests.
 
-Le code est dans `packages/convex` (`@fafa/convex`). PostgreSQL reste la base de
-référence : rien dans l'application ne lit encore Convex.
+Le code est dans `packages/convex` (`@fafa/convex`). Depuis l'étape M5, c'est
+la seule source de données du site : il n'y a plus de PostgreSQL ni de Redis.
 
 ## Contenu
 
@@ -82,8 +82,7 @@ Un second passage de l'import ne crée aucun document.
   est déployée et répétée sur ce même déploiement avant sa fusion.
 - `convex/_generated`, écrit à la main, a été comparé au code généré par
   Convex lors du premier déploiement : aucun écart.
-- Le site lit et écrit toujours dans PostgreSQL. Convex ne contient que des
-  données TEST.
+- Le déploiement de développement ne contient que des données TEST.
 
 ## Répétition du transfert (étape 04D)
 
@@ -118,10 +117,10 @@ PostgreSQL ni Redis. Tous les domaines passent dans Convex, dans cet ordre
 | M2 | Outils d'administration | Saisie des courses, partants et arrivées avec historique ; fiches chevaux, personnes et hippodromes ; gestion des comptes |
 | M3 | Pages publiques | Accueil, courses, fiches, plan du site |
 | M4 | Ratings | Valeur handicap en kilos (barème France Galop) calculée à l'officialisation et publiée aussitôt (`docs/RATINGS.md`) ; API NestJS retirée |
-| M5 | Retrait | NestJS, Prisma, PostgreSQL et Redis retirés ; CI et recette sur Convex |
+| M5 | Retrait | NestJS, Prisma, PostgreSQL et Redis retirés ; serveur web Express sans données ; CI et recette sur Convex |
 | M6 | Mise en ligne | Export planifié et restauration testée, déploiement de production, import unique des données réelles |
 
-Jusqu'à M5, PostgreSQL reste la source des domaines pas encore passés.
+Depuis M5, Convex est la seule source de données.
 
 Volumes : la base réelle exportée compte 311 lignes, très loin des limites
 du plan gratuit relevées à l'étape 04 ; le point à surveiller reste le volume

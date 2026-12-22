@@ -1,8 +1,9 @@
 name: Docker
 
-# Étape 06 : prouve, sur une machine indépendante, que l'image se construit,
-# démarre la pile complète sur un réseau isolé, redémarre sans migration
-# implicite et revient à l'image précédente. Rien n'est publié.
+# Prouve, sur une machine indépendante, que l'image se construit, démarre
+# avec un Convex local sur un réseau isolé, résiste à une coupure de Convex
+# et revient à l'image précédente sans perte. Rien n'est publié.
+# Depuis l'étape M5 : ni PostgreSQL, ni Redis, ni migration.
 on:
   push:
     branches: [main]
@@ -33,8 +34,7 @@ jobs:
     timeout-minutes: 30
     env:
       TJC_IMAGE: tjc-app:${{ github.sha }}
-      TJC_MIGRATION_IMAGE: tjc-migration:${{ github.sha }}
-      # Backend Convex local (comptes, saisie, administration depuis l'étape M2).
+      # Backend Convex local : toutes les données depuis l'étape M5.
       COMPOSE_PROFILES: convex-local
     steps:
       - uses: actions/checkout@v4
@@ -52,16 +52,6 @@ jobs:
           cache-from: type=gha,scope=tjc
           cache-to: type=gha,mode=max,scope=tjc
 
-      - name: Construire l'image de migration
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          target: migration
-          tags: ${{ env.TJC_MIGRATION_IMAGE }}
-          load: true
-          push: false
-          cache-from: type=gha,scope=tjc
-
       - name: Contrôler l'image (utilisateur, secrets, empreinte)
         run: |
           set -eu
@@ -76,21 +66,9 @@ jobs:
           ENV_FILE="$RUNNER_TEMP/env.docker"
           echo "ENV_FILE=$ENV_FILE" >> "$GITHUB_ENV"
           {
-            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
-            echo "REDIS_PASSWORD=$(openssl rand -hex 24)"
-            echo "SESSION_SECRET=$(openssl rand -hex 32)"
-            echo "DATABASE_ENCRYPTION_KEY=$(openssl rand -hex 32)"
             echo "CONVEX_INSTANCE_SECRET=$(openssl rand -hex 32)"
             echo "CONVEX_URL=http://convex:3210"
           } > "$ENV_FILE"
-
-      - name: Démarrer base et Redis, puis migrer à part
-        run: |
-          set -eu
-          C="docker compose --env-file $ENV_FILE"
-          $C up -d --wait postgres redis
-          $C --profile migration run --rm migration
-          $C exec -T postgres psql -U tjc -d tjc -v ON_ERROR_STOP=1 -q < backend/prisma/fixtures/demo.sql
 
       - uses: actions/setup-node@v4
         with:
@@ -131,8 +109,9 @@ jobs:
           verifier / 200
           verifier /races/00000000-0000-4000-8006-000000000001 200
           verifier /races/00000000-0000-4000-8006-0000000000ff 404
-          # Route d'administration : refusée sans session (étape 07).
-          verifier /api/monitoring/alertes 401
+          # Plus aucune API NestJS (étape M5).
+          verifier /api/monitoring/alertes 404
+          verifier /api/monitoring/etat 404
           # Espace privé : connexion Convex demandée.
           verifier /dashboard 302
 
@@ -146,16 +125,6 @@ jobs:
           # erreur JavaScript, menu mobile et tableau utilisables au clavier.
           E2E_URL=http://127.0.0.1:3000 npm run e2e
 
-      - name: Sauvegarde, vérification de restauration et supervision
-        run: |
-          set -eu
-          C="docker compose --env-file $ENV_FILE"
-          $C --profile sauvegarde run --rm sauvegarde
-          $C --profile sauvegarde run --rm sauvegarde verifier
-          $C exec -T app cat /sauvegardes/etat.json | tee /dev/stderr | grep -q '"reussie":true'
-          # Supervision réservée aux administrateurs.
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/monitoring/alertes)" = "401"
-
       - name: Journaux structurés, sans adresse e-mail
         run: |
           set -eu
@@ -167,40 +136,35 @@ jobs:
             echo "::error::Adresse e-mail trouvée dans les journaux."; exit 1
           fi
 
-      - name: Redémarrer sans migration implicite
+      - name: Redémarrer sans perte
         run: |
           set -eu
           C="docker compose --env-file $ENV_FILE"
-          avant=$($C exec -T postgres psql -U tjc -d tjc -Atc "select count(*)||'|'||max(finished_at) from _prisma_migrations")
           $C restart app
           $C up -d --wait --wait-timeout 120 app
-          apres=$($C exec -T postgres psql -U tjc -d tjc -Atc "select count(*)||'|'||max(finished_at) from _prisma_migrations")
-          echo "avant=$avant après=$apres"
-          test "$avant" = "$apres"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/races/00000000-0000-4000-8006-000000000001)" = "200"
 
-      - name: Bases indisponibles puis rétablies
+      - name: Convex indisponible puis rétabli
         run: |
           set -eu
           C="docker compose --env-file $ENV_FILE"
           code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$1"; }
-          # PostgreSQL (supervision technique, jusqu'à M5).
-          $C stop postgres
-          test "$(code /api/monitoring/ready)" = "503"
-          $C start postgres
-          $C up -d --wait postgres
-          # Convex (pages publiques et espace privé) : message honnête, puis retour.
+          # Message honnête, sonde de disponibilité en échec, puis retour.
           $C stop convex
+          test "$(code /api/monitoring/live)" = "200"
+          test "$(code /api/monitoring/ready)" = "503"
           test "$(code /races/00000000-0000-4000-8006-000000000001)" = "503"
           test "$(code /courses)" = "503"
           $C start convex
           $C up -d --wait convex
           sleep 3
+          test "$(code /api/monitoring/ready)" = "200"
           test "$(code /races/00000000-0000-4000-8006-000000000001)" = "200"
 
-      - name: Recette et répétition de bascule avec retour arrière (étape 09)
+      - name: Recette et répétition de bascule avec retour arrière
         run: |
           set -eu
-          # Données fictives uniquement ; le script refuse une base avec des comptes réels.
+          # Données fictives uniquement (Convex local de la CI).
           sh scripts/repetition-bascule.sh | tee repetition.md
           cat repetition.md >> "$GITHUB_STEP_SUMMARY"
 
