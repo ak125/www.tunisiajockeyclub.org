@@ -20,7 +20,7 @@ la seule source de données du site : il n'y a plus de PostgreSQL ni de Redis.
 | `convex/chevaux.ts` | Recherche sans accents, fiche, création |
 | `convex/ratings.ts`, `convex/lib/calculRating.ts` | Calcul à l'officialisation (barème France Galop), publication, approbation atomique, historique réservé |
 | `convex/importation.ts` | Import rejouable de l'ancienne base, par lots |
-| `scripts/importer-sauvegarde.mjs` | Lance l'import vers un déploiement et écrit un rapport |
+| `scripts/importer-sauvegarde.mjs` | Import unique des données réelles en production, puis rapprochement (`docs/MISE-EN-LIGNE.md`) |
 
 ## Règles vérifiées par les tests
 
@@ -128,9 +128,7 @@ de lecture mensuel des pages publiques.
 
 ## Ce qui reste
 
-- Import de la sauvegarde réelle : seulement vers un déploiement décidé pour
-  cela, jamais vers le développement partagé,
-  avec `CONVEX_URL=… CONVEX_ADMIN_KEY=… node packages/convex/scripts/importer-sauvegarde.mjs <dossier>`.
-  La clé d'administration et la sauvegarde ne se commitent pas.
-- Outils d'administration sur Convex et bascule de l'espace privé (M2),
-  puis M3 à M6 : PR suivantes.
+- M6 : déploiement de production, import unique des données réelles
+  (le script refuse toute clé qui n'est pas de production), export quotidien
+  chiffré. Procédure et actions du propriétaire : `docs/MISE-EN-LIGNE.md`.
+  La clé et la sauvegarde ne se commitent pas.

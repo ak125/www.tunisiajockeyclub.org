@@ -5,8 +5,8 @@ import { decimalVersEntier, heureCourte, normaliserNom, verifierClassementSansEr
 
 /**
  * Import de l'ancienne base (sauvegarde Supabase du 18/12/2026 ou PostgreSQL)
- * vers le nouveau modèle. Fonctions internes : appelables seulement avec la
- * clé d'administration du déploiement, par scripts/importer-sauvegarde.mjs.
+ * vers le nouveau modèle. Fonctions internes : appelables seulement avec une
+ * clé du déploiement (`npx convex run`), par scripts/importer-sauvegarde.mjs.
  *
  * Chaque lot est rejouable : une ligne déjà importée (même ancienId) est mise
  * à jour, jamais dupliquée. Les lignes inconvertibles sont rejetées avec leur
