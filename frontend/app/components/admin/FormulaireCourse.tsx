@@ -1,5 +1,5 @@
 import { Form } from "react-router";
-import { type CourseDetail, type Referentiels } from "~/shared/admin/saisie-courses";
+import { type Choix, type CourseDetail, enUnites } from "~/shared/admin/saisie-courses";
 import { boutonPrincipal, champ, libelle } from "./saisie";
 
 /** Fiche d'une course (création ou modification). */
@@ -10,7 +10,7 @@ export function FormulaireCourse({
   enCours,
   intent,
 }: {
-  hippodromes: Referentiels["hippodromes"];
+  hippodromes: Choix["hippodromes"];
   course?: CourseDetail;
   /** Arrivée saisie : date, heure, hippodrome et numéro ne changent plus. */
   verrouille?: boolean;
@@ -45,19 +45,27 @@ export function FormulaireCourse({
         <input name="date" type="date" required disabled={verrouille} defaultValue={v(course?.date)} className={champ} />
       </label>
       <label className={libelle}>
-        Heure de départ (heure de Tunis)
-        <input name="heure" type="time" required disabled={verrouille} defaultValue={v(course?.heure)} className={champ} />
+        Heure de départ (heure de Tunis, facultative)
+        <input name="heureDepart" type="time" disabled={verrouille} defaultValue={v(course?.heureDepart)} className={champ} />
       </label>
       <label className={libelle}>
         Distance (m)
-        <input name="distanceMetres" type="number" required min={800} max={8000} step={1} defaultValue={v(course?.distanceMetres)} className={champ} />
+        <input name="distanceM" type="number" required min={800} max={8000} step={1} defaultValue={v(course?.distanceM)} className={champ} />
       </label>
       <label className={libelle}>
         Partants maximum
         <input name="partantsMax" type="number" min={2} max={30} defaultValue={v(course?.partantsMax)} className={champ} />
       </label>
       <label className={libelle}>
-        Type (plat, obstacles…)
+        Piste
+        <select name="piste" defaultValue={v(course?.piste)} className={champ}>
+          <option value="">Non précisée</option>
+          <option value="plat">Plat</option>
+          <option value="obstacle">Obstacle</option>
+        </select>
+      </label>
+      <label className={libelle}>
+        Type (handicap, réclamer…)
         <input name="type" maxLength={40} defaultValue={v(course?.type)} className={champ} />
       </label>
       <label className={libelle}>
@@ -65,12 +73,8 @@ export function FormulaireCourse({
         <input name="categorie" maxLength={40} defaultValue={v(course?.categorie)} className={champ} />
       </label>
       <label className={libelle}>
-        État du terrain
-        <input name="terrain" maxLength={40} defaultValue={v(course?.terrain)} className={champ} />
-      </label>
-      <label className={libelle}>
         Allocation (DT)
-        <input name="allocationDinars" inputMode="decimal" defaultValue={v(course?.allocationDinars)} className={champ} />
+        <input name="allocation" inputMode="decimal" defaultValue={course ? enUnites(course.allocationMillimes) : ""} className={champ} />
       </label>
       <label className={`${libelle} sm:col-span-2`}>
         Conditions

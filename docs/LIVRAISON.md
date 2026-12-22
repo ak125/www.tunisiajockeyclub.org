@@ -53,7 +53,7 @@ travail ; « CI » = CI « Docker » de la PR.
 | Accueil et calendrier | Vérifié en partie | Accueil 200, aucun chiffre inventé, chiffres de l'API (recette, local et CI) | Calendrier, journée sans course et filtres de date non joués. Le texte « plus de 135 ans » de l'accueil n'est pas sourcé |
 | Course | Vérifié | Même course « TEST Prix Un » en HTML et en API, 404 pour une course absente, liste et filtre (recette) | Partants et résultats vérifiés sur 2 courses fictives seulement |
 | Chevaux et entourage | Vérifié | Fiches cheval et jockey 200, sans e-mail (recette) ; profils sans contact (tests PR #11) | Propriétaires : pas de fiche publique |
-| Résultats (non-partant, correction, annulation, ex æquo) | Évolution proposée | Modèle Convex et 21 tests (PR #6) | L'application en service (PostgreSQL) n'a pas ces règles : à valider par le club |
+| Résultats (non-partant, correction, annulation, ex æquo) | Évolution proposée | Modèle et saisie Convex, tests (PR #6, M2) | Saisie de l'espace privé sur Convex depuis M2 ; pages publiques encore en PostgreSQL jusqu'à M3 ; à valider par le club |
 | Ratings | Vérifié en partie | Calcul par un admin 201, refusé à un membre 403 ; lecture refusée sans compte (401) et à un membre (403) (recette) ; 5 calculs simultanés sur 2 chevaux : 1 seul rating courant chacun (local) ; panne entre deux écritures : rien d'écrit (test) | Formule non validée par le club ; conversions internationales indicatives |
 | Administration | Vérifié | Membre refusé en 403 sur l'administration, l'API de suivi et le calcul (recette) ; 28 tests de droits | |
 | Espace membre | Vérifié | Connexion, déconnexion, session révoquée refusée en 401, écriture depuis une origine étrangère refusée (recette) | Expiration de session et deux comptes simultanés non joués |
@@ -86,7 +86,7 @@ compatibilité entre deux versions différentes.
 | Site public | **Prêt sous conditions** | Pages publiques réelles uniquement (PR #15 et #16) ; restent l'hôte, le domaine `.com` et les mentions légales du club |
 | Espace membre et administration | **Prêt sous conditions** | « Mon espace », saisie des courses et des arrivées, chevaux, personnes et hippodromes, gestion des comptes (PR #17 à #20) ; reste la validation des ratings |
 | Ratings | **Bascule refusée** | Formule et règles de résultats non validées par le club |
-| Données Convex | **Développement en service, migration complète engagée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; cible Convex First sans PostgreSQL ni Redis, étapes M1 à M6 (`docs/MODELE-DONNEES.md`) |
+| Données Convex | **Développement en service, migration complète engagée** | Déploiement de développement automatique depuis `main`, données TEST ; transfert répété sans écart (interruption, reprise, rapprochement) ; cible Convex First sans PostgreSQL ni Redis, étapes M1 à M6 (`docs/MODELE-DONNEES.md`) ; M1 et M2 : comptes, sessions, saisie et administration dans Convex, vérifiés en CI contre un Convex local |
 | Production | **Pas de mandat** | Ce dossier s'arrête ici |
 
 Préalables à une bascule du site public :

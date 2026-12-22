@@ -1,45 +1,37 @@
-/** Comptes de connexion (administrateurs) : types et libellés partagés. */
+/** Comptes de connexion (administrateurs) : rôles et libellés partagés, tels que stockés dans Convex. */
 
-export type RoleCompte = "member" | "operator" | "admin";
+export type RoleCompte = "membre" | "operateur" | "administrateur";
 
 export const LIBELLES_ROLE: Record<RoleCompte, string> = {
-  member: "Membre",
-  operator: "Opérateur",
-  admin: "Administrateur",
+  membre: "Membre",
+  operateur: "Opérateur",
+  administrateur: "Administrateur",
 };
 
 export const ROLES_COMPTE = Object.keys(LIBELLES_ROLE) as RoleCompte[];
 
+export const estRoleCompte = (v: string): v is RoleCompte => (ROLES_COMPTE as string[]).includes(v);
+
 export const DESCRIPTIONS_ROLE: Record<RoleCompte, string> = {
-  member: "Consulte Mon espace.",
-  operator: "Saisit les courses, les arrivées et les fiches.",
-  admin: "Tout, y compris les comptes et la supervision.",
+  membre: "Consulte Mon espace.",
+  operateur: "Saisit les courses, les arrivées et les fiches.",
+  administrateur: "Tout, y compris les comptes et la supervision.",
 };
-
-export interface LigneCompte {
-  id: string;
-  email: string;
-  prenom: string | null;
-  nom: string | null;
-  role: RoleCompte;
-  actif: boolean;
-  motDePasseProvisoire: boolean;
-  creeLe: string;
-}
-
-export interface FicheCompte extends LigneCompte {
-  historique: { action: string; details: unknown; le: string; par: string | null }[];
-}
 
 export const LIBELLES_ACTION: Record<string, string> = {
   creation: "Compte créé",
+  identite: "Nom modifié",
   role: "Rôle modifié",
   activation: "Compte réactivé",
   desactivation: "Compte désactivé",
-  identite: "Nom modifié",
   reinitialisation: "Mot de passe réinitialisé",
-  mot_de_passe_change: "Mot de passe changé par la personne",
+  changement_mot_de_passe: "Mot de passe changé par la personne",
 };
 
-export const nomCompte = (c: Pick<LigneCompte, "prenom" | "nom" | "email">) =>
-  [c.prenom, c.nom].filter(Boolean).join(" ") || c.email;
+/** Détail du journal « role » : « membre → operateur », en libellés. */
+export function detailRole(detail: string | null): string {
+  const [avant, apres] = (detail ?? "").split(" → ");
+  return avant && apres && estRoleCompte(avant) && estRoleCompte(apres)
+    ? ` : ${LIBELLES_ROLE[avant]} → ${LIBELLES_ROLE[apres]}`
+    : "";
+}

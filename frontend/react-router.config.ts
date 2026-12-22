@@ -5,4 +5,6 @@ import  { type Config } from "@react-router/dev/config";
 export default {
   ssr: true,
   serverModuleFormat: "esm",
+  // Middleware (session Convex par requête, cookies recopiés sur la réponse).
+  future: { v8_middleware: true },
 } satisfies Config;

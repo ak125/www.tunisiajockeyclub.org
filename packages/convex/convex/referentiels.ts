@@ -67,18 +67,21 @@ export const liste = query({
 });
 
 export const cheval = query({
-  args: { id: v.id("chevaux") },
-  handler: async (ctx, { id }) => {
+  // Chaîne libre (adresse de la page) : un identifiant mal formé donne null, comme une fiche inconnue.
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
     await exigerRole(ctx, [...SAISIE]);
-    return await ctx.db.get(id);
+    const id = ctx.db.normalizeId("chevaux", args.id);
+    return id === null ? null : await ctx.db.get(id);
   },
 });
 
 export const licencie = query({
-  args: { id: v.id("licences") },
-  handler: async (ctx, { id }) => {
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
     await exigerRole(ctx, [...SAISIE]);
-    const licence = await ctx.db.get(id);
+    const id = ctx.db.normalizeId("licences", args.id);
+    const licence = id === null ? null : await ctx.db.get(id);
     if (licence === null) return null;
     const personne = await ctx.db.get(licence.personneId);
     const autres = await ctx.db
@@ -94,10 +97,12 @@ export const licencie = query({
 });
 
 export const hippodrome = query({
-  args: { id: v.id("hippodromes") },
-  handler: async (ctx, { id }) => {
+  // Chaîne libre (adresse de la page) : un identifiant mal formé donne null, comme une fiche inconnue.
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
     await exigerRole(ctx, [...SAISIE]);
-    return await ctx.db.get(id);
+    const id = ctx.db.normalizeId("hippodromes", args.id);
+    return id === null ? null : await ctx.db.get(id);
   },
 });
 

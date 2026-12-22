@@ -27,6 +27,8 @@ import { role } from "./schema";
 
 export const LONGUEUR_MIN_MOT_DE_PASSE = 12;
 const LONGUEUR_PROVISOIRE = 16;
+/** prenom.nom, 3 à 64 caractères : minuscules sans accent, chiffres, point, tiret, tiret bas. */
+export const FORMAT_IDENTIFIANT = /^[a-z0-9](?:[a-z0-9._-]{1,62})[a-z0-9]$/;
 // Sans caractères ambigus (0/O, 1/l/I), pour un mot de passe lu à voix haute.
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
@@ -114,6 +116,28 @@ export const liste = query({
   },
 });
 
+/** Un compte (administrateurs) ; estMoi : c'est le compte de l'administrateur connecté. */
+export const fiche = query({
+  // Chaîne libre (adresse de la page) : un identifiant mal formé donne null, comme un compte inconnu.
+  args: { profilId: v.string() },
+  handler: async (ctx, args) => {
+    const moi = await exigerRole(ctx, ["administrateur"]);
+    const profilId = ctx.db.normalizeId("profils", args.profilId);
+    const p = profilId === null ? null : await ctx.db.get(profilId);
+    if (p === null) return null;
+    return {
+      profilId: p._id,
+      nomAffiche: p.nomAffiche,
+      identifiant: await ctx.runQuery(components.authUsername.public.getUsername, { userId: p.userId }),
+      role: p.role,
+      actif: p.actif,
+      motDePasseProvisoire: p.motDePasseProvisoire,
+      derniereConnexion: p.derniereConnexion ?? null,
+      estMoi: p._id === moi._id,
+    };
+  },
+});
+
 /** Historique d'un compte (administrateurs), le plus récent d'abord. */
 export const journal = query({
   args: { profilId: v.id("profils") },
@@ -186,11 +210,15 @@ export const creerInterne = internalMutation({
     motDePasse: v.string(),
     auteurProfilId: v.optional(v.id("profils")),
     premier: v.optional(v.boolean()),
+    /** Comptes fictifs de recette seulement (demo:comptesRecette) : mot de passe définitif. */
+    definitif: v.optional(v.boolean()),
   },
-  handler: async (ctx, { identifiant, nomAffiche, role, motDePasse, auteurProfilId, premier }) => {
+  handler: async (ctx, { identifiant, nomAffiche, role, motDePasse, auteurProfilId, premier, definitif }) => {
     const nom = nomAffiche.trim();
     const id = identifiant.trim().toLowerCase();
     if (nom === "") throw new ConvexError({ code: "NOM_MANQUANT" });
+    // Convex Auth n'écarte que les identifiants malformés : la règle du site est plus stricte.
+    if (!FORMAT_IDENTIFIANT.test(id)) throw new ConvexError({ code: "IDENTIFIANT_INVALIDE" });
     if (premier && (await administrateursActifs(ctx)).length > 0) {
       throw new ConvexError({ code: "ADMINISTRATEUR_EXISTANT" });
     }
@@ -216,7 +244,7 @@ export const creerInterne = internalMutation({
       nomAffiche: nom,
       role,
       actif: true,
-      motDePasseProvisoire: true,
+      motDePasseProvisoire: definitif !== true,
     });
     const auteur = auteurProfilId ? await ctx.db.get(auteurProfilId) : null;
     await journaliser(ctx, profilId, "creation", auteur, role);
@@ -255,6 +283,44 @@ export const changerActivation = mutation({
     await ctx.db.patch(profilId, { actif });
     if (!actif) await fermerSessions(ctx, cible.userId);
     await journaliser(ctx, profilId, actif ? "activation" : "desactivation", auteur);
+    return null;
+  },
+});
+
+/**
+ * Fiche d'un compte en une transaction : nom affiché, puis rôle et activation
+ * (absents pour son propre compte). Mêmes garde-fous que changerRole et
+ * changerActivation ; rien n'est écrit si l'un d'eux refuse.
+ */
+export const modifier = mutation({
+  args: { profilId: v.id("profils"), nomAffiche: v.string(), role: v.optional(role), actif: v.optional(v.boolean()) },
+  handler: async (ctx, { profilId, nomAffiche, role: nouveauRole, actif }) => {
+    const auteur = await exigerRole(ctx, ["administrateur"]);
+    const cible = await profilCible(ctx, profilId);
+    const nom = nomAffiche.trim();
+    if (nom === "") throw new ConvexError({ code: "NOM_MANQUANT" });
+    if (nom.length > 120) throw new ConvexError({ code: "TROP_LONG", champ: "nom" });
+    const changeRole = nouveauRole !== undefined && nouveauRole !== cible.role;
+    const changeActif = actif !== undefined && actif !== cible.actif;
+    if ((changeRole || changeActif) && cible._id === auteur._id) throw new ConvexError({ code: "PROPRE_COMPTE" });
+    const perdAdmin = cible.role === "administrateur" && cible.actif && (changeRole || (changeActif && !actif));
+    if (perdAdmin && (await administrateursActifs(ctx)).length < 2) {
+      throw new ConvexError({ code: "DERNIER_ADMINISTRATEUR" });
+    }
+    if (nom !== cible.nomAffiche) {
+      await ctx.db.patch(profilId, { nomAffiche: nom });
+      await ctx.db.patch(cible.userId, { nomAffiche: nom });
+      await journaliser(ctx, profilId, "identite", auteur, `${cible.nomAffiche} → ${nom}`);
+    }
+    if (changeRole) {
+      await ctx.db.patch(profilId, { role: nouveauRole });
+      await journaliser(ctx, profilId, "role", auteur, `${cible.role} → ${nouveauRole}`);
+    }
+    if (changeActif) {
+      await ctx.db.patch(profilId, { actif });
+      if (!actif) await fermerSessions(ctx, cible.userId);
+      await journaliser(ctx, profilId, actif ? "activation" : "desactivation", auteur);
+    }
     return null;
   },
 });

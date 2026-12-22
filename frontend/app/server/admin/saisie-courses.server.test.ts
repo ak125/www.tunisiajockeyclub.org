@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import  { type Partant } from "~/shared/admin/saisie-courses";
 import { lireFormulaireArrivee, lireFormulaireCourse, lireFormulairePartants } from "./saisie-courses.server";
 
 const formulaire = (champs: [string, string][]) => {
@@ -7,65 +8,104 @@ const formulaire = (champs: [string, string][]) => {
   return f;
 };
 
+const partant = (id: string, statut: Partant["statut"], dossard: number): Partant =>
+  ({
+    partantId: id,
+    chevalId: `c-${id}`,
+    cheval: `TEST ${id}`,
+    jockeyId: null,
+    jockey: null,
+    dossard,
+    corde: null,
+    poidsG: null,
+    statut,
+    placeArrivee: null,
+    exAequo: false,
+    tempsMs: null,
+    ecartTexte: null,
+    motif: statut === "non_partant" ? "Boiterie" : null,
+  }) as unknown as Partant;
+
 describe("lecture des formulaires de saisie", () => {
-  it("fiche : nombres convertis, virgule acceptée, saisie illisible transmise pour être refusée", () => {
-    const corps = lireFormulaireCourse(
+  it("fiche : décimales converties en millimes sans arrondi, champs vides omis", () => {
+    const r = lireFormulaireCourse(
       formulaire([
+        ["hippodromeId", "h1"],
+        ["date", "2026-12-20"],
         ["nom", " Prix de Tunis "],
         ["numero", "3"],
-        ["allocationDinars", "1500,5"],
-        ["distanceMetres", "deux mille"],
+        ["distanceM", "1600"],
+        ["allocation", "1 500,5"],
+        ["piste", "plat"],
         ["partantsMax", ""],
       ]),
     );
-    expect(corps).toEqual({ nom: "Prix de Tunis", numero: 3, allocationDinars: 1500.5, distanceMetres: "deux mille", partantsMax: null });
+    expect(r).toEqual({
+      ok: true,
+      valeurs: expect.objectContaining({ nom: "Prix de Tunis", numero: 3, distanceM: 1600, allocationMillimes: 1_500_500, piste: "plat" }),
+    });
+    expect(r.ok && r.valeurs.partantsMax).toBeUndefined();
   });
 
-  it("fiche : un champ désactivé (absent) n'est pas envoyé", () => {
-    expect(Object.keys(lireFormulaireCourse(formulaire([["nom", "Prix"]])))).toEqual(["nom"]);
+  it("fiche : saisie illisible refusée avec le libellé du champ", () => {
+    const r = lireFormulaireCourse(
+      formulaire([["hippodromeId", "h1"], ["date", "2026-12-20"], ["numero", "1"], ["distanceM", "deux mille"], ["allocation", "1,2345"]]),
+    );
+    expect(r).toEqual({ ok: false, erreurs: ["Distance : nombre entier attendu.", "Allocation : nombre attendu (trois décimales au plus)."] });
   });
 
-  it("partants : lignes sans cheval ignorées, ordre conservé", () => {
-    const { partants } = lireFormulairePartants(
+  it("partants : lignes sans cheval ignorées, poids en grammes", () => {
+    const r = lireFormulairePartants(
       formulaire([
-        ["partants.0.chevalId", "h1"],
-        ["partants.0.numero", "1"],
-        ["partants.0.jockeyId", ""],
+        ["partants.0.chevalId", "c1"],
+        ["partants.0.dossard", "1"],
+        ["partants.0.poids", "56,5"],
         ["partants.1.chevalId", ""],
-        ["partants.1.numero", "2"],
-        ["partants.2.chevalId", "h3"],
-        ["partants.2.numero", "3"],
+        ["partants.2.chevalId", "c3"],
+        ["partants.2.dossard", "3"],
+        ["partants.2.jockeyId", "j3"],
         ["partants.2.nonPartant", "on"],
-        ["partants.2.motifNonPartant", "Boiterie"],
+        ["partants.2.motif", "Boiterie"],
       ]),
     );
-    expect(partants).toEqual([
-      { chevalId: "h1", jockeyId: null, numero: 1, corde: null, poidsKg: null, nonPartant: false, motifNonPartant: "" },
-      { chevalId: "h3", jockeyId: null, numero: 3, corde: null, poidsKg: null, nonPartant: true, motifNonPartant: "Boiterie" },
-    ]);
+    expect(r).toEqual({
+      ok: true,
+      valeurs: {
+        partants: [
+          { chevalId: "c1", jockeyId: undefined, dossard: 1, corde: undefined, poidsG: 56_500, nonPartant: false, motif: undefined },
+          { chevalId: "c3", jockeyId: "j3", dossard: 3, corde: undefined, poidsG: undefined, nonPartant: true, motif: "Boiterie" },
+        ],
+      },
+    });
   });
 
-  it("arrivée : seuls les chevaux avec une place sont envoyés, avec le motif", () => {
-    const corps = lireFormulaireArrivee(
+  it("arrivée : une ligne par partant, non-partants repris, temps en millisecondes", () => {
+    const r = lireFormulaireArrivee(
       formulaire([
-        ["arrivee.chevalId", "h1"],
-        ["arrivee.h1.place", "1"],
-        ["arrivee.h1.tempsSecondes", "95,4"],
-        ["arrivee.chevalId", "h2"],
-        ["arrivee.h2.place", ""],
-        ["arrivee.chevalId", "h3"],
-        ["arrivee.h3.place", "1"],
-        ["arrivee.h3.disqualifie", "on"],
-        ["arrivee.h3.motifDisqualification", "Gêne"],
+        ["arrivee.p1.issue", "couru"],
+        ["arrivee.p1.place", "1"],
+        ["arrivee.p1.temps", "95,4"],
+        ["arrivee.p2.issue", "non_classe"],
+        ["arrivee.p2.motif", "Tombé"],
         ["motif", "Erreur de saisie"],
       ]),
+      [partant("p1", "declare", 1), partant("p2", "declare", 2), partant("p3", "non_partant", 3)],
     );
-    expect(corps).toEqual({
-      arrivee: [
-        { chevalId: "h1", place: 1, disqualifie: false, motifDisqualification: "", tempsSecondes: 95.4, longueurs: null },
-        { chevalId: "h3", place: 1, disqualifie: true, motifDisqualification: "Gêne", tempsSecondes: null, longueurs: null },
-      ],
-      motif: "Erreur de saisie",
+    expect(r).toEqual({
+      ok: true,
+      valeurs: {
+        lignes: [
+          { partantId: "p1", statut: "couru", placeArrivee: 1, tempsMs: 95_400, ecartTexte: undefined, motif: undefined },
+          { partantId: "p2", statut: "non_classe", placeArrivee: undefined, tempsMs: undefined, ecartTexte: undefined, motif: "Tombé" },
+          { partantId: "p3", statut: "non_partant", motif: "Boiterie" },
+        ],
+        motif: "Erreur de saisie",
+      },
     });
+  });
+
+  it("arrivée : une issue inconnue est refusée", () => {
+    const r = lireFormulaireArrivee(formulaire([["arrivee.p1.issue", "gagne"]]), [partant("p1", "declare", 1)]);
+    expect(r).toEqual({ ok: false, erreurs: ["N° 1 TEST p1 : choisissez une issue."] });
   });
 });

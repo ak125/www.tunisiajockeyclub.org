@@ -33,7 +33,7 @@ export function FormulaireReferentiel({ champs, fiche, references, enCours }: Pr
                   id={id}
                   name={c.nom}
                   type="checkbox"
-                  defaultChecked={fiche ? fiche[c.nom] === true : true}
+                  defaultChecked={fiche ? fiche[c.nom] === true : c.parDefaut === true}
                   className="h-4 w-4 rounded border-gray-300"
                 />
                 {c.libelle}
@@ -70,7 +70,7 @@ export function FormulaireReferentiel({ champs, fiche, references, enCours }: Pr
                   id={id}
                   name={c.nom}
                   type={c.type === "date" ? "date" : "text"}
-                  inputMode={c.type === "nombre" ? "decimal" : undefined}
+                  inputMode={c.type === "entier" ? "numeric" : undefined}
                   maxLength={c.type === "texte" ? c.max : undefined}
                   required={requis}
                   defaultValue={valeur(fiche, c.nom)}

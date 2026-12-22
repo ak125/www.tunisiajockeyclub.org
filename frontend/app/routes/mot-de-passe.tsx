@@ -1,3 +1,4 @@
+import { api } from "@fafa/convex/convex/_generated/api";
 import {
   type ActionFunctionArgs,
   Form,
@@ -9,12 +10,12 @@ import {
   useNavigation,
 } from "react-router";
 import { boutonPrincipal, champ, FilArianeAdmin, libelle, ListeErreurs } from "~/components/admin/saisie";
-import { changerMotDePasse, requireAuth } from "~/utils/auth.server";
+import { clientConvex, codeErreur, requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Changer mon mot de passe | Tunisia Jockey Club" }];
 
-export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireAuth(request);
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  const user = await requireAuth({ request, context });
   return { provisoire: user.doitChangerMotDePasse };
 }
 
@@ -23,16 +24,32 @@ const texte = (f: FormData, cle: string) => {
   return typeof v === "string" ? v : "";
 };
 
-export async function action({ request }: ActionFunctionArgs) {
-  await requireAuth(request);
+const MESSAGES: Record<string, string> = {
+  TROP_COURT: "Le nouveau mot de passe doit faire 12 caractères au moins.",
+  TROP_LONG: "Le nouveau mot de passe doit faire 100 caractères au plus.",
+  ESPACES_AUTOUR: "Le nouveau mot de passe ne doit pas commencer ni finir par une espace.",
+  IDENTIQUE: "Le nouveau mot de passe doit être différent de l'actuel.",
+  MOT_DE_PASSE_ACTUEL_INCORRECT: "Le mot de passe actuel est incorrect.",
+  TROP_DE_TENTATIVES: "Trop de tentatives. Réessayez dans quelques minutes.",
+};
+
+export async function action({ request, context }: ActionFunctionArgs) {
+  await requireAuth({ request, context });
   const f = await request.formData();
   const nouveau = texte(f, "nouveau");
   if (nouveau !== texte(f, "confirmation")) {
     return { erreurs: ["La confirmation ne correspond pas au nouveau mot de passe."] };
   }
-  const issue = await changerMotDePasse(request, texte(f, "actuel"), nouveau);
-  if (!issue.ok) return { erreurs: issue.erreurs };
-  return redirect("/dashboard?fait=mot-de-passe", { headers: issue.headers });
+  try {
+    const client = await clientConvex({ context });
+    const r = await client.mutation(api.comptes.changerMotDePasse, { actuel: texte(f, "actuel"), nouveau });
+    if (!r.ok) return { erreurs: [MESSAGES[r.erreur] ?? "Mot de passe refusé."] };
+  } catch (e) {
+    console.error("Changement de mot de passe impossible :", codeErreur(e) ?? e);
+    return { erreurs: ["Service momentanément indisponible. Réessayez plus tard."] };
+  }
+  // La session courante reste ouverte ; les autres sont fermées par Convex.
+  return redirect("/dashboard?fait=mot-de-passe");
 }
 
 export default function MotDePasse() {
@@ -68,7 +85,7 @@ export default function MotDePasse() {
             type="password"
             autoComplete="new-password"
             minLength={12}
-            maxLength={128}
+            maxLength={100}
             required
             aria-describedby="nouveau-aide"
             className={champ}
@@ -87,7 +104,7 @@ export default function MotDePasse() {
             type="password"
             autoComplete="new-password"
             minLength={12}
-            maxLength={128}
+            maxLength={100}
             required
             className={champ}
           />

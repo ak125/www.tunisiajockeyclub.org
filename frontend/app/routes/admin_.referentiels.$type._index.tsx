@@ -1,18 +1,19 @@
 import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData } from "react-router";
 import { boutonPrincipal, FilArianeAdmin } from "~/components/admin/saisie";
-import { lireApiPrivee } from "~/server/espace/api.server";
-import { estType, LIBELLES, type LigneReferentiel } from "~/shared/admin/referentiels";
+import { listeFiches } from "~/server/admin/referentiels.server";
+import { lire } from "~/server/convex/appel.server";
+import { estType, LIBELLES } from "~/shared/admin/referentiels";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => [
   { title: `${data ? LIBELLES[data.type].pluriel : "Fiches"} | Tunisia Jockey Club` },
 ];
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
+export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
   const type = params.type;
   if (!estType(type)) throw new Response("Type de fiche inconnu", { status: 404 });
-  return { type, lignes: await lireApiPrivee<LigneReferentiel[]>(request, `/api/admin/referentiels/${type}`) };
+  return { type, lignes: await lire({ request, context }, (c) => listeFiches(c, type)) };
 }
 
 export default function ListeReferentiel() {
@@ -43,7 +44,7 @@ export default function ListeReferentiel() {
                   <span className="font-medium text-gray-900">{f.libelle}</span>
                   {f.detail ? <span className="block text-sm text-gray-600">{f.detail}</span> : null}
                 </span>
-                {f.actif === false ? <span className="text-sm text-gray-600">Inactif</span> : null}
+                {f.actif ? null : <span className="text-sm text-gray-600">Inactif</span>}
               </Link>
             </li>
           ))}

@@ -3,7 +3,8 @@ import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { connecter, destinationSure, getUserFromSession, PAGE_MOT_DE_PASSE } from '~/utils/auth.server';
+import { sessionDe } from '~/server/convex/session.server';
+import { connecter, destinationSure, getOptionalUser, PAGE_MOT_DE_PASSE } from '~/utils/auth.server';
 
 export const meta: MetaFunction = () => {
   return [
@@ -12,43 +13,44 @@ export const meta: MetaFunction = () => {
   ];
 };
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
   // Déjà connecté : pas besoin du formulaire.
-  if (await getUserFromSession(request)) {
+  if (await getOptionalUser({ context })) {
     throw redirect(destinationSure(new URL(request.url).searchParams.get('redirectTo')));
   }
   return null;
 }
 
 const MESSAGES = {
-  identifiants: 'Email ou mot de passe invalide',
+  identifiants: 'Identifiant ou mot de passe invalide',
   trop_de_tentatives: 'Trop de tentatives. Réessayez dans quelques minutes.',
+  compte_desactive: 'Ce compte est désactivé.',
   indisponible: 'Service de connexion indisponible. Réessayez plus tard.',
 } as const;
 
-export async function action({ request }: ActionFunctionArgs) {
+const STATUTS = { identifiants: 401, trop_de_tentatives: 429, compte_desactive: 403, indisponible: 503 } as const;
+
+export async function action({ request, context }: ActionFunctionArgs) {
   const formData = await request.formData();
-  const email = formData.get('email');
+  const identifiant = formData.get('identifiant');
   const password = formData.get('password');
 
-  if (typeof email !== 'string' || email.trim().length === 0) {
-    return data({ errors: { email: 'Email requis', password: null } }, { status: 400 });
+  if (typeof identifiant !== 'string' || identifiant.trim().length === 0) {
+    return data({ errors: { identifiant: 'Identifiant requis', password: null } }, { status: 400 });
   }
   if (typeof password !== 'string' || password.length === 0) {
-    return data({ errors: { email: null, password: 'Mot de passe requis' } }, { status: 400 });
+    return data({ errors: { identifiant: null, password: 'Mot de passe requis' } }, { status: 400 });
   }
 
-  const issue = await connecter(request, email, password);
+  // Les cookies de session sont recopiés sur la réponse par le middleware racine.
+  const issue = await connecter(sessionDe(context), identifiant, password);
   if (!issue.ok) {
-    const statut = issue.raison === 'identifiants' ? 401 : issue.raison === 'trop_de_tentatives' ? 429 : 503;
-    return data({ errors: { email: null, password: MESSAGES[issue.raison] } }, { status: statut });
+    return data({ errors: { identifiant: null, password: MESSAGES[issue.raison] } }, { status: STATUTS[issue.raison] });
   }
-  if (issue.user.doitChangerMotDePasse) return redirect(PAGE_MOT_DE_PASSE, { headers: issue.headers });
-  const destination = destinationSure(
-    new URL(request.url).searchParams.get('redirectTo'),
-    issue.user.role === 'admin' ? '/admin' : '/dashboard',
+  if (issue.user.doitChangerMotDePasse) return redirect(PAGE_MOT_DE_PASSE);
+  return redirect(
+    destinationSure(new URL(request.url).searchParams.get('redirectTo'), issue.user.role === 'admin' ? '/admin' : '/dashboard'),
   );
-  return redirect(destination, { headers: issue.headers });
 }
 
 export default function Login() {
@@ -70,17 +72,19 @@ export default function Login() {
         <CardContent>
           <Form method="post" className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="identifiant">Identifiant</Label>
               <Input
-                id="email"
-                name="email"
-                type="email"
+                id="identifiant"
+                name="identifiant"
+                type="text"
                 required
-                placeholder="votre@email.com"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 className="w-full"
               />
-              {actionData?.errors?.email && (
-                <div className="text-red-500 text-sm">{actionData.errors.email}</div>
+              {actionData?.errors?.identifiant && (
+                <div className="text-red-500 text-sm">{actionData.errors.identifiant}</div>
               )}
             </div>
             
@@ -91,7 +95,7 @@ export default function Login() {
                 name="password"
                 type="password"
                 required
-                placeholder="Votre mot de passe"
+                autoComplete="current-password"
                 className="w-full"
               />
               {actionData?.errors?.password && (

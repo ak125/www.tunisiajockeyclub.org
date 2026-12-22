@@ -1,3 +1,4 @@
+import { api } from "@fafa/convex/convex/_generated/api";
 import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -11,28 +12,24 @@ import {
 import { FormulaireCourse } from "~/components/admin/FormulaireCourse";
 import { FilAriane, ListeErreurs } from "~/components/admin/saisie";
 import { lireFormulaireCourse } from "~/server/admin/saisie-courses.server";
-import { ecrireApiPrivee, lireApiPrivee } from "~/server/espace/api.server";
-import { type Referentiels } from "~/shared/admin/saisie-courses";
+import { ecrire, lire } from "~/server/convex/appel.server";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Nouvelle course | Tunisia Jockey Club" }];
 
-export async function loader({ request }: LoaderFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
-  const { hippodromes } = await lireApiPrivee<Referentiels>(request, "/api/admin/courses/referentiels");
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
+  const { hippodromes } = await lire({ request, context }, (c) => c.query(api.saisie.choix, {}));
   return { hippodromes };
 }
 
-export async function action({ request }: ActionFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
-  const resultat = await ecrireApiPrivee<{ id: string }>(
-    request,
-    "POST",
-    "/api/admin/courses",
-    lireFormulaireCourse(await request.formData()),
-  );
-  if (!resultat.ok) return { erreurs: resultat.erreurs };
-  return redirect(`/admin/courses/${resultat.donnees.id}?fait=creee`);
+export async function action({ request, context }: ActionFunctionArgs) {
+  await requireAuth({ request, context }, ["operator", "admin"]);
+  const lu = lireFormulaireCourse(await request.formData());
+  if (!lu.ok) return { erreurs: lu.erreurs };
+  const r = await ecrire({ request, context }, (c) => c.mutation(api.saisie.creerCourse, lu.valeurs));
+  if (!r.ok) return { erreurs: r.erreurs };
+  return redirect(`/admin/courses/${r.donnees}?fait=creee`);
 }
 
 export default function NouvelleCourse() {

@@ -1,4 +1,6 @@
-import { internalMutation } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { components, internal } from "./_generated/api";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { normaliserNom } from "./lib/formats";
 
 /**
@@ -58,5 +60,46 @@ export const remplir = internalMutation({
       await ctx.db.insert("partants", { courseId: programmee, chevalId, jockeyId: jockeys[i], dossard: i + 1, statut: "declare" });
     }
     return { cree: true, courseIds: [officielle, programmee] };
+  },
+});
+
+/** Identifiants des comptes déjà en base (pour la garde de comptesRecette). */
+export const identifiants = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const profils = await ctx.db.query("profils").take(1000);
+    return await Promise.all(
+      profils.map((p) => ctx.runQuery(components.authUsername.public.getUsername, { userId: p.userId })),
+    );
+  },
+});
+
+const ROLES_RECETTE = ["membre", "operateur", "administrateur"] as const;
+
+/**
+ * Comptes fictifs de recette (test-membre, test-operateur,
+ * test-administrateur), avec un mot de passe définitif donné. Pour une base
+ * de test jetable seulement : refuse dès qu'un autre compte existe.
+ * Lancement : `npx convex run demo:comptesRecette '{"motDePasse":"…"}'`.
+ */
+export const comptesRecette = internalAction({
+  args: { motDePasse: v.string() },
+  handler: async (ctx, { motDePasse }) => {
+    const existants = await ctx.runQuery(internal.demo.identifiants, {});
+    if (existants.some((id) => id === null || !id.startsWith("test-"))) {
+      throw new ConvexError({ code: "BASE_NON_FICTIVE" });
+    }
+    for (const role of ROLES_RECETTE) {
+      const identifiant = `test-${role}`;
+      if (existants.includes(identifiant)) continue;
+      await ctx.runMutation(internal.comptes.creerInterne, {
+        identifiant,
+        nomAffiche: `TEST ${role}`,
+        role,
+        motDePasse,
+        definitif: true,
+      });
+    }
+    return null;
   },
 });

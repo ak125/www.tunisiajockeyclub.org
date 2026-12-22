@@ -1,3 +1,5 @@
+import { api } from "@fafa/convex/convex/_generated/api";
+import  { type Id } from "@fafa/convex/convex/_generated/dataModel";
 import {
   type ActionFunctionArgs,
   Form,
@@ -10,7 +12,7 @@ import {
   useNavigation,
 } from "react-router";
 import { FormulaireCourse } from "~/components/admin/FormulaireCourse";
-import { boutonSecondaire, Confirmation, FilAriane, ListeErreurs } from "~/components/admin/saisie";
+import { boutonPrincipal, boutonSecondaire, Confirmation, FilAriane, ListeErreurs } from "~/components/admin/saisie";
 import { SaisieArrivee } from "~/components/admin/SaisieArrivee";
 import { SaisiePartants } from "~/components/admin/SaisiePartants";
 import {
@@ -18,62 +20,94 @@ import {
   lireFormulaireCourse,
   lireFormulairePartants,
 } from "~/server/admin/saisie-courses.server";
-import { ecrireApiPrivee, lireApiPrivee } from "~/server/espace/api.server";
-import { type CourseDetail, LIBELLES_STATUT, type Referentiels } from "~/shared/admin/saisie-courses";
+import { ecrire, lire } from "~/server/convex/appel.server";
+import { type CourseDetail, LIBELLES_DECISION, LIBELLES_STATUT } from "~/shared/admin/saisie-courses";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => [
   { title: `${data?.course.nom ?? "Course"} | Saisie des courses | Tunisia Jockey Club` },
 ];
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
-  const id = encodeURIComponent(params.id ?? "");
-  const [course, referentiels] = await Promise.all([
-    lireApiPrivee<CourseDetail>(request, `/api/admin/courses/${id}`),
-    lireApiPrivee<Referentiels>(request, "/api/admin/courses/referentiels"),
-  ]);
-  const fait = new URL(request.url).searchParams.get("fait");
-  return { course, referentiels, confirmation: fait ? (CONFIRMATIONS[fait] ?? null) : null };
+/** Départ passé (heure de Tunis, UTC+1 toute l'année) ; sans heure, la journée entière. */
+function estCourue(c: Pick<CourseDetail, "date" | "heureDepart">, maintenant = Date.now()) {
+  if (!c.date) return false;
+  return Date.parse(`${c.date}T${c.heureDepart ?? "23:59"}:00+01:00`) <= maintenant;
 }
 
 const CONFIRMATIONS: Record<string, string> = {
   creee: "Course créée. Inscrivez maintenant ses partants.",
   fiche: "Fiche de la course enregistrée.",
   partants: "Partants enregistrés.",
-  arrivee: "Arrivée enregistrée : la course apparaît maintenant comme courue.",
+  arrivee: "Arrivée enregistrée. Vérifiez-la, puis officialisez le résultat.",
+  officielle: "Résultat officialisé : seul un administrateur peut encore le corriger.",
   correction: "Correction enregistrée et ajoutée à l'historique.",
   annulee: "Course annulée.",
   retablie: "Course rétablie.",
 };
 
-export async function action({ request, params }: ActionFunctionArgs) {
-  await requireAuth(request, ["operator", "admin"]);
-  const id = encodeURIComponent(params.id ?? "");
+export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  const user = await requireAuth({ request, context }, ["operator", "admin"]);
+  const { course, choix } = await lire({ request, context }, async (c) => {
+    const [course, choix] = await Promise.all([
+      c.query(api.saisie.course, { courseId: params.id ?? "" }),
+      c.query(api.saisie.choix, {}),
+    ]);
+    return { course, choix };
+  });
+  if (course === null) throw new Response("Course introuvable", { status: 404 });
+  const fait = new URL(request.url).searchParams.get("fait");
+  return {
+    course,
+    choix,
+    courue: estCourue(course),
+    peutCorriger: user.role === "admin",
+    confirmation: fait ? (CONFIRMATIONS[fait] ?? null) : null,
+  };
+}
+
+export async function action({ request, context, params }: ActionFunctionArgs) {
+  const args = { request, context };
+  await requireAuth(args, ["operator", "admin"]);
+  const courseId = (params.id ?? "") as Id<"courses">;
+  const page = `/admin/courses/${encodeURIComponent(courseId)}`;
   const f = await request.formData();
-  const intent = f.get("intent");
-  const base = `/api/admin/courses/${id}`;
+  const intent = typeof f.get("intent") === "string" ? (f.get("intent") as string) : null;
 
   if (intent === "fiche") {
-    const r = await ecrireApiPrivee(request, "PATCH", base, lireFormulaireCourse(f));
-    return r.ok ? redirect(`/admin/courses/${id}?fait=fiche#fiche`) : { intent, erreurs: r.erreurs };
+    const lu = lireFormulaireCourse(f);
+    if (!lu.ok) return { intent, erreurs: lu.erreurs };
+    const r = await ecrire(args, (c) => c.mutation(api.saisie.modifierCourse, { courseId, ...lu.valeurs }));
+    return r.ok ? redirect(`${page}?fait=fiche#fiche`) : { intent, erreurs: r.erreurs };
   }
   if (intent === "annuler" || intent === "retablir") {
-    const statut = intent === "annuler" ? "cancelled" : "scheduled";
-    const r = await ecrireApiPrivee(request, "PATCH", base, { statut });
-    return r.ok
-      ? redirect(`/admin/courses/${id}?fait=${intent === "annuler" ? "annulee" : "retablie"}`)
-      : { intent, erreurs: r.erreurs };
+    const r = await ecrire(args, (c) =>
+      c.mutation(intent === "annuler" ? api.saisie.annulerCourse : api.saisie.retablirCourse, { courseId }),
+    );
+    return r.ok ? redirect(`${page}?fait=${intent === "annuler" ? "annulee" : "retablie"}`) : { intent, erreurs: r.erreurs };
   }
   if (intent === "partants") {
-    const r = await ecrireApiPrivee(request, "PUT", `${base}/partants`, lireFormulairePartants(f));
-    return r.ok ? redirect(`/admin/courses/${id}?fait=partants#partants`) : { intent, erreurs: r.erreurs };
+    const lu = lireFormulairePartants(f);
+    if (!lu.ok) return { intent, erreurs: lu.erreurs };
+    const r = await ecrire(args, (c) => c.mutation(api.saisie.enregistrerPartants, { courseId, ...lu.valeurs }));
+    return r.ok ? redirect(`${page}?fait=partants#partants`) : { intent, erreurs: r.erreurs };
   }
-  if (intent === "arrivee") {
-    const r = await ecrireApiPrivee<{ correction: boolean }>(request, "PUT", `${base}/arrivee`, lireFormulaireArrivee(f));
-    return r.ok
-      ? redirect(`/admin/courses/${id}?fait=${r.donnees.correction ? "correction" : "arrivee"}#arrivee`)
-      : { intent, erreurs: r.erreurs };
+  if (intent === "arrivee" || intent === "correction") {
+    // Les lignes suivent les partants enregistrés, relus au moment de l'envoi.
+    const course = await lire(args, (c) => c.query(api.saisie.course, { courseId }));
+    if (course === null) throw new Response("Course introuvable", { status: 404 });
+    const lu = lireFormulaireArrivee(f, course.partants);
+    if (!lu.ok) return { intent, erreurs: lu.erreurs };
+    const { lignes, motif } = lu.valeurs;
+    const r = await ecrire(args, (c) =>
+      intent === "arrivee"
+        ? c.mutation(api.courses.enregistrerArrivee, { courseId, lignes })
+        : c.mutation(api.courses.corrigerResultat, { courseId, lignes, motif }),
+    );
+    return r.ok ? redirect(`${page}?fait=${intent}#arrivee`) : { intent, erreurs: r.erreurs };
+  }
+  if (intent === "officialiser") {
+    const r = await ecrire(args, (c) => c.mutation(api.courses.officialiser, { courseId }));
+    return r.ok ? redirect(`${page}?fait=officielle#arrivee`) : { intent, erreurs: r.erreurs };
   }
   return { intent: null, erreurs: ["Action inconnue."] };
 }
@@ -82,16 +116,18 @@ const FORMAT_JOUR = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZo
 const FORMAT_INSTANT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Tunis" });
 
 export default function SaisieCourse() {
-  const { course, referentiels, confirmation } = useLoaderData<typeof loader>();
+  const { course, choix, courue, peutCorriger, confirmation } = useLoaderData<typeof loader>();
   const reponse = useActionData<typeof action>();
   const navigation = useNavigation();
   const envoi = navigation.state === "submitting" ? navigation.formData?.get("intent") : null;
-  const erreursDe = (intent: string) => (reponse?.intent === intent ? reponse.erreurs : undefined);
+  const erreursDe = (...intents: string[]) =>
+    reponse?.intent != null && intents.includes(reponse.intent) ? reponse.erreurs : undefined;
 
-  const terminee = course.statut === "completed" || course.statut === "finished";
-  const annulee = course.statut === "cancelled";
-  const courue = new Date(course.depart) <= new Date();
-  const arriveeSaisie = course.arrivee.length > 0;
+  const { statut } = course;
+  const programmee = statut === "programmee";
+  const annulee = statut === "annulee";
+  const officielle = statut === "officielle";
+  const engages = course.partants.filter((p) => p.statut !== "non_partant").length;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -100,27 +136,29 @@ export default function SaisieCourse() {
         C{course.numero} · {course.nom}
       </h1>
       <p className="mt-1 text-gray-700">
-        {FORMAT_JOUR.format(new Date(`${course.date}T00:00:00Z`))} à {course.heure.replace(":", " h ")} · {course.hippodrome} ·{" "}
-        <span className="font-medium">{LIBELLES_STATUT[course.statut] ?? course.statut}</span>
+        {course.date ? FORMAT_JOUR.format(new Date(`${course.date}T00:00:00Z`)) : "Date inconnue"}
+        {course.heureDepart ? ` à ${course.heureDepart.replace(":", " h ")}` : ""} · {course.hippodrome ?? "Hippodrome inconnu"} ·{" "}
+        <span className="font-medium">{LIBELLES_STATUT[statut]}</span>
       </p>
       <div className="mt-4">
         <Confirmation message={confirmation} />
-        <ListeErreurs erreurs={reponse?.intent === null || reponse?.intent === "annuler" || reponse?.intent === "retablir" ? reponse.erreurs : undefined} />
+        <ListeErreurs erreurs={reponse?.intent == null ? reponse?.erreurs : erreursDe("annuler", "retablir")} />
       </div>
 
       <section id="fiche" className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-4" aria-labelledby="titre-fiche">
         <h2 id="titre-fiche" className="mb-3 text-lg font-semibold text-gray-900">
           Fiche de la course
         </h2>
+        {programmee ? null : (
+          <p className="mb-3 text-sm text-gray-600">
+            {annulee ? "Course annulée : rétablissez-la pour la modifier." : "Arrivée saisie : la fiche ne change plus."}
+          </p>
+        )}
         <ListeErreurs erreurs={erreursDe("fiche")} />
-        <FormulaireCourse
-          hippodromes={referentiels.hippodromes}
-          course={course}
-          verrouille={terminee}
-          intent="fiche"
-          enCours={envoi === "fiche"}
-        />
-        {!terminee ? (
+        <fieldset disabled={!programmee}>
+          <FormulaireCourse hippodromes={choix.hippodromes} course={course} intent="fiche" enCours={envoi === "fiche"} />
+        </fieldset>
+        {programmee || annulee ? (
           <Form method="post" className="mt-4 border-t border-gray-200 pt-4">
             <input type="hidden" name="intent" value={annulee ? "retablir" : "annuler"} />
             <button type="submit" className={boutonSecondaire} disabled={envoi != null}>
@@ -135,14 +173,14 @@ export default function SaisieCourse() {
           Partants
         </h2>
         <p className="mb-3 text-sm text-gray-600">
-          {terminee
-            ? "Arrivée saisie : les partants ne changent plus."
+          {programmee
+            ? "Enregistrer remplace la liste : un cheval retiré est désinscrit."
             : annulee
               ? "Course annulée : rétablissez-la pour modifier ses partants."
-              : "Enregistrer remplace la liste : un cheval retiré est désinscrit."}
+              : "Arrivée saisie : les partants ne changent plus."}
         </p>
         <ListeErreurs erreurs={erreursDe("partants")} />
-        {referentiels.chevaux.length === 0 ? (
+        {choix.chevaux.length === 0 ? (
           <p className="text-sm text-amber-900">
             Aucun cheval actif en base :{" "}
             <Link to="/admin/referentiels/chevaux/nouveau" className="font-medium underline">
@@ -151,12 +189,7 @@ export default function SaisieCourse() {
             .
           </p>
         ) : (
-          <SaisiePartants
-            partants={course.partants}
-            referentiels={referentiels}
-            modifiable={!terminee && !annulee}
-            enCours={envoi === "partants"}
-          />
+          <SaisiePartants partants={course.partants} choix={choix} modifiable={programmee} enCours={envoi === "partants"} />
         )}
       </section>
 
@@ -164,30 +197,44 @@ export default function SaisieCourse() {
         <h2 id="titre-arrivee" className="mb-3 text-lg font-semibold text-gray-900">
           Arrivée
         </h2>
-        <ListeErreurs erreurs={erreursDe("arrivee")} />
+        <ListeErreurs erreurs={erreursDe("arrivee", "correction", "officialiser")} />
         {annulee ? (
           <p className="text-sm text-gray-700">Course annulée : pas d'arrivée.</p>
-        ) : !courue ? (
+        ) : programmee && !courue ? (
           <p className="text-sm text-gray-700">L'arrivée se saisit une fois la course courue.</p>
-        ) : course.partants.filter((p) => !p.nonPartant).length === 0 ? (
+        ) : engages === 0 ? (
           <p className="text-sm text-gray-700">Inscrivez d'abord les partants.</p>
+        ) : officielle && !peutCorriger ? (
+          <p className="text-sm text-gray-700">Résultat officiel : seul un administrateur peut le corriger.</p>
         ) : (
           <SaisieArrivee
             partants={course.partants}
-            arrivee={course.arrivee}
-            correction={arriveeSaisie}
-            enCours={envoi === "arrivee"}
+            correction={officielle}
+            enCours={envoi === "arrivee" || envoi === "correction"}
           />
         )}
 
+        {statut === "declaree" ? (
+          <Form method="post" className="mt-4 border-t border-gray-200 pt-4">
+            <input type="hidden" name="intent" value="officialiser" />
+            <p className="mb-2 text-sm text-gray-700">
+              Une fois l'arrivée vérifiée, officialisez le résultat : il ne pourra plus être modifié que par une correction
+              d'administrateur, avec motif.
+            </p>
+            <button type="submit" className={boutonPrincipal} disabled={envoi != null}>
+              {envoi === "officialiser" ? "Officialisation…" : "Officialiser le résultat"}
+            </button>
+          </Form>
+        ) : null}
+
         {course.historique.length > 0 ? (
           <div className="mt-6">
-            <h3 className="text-base font-semibold text-gray-900">Historique de l'arrivée</h3>
+            <h3 className="text-base font-semibold text-gray-900">Historique du résultat</h3>
             <ul className="mt-2 space-y-1 text-sm text-gray-700">
               {course.historique.map((h) => (
-                <li key={h.date}>
-                  {FORMAT_INSTANT.format(new Date(h.date))} · {h.auteur} ·{" "}
-                  {h.correction ? `correction : ${h.motif}` : "première saisie"}
+                <li key={`${h.le}-${h.type}`}>
+                  {FORMAT_INSTANT.format(new Date(h.le))} · {h.auteur ?? "?"} · {LIBELLES_DECISION[h.type]}
+                  {h.motif ? ` : ${h.motif}` : ""}
                 </li>
               ))}
             </ul>

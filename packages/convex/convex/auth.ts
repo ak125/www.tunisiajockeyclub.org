@@ -13,7 +13,14 @@ import { internalMutation } from "./_generated/server";
  *   lève aussi l'obligation de changer un mot de passe provisoire.
  * - Un compte désactivé ne peut plus se connecter (`surConnexion`).
  */
-const auth = setupConvexAuth({ component: components.auth });
+// Sessions : un jeton d'accès d'une minute (une session fermée ou révoquée
+// cesse d'ouvrir l'accès dès l'appel suivant : getAuthUserId relit la
+// session) ; fermeture après 12 h sans activité, et au plus tard 30 jours.
+const auth = setupConvexAuth({
+  component: components.auth,
+  refreshInactivityTimeoutSeconds: 12 * 60 * 60,
+  sessionMaxLifetimeSeconds: 30 * 24 * 60 * 60,
+});
 export const { signOut, refreshSession, isAuthenticated } = auth;
 
 export const { signInWithUsernamePassword } = setupUsernamePassword(auth, {

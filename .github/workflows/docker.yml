@@ -15,6 +15,8 @@ on:
       - "**/package.json"
       - backend/**
       - frontend/**
+      - packages/convex/**
+      - scripts/**
       - .github/workflows/docker.yml
 
 permissions:
@@ -32,6 +34,8 @@ jobs:
     env:
       TJC_IMAGE: tjc-app:${{ github.sha }}
       TJC_MIGRATION_IMAGE: tjc-migration:${{ github.sha }}
+      # Backend Convex local (comptes, saisie, administration depuis l'étape M2).
+      COMPOSE_PROFILES: convex-local
     steps:
       - uses: actions/checkout@v4
 
@@ -76,6 +80,8 @@ jobs:
             echo "REDIS_PASSWORD=$(openssl rand -hex 24)"
             echo "SESSION_SECRET=$(openssl rand -hex 32)"
             echo "DATABASE_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CONVEX_INSTANCE_SECRET=$(openssl rand -hex 32)"
+            echo "CONVEX_URL=http://convex:3210"
           } > "$ENV_FILE"
 
       - name: Démarrer base et Redis, puis migrer à part
@@ -85,6 +91,34 @@ jobs:
           $C up -d --wait postgres redis
           $C --profile migration run --rm migration
           $C exec -T postgres psql -U tjc -d tjc -v ON_ERROR_STOP=1 -q < backend/prisma/fixtures/demo.sql
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Convex local, fonctions et données fictives
+        run: |
+          set -eu
+          C="docker compose --env-file $ENV_FILE"
+          $C up -d --wait --wait-timeout 120 convex
+          image=$($C images convex --format json | jq -r '.[0] | "\(.Repository):\(.Tag) \(.ID)"')
+          echo "Convex local : \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          cle=$($C exec -T convex ./generate_admin_key.sh | tail -n 1)
+          echo "::add-mask::$cle"
+          export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 CONVEX_SELF_HOSTED_ADMIN_KEY="$cle"
+          cd packages/convex
+          npx convex deploy --typecheck disable --yes
+          npx convex run demo:remplir
+          # Comptes test-membre, test-operateur, test-administrateur ; mot de
+          # passe jetable, masqué, transmis à la recette.
+          mdp=$(openssl rand -hex 16)
+          echo "::add-mask::$mdp"
+          npx convex run demo:comptesRecette "{\"motDePasse\":\"$mdp\"}"
+          echo "RECETTE_MOT_DE_PASSE=$mdp" >> "$GITHUB_ENV"
 
       - name: Démarrer l'application et vérifier
         run: |
@@ -98,17 +132,13 @@ jobs:
           verifier /races/00000000-0000-4000-8006-000000000001 200
           verifier /races/00000000-0000-4000-8006-0000000000ff 404
           # Route d'administration : refusée sans session (étape 07).
-          verifier /api/dashboard/resume-admin 401
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+          verifier /api/monitoring/alertes 401
+          # Espace privé : connexion Convex demandée.
+          verifier /dashboard 302
 
       - name: Parcours navigateur (accessibilité, clavier, mobile)
         run: |
           set -eu
-          npm ci --no-audit --no-fund
           cd frontend
           npx playwright install --with-deps chromium
           # Pages publiques sur les données fictives : axe (aucune violation

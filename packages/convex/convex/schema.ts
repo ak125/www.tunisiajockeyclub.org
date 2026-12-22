@@ -46,6 +46,8 @@ export const statutPartant = v.union(
   v.literal("declare"),
   v.literal("non_partant"),
   v.literal("couru"),
+  // A pris le départ sans être classé (tombé, arrêté, distancé) : pas de place.
+  v.literal("non_classe"),
   v.literal("disqualifie"),
 );
 
@@ -274,6 +276,7 @@ export default defineSchema({
     auteurProfilId: v.optional(v.id("profils")),
     evenement: v.union(
       v.literal("creation"),
+      v.literal("identite"),
       v.literal("role"),
       v.literal("activation"),
       v.literal("desactivation"),

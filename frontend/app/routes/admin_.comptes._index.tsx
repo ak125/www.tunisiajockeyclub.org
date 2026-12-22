@@ -1,14 +1,15 @@
+import { api } from "@fafa/convex/convex/_generated/api";
 import { type LoaderFunctionArgs, Link, type MetaFunction, useLoaderData } from "react-router";
 import { boutonPrincipal, FilArianeAdmin } from "~/components/admin/saisie";
-import { lireApiPrivee } from "~/server/espace/api.server";
-import { LIBELLES_ROLE, type LigneCompte, nomCompte } from "~/shared/admin/comptes";
+import { lire } from "~/server/convex/appel.server";
+import { LIBELLES_ROLE } from "~/shared/admin/comptes";
 import { requireAuth } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Comptes | Tunisia Jockey Club" }];
 
-export async function loader({ request }: LoaderFunctionArgs) {
-  await requireAuth(request, ["admin"]);
-  return { comptes: await lireApiPrivee<LigneCompte[]>(request, "/api/admin/comptes") };
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  await requireAuth({ request, context }, ["admin"]);
+  return { comptes: await lire({ request, context }, (c) => c.query(api.comptes.liste, {})) };
 }
 
 export default function ListeComptes() {
@@ -27,14 +28,14 @@ export default function ListeComptes() {
       </p>
       <ul className="mt-6 divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
         {comptes.map((c) => (
-          <li key={c.id}>
+          <li key={c.profilId}>
             <Link
-              to={`/admin/comptes/${c.id}`}
+              to={`/admin/comptes/${c.profilId}`}
               className="flex flex-col gap-1 p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
             >
               <span className="min-w-0">
-                <span className="font-medium text-gray-900">{nomCompte(c)}</span>
-                <span className="block break-all text-sm text-gray-600">{c.email}</span>
+                <span className="font-medium text-gray-900">{c.nomAffiche}</span>
+                <span className="block break-all text-sm text-gray-600">{c.identifiant}</span>
               </span>
               <span className="text-sm text-gray-700">
                 {LIBELLES_ROLE[c.role]}

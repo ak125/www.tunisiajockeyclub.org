@@ -1,9 +1,11 @@
-import { type RemixService } from "@fafa/backend";
-import {type LinksFunction, type LoaderFunctionArgs, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from "react-router";
+import {type LinksFunction, type LoaderFunctionArgs, type MiddlewareFunction, isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError, useRouteLoaderData } from "react-router";
 import { CoqueSite } from "./components/layout/CoqueSite";
 import "./global.css";
 import "./styles/design-system.css";
+import { middlewareSession } from "./server/convex/session.server";
 import { getOptionalUser } from "./utils/auth.server";
+
+export const middleware: MiddlewareFunction<Response>[] = [middlewareSession];
 
 export const links: LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
@@ -13,8 +15,8 @@ export const links: LinksFunction = () => [
   { rel: "manifest", href: "/site.webmanifest" },
 ];
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const user = await getOptionalUser(request);
+export const loader = async ({ context }: LoaderFunctionArgs) => {
+  const user = await getOptionalUser({ context });
   return { 
     user
     };
@@ -27,13 +29,6 @@ export const useOptionalUser = () => {
     throw new Error('Root loader was not run');
   }
   return data.user;
-}
-
-declare module "react-router" {
-  interface AppLoadContext {
-    remixService: RemixService; // Changed from 'any' to 'RemixService'
-    user: unknown
-  }
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
